@@ -1,13 +1,14 @@
 const provisional = "https://effect-auth-ui.dev/r/"
 
-export function registryExample(value: string, origin: string) {
-  return /^https:\/\/(?:[a-z0-9-]+\.)+workers\.dev$/.test(origin)
-    ? value.replaceAll(provisional, `${origin}/r/`)
-    : value
+export function registryExample(value: string, origin: string, base = "/") {
+  const host = /^https:\/\/(?:[a-z0-9-]+\.)+workers\.dev$/.test(origin)
+    ? origin
+    : "https://effect-auth-ui.dev"
+  return value.replaceAll(provisional, `${host}${base}r/`)
 }
 
 export function applyRegistryOrigin() {
-  const base = registryExample(provisional, location.origin)
+  const base = registryExample(provisional, location.origin, import.meta.env.BASE_URL)
   if (base === provisional) return
 
   for (const link of document.querySelectorAll<HTMLAnchorElement>(`a[href^="${provisional}"]`)) {

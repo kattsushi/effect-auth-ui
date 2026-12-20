@@ -16,6 +16,13 @@
     "docsSources": [
       "default",
       "registry",
+      "{workspaceRoot}/CHANGELOG.md",
+      "{workspaceRoot}/packages/core/package.json",
+      { "env": "EAU_DOC_VERSION" },
+      { "env": "EAU_DOC_BASE" },
+      { "env": "EAU_DOC_CHANNEL" },
+      { "env": "EAU_RELEASE_TAGS" },
+      { "env": "EAU_STABLE_ONLY" },
       "{workspaceRoot}/packages/distribution/package.json",
       "{workspaceRoot}/packages/account/src/Account*.ts",
       "{workspaceRoot}/packages/core/src/TransactionGuard.ts",

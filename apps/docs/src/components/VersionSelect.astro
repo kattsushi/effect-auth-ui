@@ -1,0 +1,40 @@
+---
+import core from "../../../../packages/core/package.json"
+
+const channel = process.env.EAU_DOC_CHANNEL
+const version = process.env.EAU_DOC_VERSION ?? core.version
+const base = import.meta.env.BASE_URL
+const archived = channel === "beta" && base !== "/"
+---
+
+<select aria-label="Documentation version" data-doc-channel={channel ?? "preview"} disabled={!archived} data-pagefind-ignore>
+  <option value={base} selected>{version}{channel === "unstable" ? " (unstable)" : ""}</option>
+  {archived && <option value="/">Latest</option>}
+</select>
+
+<script>
+  import { archiveLinks } from "../doc-versions"
+
+  for (const select of document.querySelectorAll<HTMLSelectElement>("select[data-doc-channel]")) {
+    select.onchange = () => location.assign(select.value)
+    archiveLinks(select.dataset.docChannel).then((links) => {
+      for (const href of links) {
+        if (href !== import.meta.env.BASE_URL) select.add(new Option(href.slice(3, -1), href))
+      }
+      select.disabled = select.options.length < 2
+    })
+  }
+</script>
+
+<style>
+  select {
+    max-width: 100%;
+    margin-block: 0.5rem;
+    padding: 0.35rem 0.5rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.4rem;
+    font: inherit;
+  }
+</style>

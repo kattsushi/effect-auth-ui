@@ -1,0 +1,43 @@
+---
+import { createMarkdownProcessor } from "@astrojs/markdown-remark"
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro"
+import changelog from "../../../../../CHANGELOG.md?raw"
+import { historyPages } from "../../release-history"
+
+export function getStaticPaths() {
+  const tags = process.env.EAU_RELEASE_TAGS
+  const entries = historyPages(changelog, tags, process.env.EAU_STABLE_ONLY === "true")
+  const versions = entries.map(({ version }) => version)
+  const paths = entries.map(({ version, body }) => ({
+    params: { slug: `versions/${version}` },
+    props: { version, body, versions: [] as string[], page: 0, more: false, preview: tags === undefined },
+  }))
+  for (let i = 0; i < Math.max(1, versions.length); i += 10) {
+    paths.push({
+      params: { slug: i ? `page/${i / 10 + 1}` : "" },
+      props: { version: "", body: "", versions: versions.slice(i, i + 10), page: i / 10 + 1, more: i + 10 < versions.length, preview: tags === undefined },
+    })
+  }
+  return paths
+}
+
+const { version, body, versions, page, more, preview } = Astro.props
+const markdown = body && await createMarkdownProcessor()
+const html = markdown && (await markdown.render(body)).code
+---
+<StarlightPage frontmatter={{ title: version ? `Release ${version}` : "Release notes", tableOfContents: false }}>
+  {preview && <p>Preview of the Nx changelog. Some versions may not be published yet.</p>}
+  {version ? (
+    <>
+      <p><a href="/releases/">All releases</a></p>
+      <Fragment set:html={html} />
+      {!preview && <p><a href={`https://github.com/kattsushi/effect-auth-ui/releases/tag/v${version}`}>View on GitHub</a></p>}
+    </>
+  ) : versions.length ? (
+    <ul>{versions.map((v: string) => <li><a href={`/releases/versions/${v}/`}>{v}</a> · {v.includes("-") ? "Beta" : "Stable"}</li>)}</ul>
+  ) : <p>No published releases yet.</p>}
+  {(page > 1 || more) && <nav aria-label="Release pages">
+    {page > 1 && <a href={page === 2 ? "/releases/" : `/releases/page/${page - 1}/`}>Newer releases</a>}
+    {more && <a href={`/releases/page/${page + 1}/`}>Older releases</a>}
+  </nav>}
+</StarlightPage>

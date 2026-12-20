@@ -1,7 +1,7 @@
 ---
 interface Props { view: "sign-in" | "sign-up" | "session" }
 const { view } = Astro.props
-const base = Astro.url.pathname.startsWith("/effectcn/") ? "/effectcn/" : "/components/"
+const base = Astro.locals.starlightRoute.id.startsWith("effectcn/") ? "/effectcn/" : "/components/"
 const session = view === "session"
 const register = view === "sign-up"
 const name = { "sign-in": "SignIn", "sign-up": "SignUp", session: "Session" }[view]
