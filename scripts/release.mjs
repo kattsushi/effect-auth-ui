@@ -36,7 +36,8 @@ for (const name of packages) {
   const pkg = JSON.parse(await read(`packages/${name.split("/")[1]}/package.json`))
   assert.equal(pkg.name, name)
   assert.equal(pkg.version, current)
-  assert.equal(pkg.private, true)
+  assert.equal(Object.hasOwn(pkg, "private"), false, name)
+  assert.deepEqual(pkg.publishConfig, { access: "public" }, name)
 }
 for (const plan of plans) {
   assert.match(
@@ -100,10 +101,6 @@ if (prepare) {
   await writeFile("CHANGELOG.md", changelog)
   // The latest entry doubles as the body for an eventual GitHub Release.
   await writeFile("docs/release-notes.md", `${notes.trimEnd()}\n`)
-  await writeFile(
-    "apps/docs/src/content/docs/releases.md",
-    `---\ntitle: Release notes\n---\n\n${changelog}`,
-  )
 }
 console.log(prepare ? "Prepared for review" : "Preview only", `v${version}`)
 console.log(notes)

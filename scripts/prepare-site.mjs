@@ -46,16 +46,6 @@ export async function prepareSite(directory, stage, origin) {
     check(files.size + Number(noindex) <= 20_000, "file count")
   }
   await inspect("")
-  for (const file of [
-    "index.html",
-    "releases/index.html",
-    "LICENSE",
-    "THIRD_PARTY_NOTICES.txt",
-    "r/LICENSE",
-    manifest,
-  ])
-    check(files.get(file) > 0, file)
-
   async function readText(file) {
     return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
       await readFile(join(root, file)),
@@ -69,38 +59,66 @@ export async function prepareSite(directory, stage, origin) {
       throw new Error(`Invalid site artifact: ${file}`)
     }
   }
-  const registry = await json(manifest)
-  check(
-    registry?.homepage === "http://127.0.0.1:4350" &&
-      Array.isArray(registry.items) &&
-      registry.items.length,
-    manifest,
-  )
-  const expected = new Set([manifest, "r/LICENSE"])
-  for (const item of registry.items) {
-    const name = item?.name
-    check(typeof name === "string" && /^[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(name), manifest)
-    const file = `r/${name}.json`
-    check(!expected.has(file) && (await json(file))?.name === name, file)
-    expected.add(file)
-    let parent = file.slice(0, file.lastIndexOf("/"))
-    while (parent !== "r") {
-      folders.delete(parent)
-      parent = parent.slice(0, parent.lastIndexOf("/"))
+  const prefixes = [""]
+  if (folders.has("v") || files.has("versions.json")) {
+    const { versions } = await json("versions.json")
+    check(stage === "prod" && Array.isArray(versions) && versions.length, "versions.json")
+    for (const version of versions) {
+      check(typeof version === "string" && /^\d+\.\d+\.\d+-beta\.\d+$/.test(version), "version")
+      prefixes.push(`v/${version}/`)
+    }
+    check(new Set(versions).size === versions.length, "duplicate version")
+    for (const path of [...folders, ...files.keys()]) {
+      if (path.startsWith("v/")) check(versions.includes(path.split("/")[1]), path)
     }
   }
-  for (const folder of folders) check(!folder.startsWith("r/"), folder)
-  for (const file of files.keys()) if (file.startsWith("r/")) check(expected.has(file), file)
+  const updates = new Map()
+  for (const prefix of prefixes) {
+    for (const file of [
+      "index.html",
+      "releases/index.html",
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.txt",
+      "r/LICENSE",
+      manifest,
+    ])
+      check(files.get(prefix + file) > 0, file)
 
-  registry.homepage = origin
-  const output = JSON.stringify(registry, null, 2) + "\n"
-  check(Buffer.byteLength(output) <= maxBytes, manifest)
+    const registry = await json(prefix + manifest)
+    check(
+      registry?.homepage === "http://127.0.0.1:4350" &&
+        Array.isArray(registry.items) &&
+        registry.items.length,
+      manifest,
+    )
+    const expected = new Set([manifest, "r/LICENSE"])
+    for (const item of registry.items) {
+      const name = item?.name
+      check(typeof name === "string" && /^[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(name), manifest)
+      const file = `r/${name}.json`
+      check(!expected.has(file) && (await json(prefix + file))?.name === name, file)
+      expected.add(file)
+      let parent = file.slice(0, file.lastIndexOf("/"))
+      while (parent !== "r") {
+        folders.delete(prefix + parent)
+        parent = parent.slice(0, parent.lastIndexOf("/"))
+      }
+    }
+    for (const folder of folders) check(!folder.startsWith(prefix + "r/"), folder)
+    for (const file of files.keys())
+      if (file.startsWith(prefix + "r/")) check(expected.has(file.slice(prefix.length)), file)
+
+    registry.homepage = prefix ? origin + "/" + prefix.slice(0, -1) : origin
+    const output = JSON.stringify(registry, null, 2) + "\n"
+    check(Buffer.byteLength(output) <= maxBytes, manifest)
+    updates.set(prefix + manifest, output)
+  }
   // Validate generated text without changing the hashed assets or HTML.
   for (const file of files.keys()) {
     if (/\.(?:html|js)$/.test(file) && !/(?:^|\/)vendor(?:[./_-]|$)/i.test(file))
       await readText(file)
   }
-  await writeFile(join(root, manifest), output)
+  for (const [file, output] of updates) await writeFile(join(root, file), output)
   if (noindex)
     await writeFile(join(root, "_headers"), "/*\n  X-Robots-Tag: noindex\n", { flag: "wx" })
 }

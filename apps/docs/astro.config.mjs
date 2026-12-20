@@ -93,6 +93,7 @@ function componentGroups(topic) {
 }
 
 export default defineConfig({
+  base: process.env.EAU_DOC_BASE ?? "/",
   cacheDir: "./.cache/astro",
   // Preserve light-dark() so Starlight's theme controls the island's color scheme.
   vite: {
@@ -150,7 +151,7 @@ export default defineConfig({
               items: componentGroups("effectcn"),
             },
           ],
-          { topics: { uicontext: ["/reference", "/reference/**", "/releases"] } },
+          { topics: { uicontext: ["/reference", "/reference/**", "/releases", "/releases/**"] } },
         ),
       ],
       // Keep code styles with the page when Astro omits the external CSS asset.

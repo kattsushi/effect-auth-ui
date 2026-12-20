@@ -63,7 +63,8 @@ class IdentityHome extends HTMLElement {
       update()
       if (frame) {
         frame.title = library().dataset.label + " account preview"
-        frame.src = "/installed/" + library().value + "/?view=" + current.dataset.id
+        frame.src =
+          import.meta.env.BASE_URL + "installed/" + library().value + "/?view=" + current.dataset.id
       }
     }
     const preview = () => {

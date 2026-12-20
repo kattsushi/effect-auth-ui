@@ -1,7 +1,6 @@
 {
   "name": "@effect-auth-ui/account",
   "version": "0.1.0-beta.1",
-  "private": true,
   "description": "Profile validation and account outcomes for Effect applications.",
   "license": "MIT",
   "repository": {

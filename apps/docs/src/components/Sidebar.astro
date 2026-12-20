@@ -2,11 +2,14 @@
 import Sidebar from "@astrojs/starlight/components/Sidebar.astro"
 import TopicsDropdown from "starlight-sidebar-topics-dropdown/TopicsDropdown.astro"
 
-const path = Astro.url.pathname.replace(/\/?$/, "/")
+import VersionSelect from "./VersionSelect.astro"
+
+const path = `/${Astro.locals.starlightRoute.id}/`
 const isReference = path.startsWith("/reference/")
 const modules = ["Core", "Account", "Authorization", "Admin", "Organizations"]
 ---
 
+<VersionSelect />
 <TopicsDropdown />
 {!isReference && <Sidebar><slot /></Sidebar>}
 <nav aria-label="API reference" class:list={{ trailing: !isReference }}>
@@ -19,19 +22,20 @@ const modules = ["Core", "Account", "Authorization", "Admin", "Organizations"]
 {isReference && <slot />}
 
 <script>
-  // Reference is shared. Keep the provider selected in this tab across its static pages.
+  // Reference and release notes are shared. Keep the provider selected in this tab across its static pages.
   function syncProvider() {
     const dropdown = document.querySelector("starlight-sidebar-topics-dropdown")
     if (!dropdown) return
-    const key = "effect-auth-ui:docs-provider"
+    const base = import.meta.env.BASE_URL
+    const key = base === "/" ? "effect-auth-ui:docs-provider" : `effect-auth-ui:docs-provider:${base}`
     const current = "starlight-sidebar-topics-dropdown-current-item"
     try {
-      if (!location.pathname.startsWith("/reference/")) {
+      if (!/^(reference|releases)\//.test(location.pathname.slice(base.length))) {
         const active = dropdown.querySelector<HTMLAnchorElement>(`a.${current}`)
         if (active) sessionStorage.setItem(key, active.pathname)
         return
       }
-      const provider = sessionStorage.getItem(key) ?? "/components/"
+      const provider = sessionStorage.getItem(key) ?? base + "components/"
       const links = Array.from(dropdown.querySelectorAll("a"))
       const selected = links.find((link) => link.pathname === provider)
       const label = dropdown.querySelector(".starlight-sidebar-topics-dropdown-button-label")

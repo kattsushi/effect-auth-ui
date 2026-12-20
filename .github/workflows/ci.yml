@@ -108,7 +108,7 @@ jobs:
           cp LICENSE "$stage/site/r/"
           echo "directory=$stage/site" >> "$GITHUB_OUTPUT"
       - name: Retain static files for the trusted deployment workflow
-        if: vars.ALCHEMY_ENABLED == 'true' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+        if: vars.ALCHEMY_ENABLED == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: static-site-${{ github.run_attempt }}

@@ -3,6 +3,7 @@ import NovaHero from "starlight-theme-nova/components/Hero.astro"
 import ComponentPreview from "./ComponentPreview.astro"
 import { fixtures } from "./account-preview"
 import { installation } from "./installation"
+import VersionSelect from "./VersionSelect.astro"
 import "./landing.css"
 
 const { entry } = Astro.locals.starlightRoute
@@ -21,10 +22,11 @@ const features = [
   ["admin", "Admin", "Search users, inspect custom profile fields and revoke individual sessions. Grant or remove administrator access.", "Manage users", "Administrator", "M12 2 3 6v6q1 6 9 10 8-4 9-10V6zM8 12l3 3 5-6"],
 ] as const
 ---
-{Astro.url.pathname !== "/" ? <NovaHero /> : (
+{Astro.url.pathname !== import.meta.env.BASE_URL ? <NovaHero /> : (
   <identity-home data-states={JSON.stringify([fixtures.login, fixtures.register, fixtures.session].map(({ props }) => props.initial))}>
     <div class="intro">
       <div>
+        <VersionSelect />
         <h1 id="_top">{entry.data.hero?.title}</h1>
         <p class="lead">Install editable Effect UI components with shadcn. Choose UiContext or effectcn and see how the examples handle sessions with <code>@yielded/auth</code>.</p>
         <div class="actions">
