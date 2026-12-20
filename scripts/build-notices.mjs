@@ -78,9 +78,10 @@ export function writeNotices(target, out, root = workspace, consumer) {
     add(pagefind.label + " / " + ui.label, read(join(pagefind.dir, "LICENSE/LICENSE")))
     add("Pagefind companion: vscode-ripgrep", read(join(pagefind.dir, "LICENSE/LICENSE-vscode-ripgrep")))
     const snapshot = (name) => read(join(root, "licenses", name + ".txt"))
-    // Pin the reviewed texts: Blue Oak is not MIT, and neither may lose a clause.
+    // These snapshots include non-MIT terms. Verify each complete reviewed text.
     for (const [name, label, digest] of [
       ["Fflate", "Pagefind decompression: fflate", "09edb7d111972cbb9e4c633627d8f7ced76c5a0b88941238def940d930d2d336"],
+      ["PagefindWasm", "Pagefind 1.6.0: WASM runtime notices", "a05f4081c076ec44f82256749cac6ba51399a013f42db4fa1691ee349e768a46"],
       ["Minicbor", "Pagefind WASM: minicbor 2.3.1", "8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004"],
     ]) {
       const text = snapshot(name).replaceAll("\r\n", "\n")
@@ -102,8 +103,13 @@ export function writeNotices(target, out, root = workspace, consumer) {
     add("Nova icons: Lucide / Feather", lucide)
 
     const opsydyn = dependency(modules, "@opsydyn/astro-effect-ui", "1.0.0-next.6")
-    notices.push(opsydyn.label + " — MIT; copyright notice unverified.\n\n" + mit)
-    notices.push("Review remaining Pagefind WASM dependencies and embedded assets before distribution.")
+    notices.push([
+      opsydyn.label + " — MIT License",
+      "https://www.npmjs.com/package/@opsydyn/astro-effect-ui/v/1.0.0-next.6",
+      "No copyright notice supplied in the published package.",
+      "",
+      mit.trim(),
+    ].join("\n"))
   } else if (target.endsWith("uicontext")) {
     const ui = read(join(root, "THIRD_PARTY_NOTICES.md")).split("```text\n")[1]?.split("```")[0]
     if (!ui?.includes("Copyright (c) 2026 Checkfu")) throw new Error("Incomplete notice: UiContext")
