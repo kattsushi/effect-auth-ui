@@ -53,6 +53,8 @@ function select(t, event, live = {}) {
   const result = spawnSync(
     "bash",
     [
+      "--noprofile",
+      "--norc",
       "-euo",
       "pipefail",
       "-c",
