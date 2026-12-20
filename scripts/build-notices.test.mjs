@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import test from "node:test"
@@ -29,6 +29,10 @@ for (const [target, required] of Object.entries({
     for (const marker of ["Effectful Technologies", "Vite contributors", ...required]) {
       assert.ok(notices.includes(marker), marker)
     }
+    for (const name of ["Fflate", "Minicbor"]) {
+      const text = readFileSync(`licenses/${name}.txt`, "utf8").trim()
+      assert.equal(notices.split(text).length - 1, target === "docs" ? 1 : 0, name)
+    }
     if (target === "docs") {
       for (const name of ["Lucide", "Tabler", "Mark", "Svelte", "Tailwind"]) {
         assert.ok(notices.includes(readFileSync(`licenses/${name}.txt`, "utf8").trim()), name)
@@ -51,18 +55,24 @@ test("missing attribution stops generation before either file is written", async
   assert.deepEqual(readdirSync(out), [])
 })
 
-test("Lucide requires ISC terms even when Feather's MIT text is present", async (t) => {
-  const root = scratch(t)
-  const out = scratch(t)
-  const licenses = scratch(t)
-  symlinkSync(resolve("apps"), join(root, "apps"), "dir")
-  symlinkSync(resolve("LICENSE"), join(root, "LICENSE"))
-  symlinkSync(licenses, join(root, "licenses"), "dir")
-  for (const name of ["Lucide", "Tabler", "Mark", "Svelte", "Tailwind"]) {
-    const text = readFileSync(`licenses/${name}.txt`, "utf8")
-    writeFileSync(join(licenses, name + ".txt"), text.replace("Permission to use, copy", ""))
-  }
-  const { writeNotices } = await import("./build-notices.mjs")
-  assert.throws(() => writeNotices("docs", out, root), /Incomplete notice: Lucide/)
-  assert.deepEqual(readdirSync(out), [])
-})
+for (const [name, fragment] of [
+  ["Lucide", "Permission to use, copy"],
+  ["Fflate", "Copyright (c) 2020 Arjun Barrett"],
+  ["Minicbor", "No contributor can revoke this license."],
+]) {
+  test(`incomplete ${name} notice stops generation before either file is written`, async (t) => {
+    const root = scratch(t)
+    const out = scratch(t)
+    symlinkSync(resolve("apps"), join(root, "apps"), "dir")
+    symlinkSync(resolve("LICENSE"), join(root, "LICENSE"))
+    const licenses = join(root, "licenses")
+    cpSync("licenses", licenses, { recursive: true })
+    const file = join(licenses, name + ".txt")
+    const text = readFileSync(file, "utf8")
+    assert.ok(text.includes(fragment))
+    writeFileSync(file, text.replace(fragment, ""))
+    const { writeNotices } = await import("./build-notices.mjs")
+    assert.throws(() => writeNotices("docs", out, root), new RegExp(`Incomplete notice: ${name}`))
+    assert.deepEqual(readdirSync(out), [])
+  })
+}
