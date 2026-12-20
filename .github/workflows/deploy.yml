@@ -2,21 +2,11 @@ name: Alchemy
 
 on:
   workflow_run:
-    workflows: [CI]
+    workflows: [CI, Release]
     types: [completed]
   # Closing a retargeted PR must still remove its Worker. Only master code runs.
   pull_request_target:
     types: [closed]
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: Published stable release tag (vX.Y.Z)
-        required: true
-        type: string
-      run_id:
-        description: Successful master CI run for the same commit
-        required: true
-        type: string
 
 permissions:
   actions: read
@@ -27,14 +17,15 @@ jobs:
   deliver:
     if: >-
       vars.ALCHEMY_ENABLED == 'true' && github.ref == 'refs/heads/master' &&
-      (github.event_name == 'workflow_dispatch' ||
-       (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      ((github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository) ||
        (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.head_repository.full_name == github.repository &&
-        (github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'push')))
+        ((github.event.workflow_run.name == 'CI' && github.event.workflow_run.event == 'pull_request') ||
+         (vars.RELEASE_ENABLED == 'true' && github.event.workflow_run.name == 'Release' &&
+          (github.event.workflow_run.event == 'workflow_dispatch' || github.event.workflow_run.event == 'workflow_run')))))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    environment: ${{ github.event_name == 'workflow_dispatch' && 'prod' || github.event.workflow_run.event == 'push' && 'main' || 'preview' }}
+    environment: ${{ github.event.workflow_run.event == 'workflow_dispatch' && 'prod' || github.event.workflow_run.event == 'workflow_run' && 'main' || 'preview' }}
     concurrency:
       group: alchemy-${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || github.event_name }}
       cancel-in-progress: false
@@ -58,26 +49,23 @@ jobs:
           set -euo pipefail
           api() { gh api "repos/$GITHUB_REPOSITORY/$1"; }
           event() { jq -r "$1" "$GITHUB_EVENT_PATH"; }
-          if [[ $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
-            tag=$(event .inputs.tag)
-            id=$(event .inputs.run_id)
-            [[ $tag =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && $id =~ ^[1-9][0-9]*$ ]]
-            api "releases/tags/$tag" | jq -e --arg tag "$tag" '.tag_name == $tag and .draft == false and .prerelease == false' >/dev/null
-            run=$(api "actions/runs/$id")
-            sha=$(api "commits/$tag" | jq -er .sha)
-            jq -e --arg sha "$sha" --arg id "$id" '.event == "push" and .head_branch == "master" and .head_sha == $sha and (.id|tostring) == $id' <<< "$run" >/dev/null
-            stage=prod
+          run=$(event .workflow_run)
+          if jq -e '.name == "Release"' <<< "$run" >/dev/null; then
+            jq -e '.head_branch == "master" and .path == ".github/workflows/release.yml"' <<< "$run" >/dev/null || exit 0
+            case $(jq -r .event <<< "$run") in
+              workflow_run)
+                [[ $(jq -er .head_sha <<< "$run") == "$(api commits/master | jq -er .sha)" ]] || exit 0
+                stage=main ;;
+              workflow_dispatch) stage=prod ;;
+              *) exit 0 ;;
+            esac
           else
-            run=$(event .workflow_run)
             if [[ $GITHUB_EVENT_NAME == pull_request_target ]]; then
               [[ $(event .action) == closed ]] || exit 0
               pull=$(event .pull_request)
               state=closed
-            elif [[ $(jq -r .event <<< "$run") == push ]]; then
-              sha=$(api commits/master | jq -er .sha)
-              jq -e --arg sha "$sha" '.head_branch == "master" and .head_sha == $sha' <<< "$run" >/dev/null || exit 0
-              stage=main
             else
+              jq -e '.name == "CI" and .path == ".github/workflows/ci.yml"' <<< "$run" >/dev/null || exit 0
               pull=$(jq -ec 'select(.event == "pull_request" and (.pull_requests|length) == 1 and .pull_requests[0].head.sha == .head_sha and .pull_requests[0].base.ref == "master") | .pull_requests[0]' <<< "$run") || exit 0
               state=open
             fi
@@ -92,7 +80,7 @@ jobs:
             fi
           fi
           if [[ $GITHUB_EVENT_NAME != pull_request_target ]]; then
-            jq -e --arg repo "$GITHUB_REPOSITORY" '.status == "completed" and .conclusion == "success" and .name == "CI" and .path == ".github/workflows/ci.yml" and .head_repository.full_name == $repo' <<< "$run" >/dev/null || { [[ $stage != prod ]] && exit 0; exit 1; }
+            jq -e --arg repo "$GITHUB_REPOSITORY" '.status == "completed" and .conclusion == "success" and .head_repository.full_name == $repo' <<< "$run" >/dev/null || exit 0
             echo "stage=$stage" >> "$GITHUB_OUTPUT"
             jq -r '"run=\(.id)\nattempt=\(.run_attempt)"' <<< "$run" >> "$GITHUB_OUTPUT"
           else
@@ -105,8 +93,31 @@ jobs:
         with:
           github-token: ${{ github.token }}
           run-id: ${{ steps.select.outputs.run }}
-          name: static-site-${{ steps.select.outputs.attempt }}
+          name: static-site-${{ steps.select.outputs.stage == 'main' && steps.select.outputs.run || steps.select.outputs.stage == 'prod' && steps.select.outputs.run || steps.select.outputs.attempt }}
           path: ${{ runner.temp }}/static-site
+      - name: Verify the published channel and commit
+        if: steps.select.outputs.stage == 'main' || steps.select.outputs.stage == 'prod'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE: ${{ steps.select.outputs.stage }}
+          SITE: ${{ runner.temp }}/static-site
+        shell: bash
+        run: |
+          sha=$(jq -er .workflow_run.head_sha "$GITHUB_EVENT_PATH")
+          [[ $(jq -er .sha "$SITE/release.json") == "$sha" ]]
+          version=$(jq -er .version "$SITE/release.json")
+          if [[ $STAGE == prod ]]; then
+            [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
+            [[ $(gh api "repos/$GITHUB_REPOSITORY/commits/v$version" --jq .sha) == "$sha" ]]
+            gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$version" | jq -e --arg tag "v$version" '
+              .tag_name == $tag and .draft == false and .prerelease == true' >/dev/null
+            tags=$(bash scripts/release-tags.sh)
+            jq -e --arg version "$version" --argjson tags "$tags" '
+              .versions[0] == $version and ([.versions[] | "v" + .] | sort) == $tags' "$SITE/versions.json" >/dev/null
+          else
+            [[ $(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha) == "$sha" ]]
+            [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+\.dev\.[1-9][0-9]*$ ]]
+          fi
       - name: Prepare assets outside the trusted checkout
         if: steps.select.outputs.run != ''
         env:

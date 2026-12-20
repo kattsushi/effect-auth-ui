@@ -173,3 +173,22 @@ test("only workers.dev deployments use the current origin for registry URLs", as
   ])
     assert.equal(registryExample(example, local), example)
 })
+
+test("validate every archived registry and isolate its origin before serving production", async (t) => {
+  const v = "0.1.0-beta.1"
+  const prefix = `v/${v}/`
+  const entries = Object.fromEntries(Object.entries(required).map(([k, val]) => [prefix + k, val]))
+  const catalog = JSON.stringify({ versions: [v] })
+  const dir = await fixture(t, { ...entries, "versions.json": catalog })
+  await prepare(dir, "prod", origin)
+  assert.equal(JSON.parse(await read(dir, prefix + "r/registry.json")).homepage, `${origin}/v/${v}`)
+  for (const broken of [
+    { [prefix + "r/uicontext/sign-in.json"]: null },
+    { "versions.json": JSON.stringify({ versions: [] }) },
+  ]) {
+    const invalid = await fixture(t, { ...entries, "versions.json": catalog, ...broken })
+    await assert.rejects(prepare(invalid, "prod", origin), /artifact/)
+    assert.equal(await read(invalid, "r/registry.json"), manifest)
+    assert.equal(await read(invalid, prefix + "r/registry.json"), manifest)
+  }
+})

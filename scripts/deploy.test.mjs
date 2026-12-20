@@ -25,7 +25,12 @@ const run = {
 }
 const preview = { ...run, event: "pull_request", pull_requests: [pr] }
 const close = { ...pr, state: "closed" }
-const release = { tag_name: "v1.2.3", draft: false, prerelease: false }
+const delivery = {
+  ...run,
+  name: "Release",
+  path: ".github/workflows/release.yml",
+  event: "workflow_run",
+}
 
 // Exercise the actual workflow commands with fixture-only GitHub responses.
 function select(t, event, live = {}) {
@@ -43,9 +48,6 @@ function select(t, event, live = {}) {
     JSON.stringify({
       "pulls/42": pr,
       "commits/master": { sha: "abc" },
-      "commits/v1.2.3": { sha: "abc" },
-      "releases/tags/v1.2.3": release,
-      "actions/runs/7": run,
       ...live,
     }),
   )
@@ -83,7 +85,8 @@ const allow = (output) => ({ status: 0, output, error: "" })
 const skip = allow("")
 
 test("current master and same-repository open PRs select the matching CI artifact", (t) => {
-  assert.deepEqual(select(t, { workflow_run: run }), allow("stage=main\nrun=7\nattempt=2\n"))
+  assert.deepEqual(select(t, { workflow_run: run }), skip)
+  assert.deepEqual(select(t, { workflow_run: delivery }), allow("stage=main\nrun=7\nattempt=2\n"))
   assert.deepEqual(select(t, { workflow_run: preview }), allow("stage=pr-42\nrun=7\nattempt=2\n"))
   for (const change of [
     { head_branch: "other" },
@@ -91,11 +94,11 @@ test("current master and same-repository open PRs select the matching CI artifac
     { head_sha: "old" },
     { status: "queued" },
     { conclusion: "failure" },
-    { event: "workflow_dispatch" },
+    { event: "push" },
     { path: "other" },
     { name: "Other" },
   ])
-    assert.deepEqual(select(t, { workflow_run: { ...run, ...change } }), skip)
+    assert.deepEqual(select(t, { workflow_run: { ...delivery, ...change } }), skip)
   for (const change of [
     { pull_requests: [] },
     { pull_requests: [pr, pr] },
@@ -125,21 +128,18 @@ test("only a still-closed matching PR can be destroyed, even after retargeting",
   }
 })
 
-test("only a published stable tag with the exact successful master push can be promoted", (t) => {
-  const inputs = { tag: "v1.2.3", run_id: "7" }
-  assert.deepEqual(select(t, { inputs }), allow("stage=prod\nrun=7\nattempt=2\n"))
-  for (const fixtures of [
-    { "commits/v1.2.3": { sha: "other" } },
-    { "actions/runs/7": preview },
-    { "releases/tags/v1.2.3": { ...release, draft: true } },
-    { "releases/tags/v1.2.3": { ...release, prerelease: true } },
+test("only the successful manual release workflow can supply a production site", (t) => {
+  const official = { ...delivery, event: "workflow_dispatch" }
+  assert.deepEqual(select(t, { workflow_run: official }), allow("stage=prod\nrun=7\nattempt=2\n"))
+  for (const change of [
+    { name: "CI" },
+    { path: run.path },
+    { head_repository: null },
+    { head_branch: "other" },
+    { conclusion: "failure" },
   ])
-    assert.deepEqual(select(t, { inputs }, fixtures), { status: 1, output: "", error: "" })
-  assert.deepEqual(select(t, { inputs: { ...inputs, tag: "v1.2.3-beta.1" } }), {
-    status: 1,
-    output: "",
-    error: "",
-  })
+    assert.deepEqual(select(t, { workflow_run: { ...official, ...change } }), skip)
+  assert.deepEqual(select(t, { workflow_run: { ...run, event: "workflow_dispatch" } }), skip)
 })
 
 test("trusted delivery is opt-in, read-only and serializes cleanup with updates", () => {
@@ -153,4 +153,11 @@ test("trusted delivery is opt-in, read-only and serializes cleanup with updates"
   ])
     assert.match(workflow, pattern)
   assert.doesNotMatch(workflow, /github.event.pull_request.head.ref|: write|cache: pnpm/)
+})
+
+test("a later master merge must not cancel an approved beta or redeploy stale main", (t) => {
+  const later = { "commits/master": { sha: "later" } }
+  assert.deepEqual(select(t, { workflow_run: delivery }, later), skip)
+  const official = { ...delivery, event: "workflow_dispatch" }
+  assert.deepEqual(select(t, { workflow_run: official }, later), allow("stage=prod\nrun=7\nattempt=2\n"))
 })
