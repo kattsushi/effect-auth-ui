@@ -37,6 +37,15 @@ jobs:
       - run: pnpm install --frozen-lockfile --strict-peer-dependencies
       - run: pnpm peers check
       - run: pnpm audit
+      - name: Initialize Nx Cloud without distributed execution
+        if: env.CACHE_WRITER == 'true' || env.CACHE_READER == 'true'
+        env:
+          NX_CLOUD_ACCESS_TOKEN: ${{ env.CACHE_WRITER == 'true' && secrets.NX_CACHE_WRITE || env.CACHE_READER == 'true' && secrets.NX_CACHE_READ || '' }}
+          NX_NO_CLOUD: 'false'
+        run: |
+          if [[ -n "$NX_CLOUD_ACCESS_TOKEN" ]]; then
+            pnpm exec nx start-ci-run --no-distribution
+          fi
       - name: Check release plans on pull requests
         id: plans
         if: github.event_name == 'pull_request'

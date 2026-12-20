@@ -119,7 +119,7 @@ No provider account, state backend or environment credentials are configured her
 
 ## Optional remote cache on GitHub Actions
 
-GitHub Actions remains the runner. Nx Cloud is off by default. Only library and shared checks opt in. Installs, audits, release planning, live registry and consumer checks, and browser runs get no cache token. No Nx Agents or self-healing commands are used.
+GitHub Actions remains the runner. Nx Cloud is off by default. With an eligible CI token, `pnpm exec nx start-ci-run --no-distribution` initializes Ultracache before the first Nx command. Only this setup step and the library and shared checks receive the token. Installs, audits, release planning, live registry and consumer checks, and browser runs get no cache token. No Nx Agents or self-healing commands are used.
 
 Before enabling [Nx Cloud Hobby](https://nx.dev/pricing):
 
