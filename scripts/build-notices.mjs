@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { readFileSync, realpathSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -77,8 +78,19 @@ export function writeNotices(target, out, root = workspace, consumer) {
     add(pagefind.label + " / " + ui.label, read(join(pagefind.dir, "LICENSE/LICENSE")))
     add("Pagefind companion: vscode-ripgrep", read(join(pagefind.dir, "LICENSE/LICENSE-vscode-ripgrep")))
     const snapshot = (name) => read(join(root, "licenses", name + ".txt"))
+    // Pin the reviewed texts: Blue Oak is not MIT, and neither may lose a clause.
+    for (const [name, label, digest] of [
+      ["Fflate", "Pagefind decompression: fflate", "09edb7d111972cbb9e4c633627d8f7ced76c5a0b88941238def940d930d2d336"],
+      ["Minicbor", "Pagefind WASM: minicbor 2.3.1", "8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004"],
+    ]) {
+      const text = snapshot(name).replaceAll("\r\n", "\n")
+      if (createHash("sha256").update(text).digest("hex") !== digest) {
+        throw new Error(`Incomplete notice: ${name} (review snapshot against upstream)`)
+      }
+      notices.push(label + "\n\n" + text.trim())
+    }
     add("Pagefind Highlight: mark.js 8.11.1", snapshot("Mark"))
-    add("Pagefind UI: Svelte 4 (4.2.20 reference)", snapshot("Svelte"))
+    add("Pagefind UI: Svelte 4.2.20 (upstream lockfile)", snapshot("Svelte"))
     add("Nova CSS: tailwindcss@4.3.3", snapshot("Tailwind"))
     add("Nova icons: Tabler", snapshot("Tabler"))
     const lucide = snapshot("Lucide")
@@ -91,7 +103,7 @@ export function writeNotices(target, out, root = workspace, consumer) {
 
     const opsydyn = dependency(modules, "@opsydyn/astro-effect-ui", "1.0.0-next.6")
     notices.push(opsydyn.label + " — MIT; copyright notice unverified.\n\n" + mit)
-    notices.push("Review Pagefind WASM, decompression code and embedded assets before distribution.")
+    notices.push("Review remaining Pagefind WASM dependencies and embedded assets before distribution.")
   } else if (target.endsWith("uicontext")) {
     const ui = read(join(root, "THIRD_PARTY_NOTICES.md")).split("```text\n")[1]?.split("```")[0]
     if (!ui?.includes("Copyright (c) 2026 Checkfu")) throw new Error("Incomplete notice: UiContext")

@@ -65,14 +65,20 @@ license covers its UI here; the companion notice is retained for context.
 | Lucide.txt | [Lucide](https://github.com/lucide-icons/lucide/blob/main/LICENSE) ISC and inherited Feather MIT for Nova icons |
 | Tabler.txt | [Tabler](https://github.com/tabler/tabler-icons/blob/master/LICENSE) for Nova theme icons |
 | Tailwind.txt | [Tailwind 4.3.3](https://raw.githubusercontent.com/tailwindlabs/tailwindcss/v4.3.3/LICENSE) for Nova's prebuilt CSS |
+| Fflate.txt | [Pagefind 1.6.0 gz.js](https://github.com/CloudCannon/pagefind/blob/caf02f74cfc7fc4c27c4c4a1a825f7e6a357cbb8/pagefind_web_js/lib/gz.js) MIT header for fflate in `pagefind.js` and `pagefind-worker.js` |
+| Minicbor.txt | [minicbor 2.3.1](https://docs.rs/crate/minicbor/2.3.1/source/LICENSE.md) Blue Oak Model License 1.0.0 for both English and fallback Pagefind WASM binaries |
 | Mark.txt | [mark.js 8.11.1](https://github.com/julkue/mark.js/blob/8.11.1/LICENSE) in Pagefind Highlight |
-| Svelte.txt | [Svelte 4.2.20](https://unpkg.com/svelte@4.2.20/LICENSE.md) as a reference for Pagefind UI's Svelte 4 marker; exact patch unverified |
+| Svelte.txt | [Svelte 4.2.20](https://unpkg.com/svelte@4.2.20/LICENSE.md) pinned by the [Pagefind 1.6.0 UI lockfile](https://github.com/CloudCannon/pagefind/blob/caf02f74cfc7fc4c27c4c4a1a825f7e6a357cbb8/pagefind_ui/default/package-lock.json) |
+
+When upgrading Pagefind, compare the embedded code and WASM dependencies with
+upstream again. Update the fflate and minicbor snapshots and their SHA-256
+checks in `scripts/build-notices.mjs` only after reviewing the license texts.
 
 ## Before distributing a build
 
 Confirm the original copyright notice for `@opsydyn/astro-effect-ui`
-1.0.0-next.6 (MIT declaration only), Pagefind's WASM dependencies, decompression
-code and other embedded assets, and the exact upstream revisions of the icons.
+1.0.0-next.6 (MIT declaration only), the remaining Pagefind WASM
+dependencies and other embedded assets, and the exact upstream revisions of the icons.
 These notices do not clear those items or effectcn for redistribution.
 
 Review the Stack Effect templates and the third-party code, fonts and styles
