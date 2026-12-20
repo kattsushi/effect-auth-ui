@@ -5,6 +5,7 @@ packages:
 
 allowBuilds:
   nx: false
+  workerd: false
 
 overrides:
   '@alchemy.run/cloudflare-runtime>unenv': 2.0.0-rc.24
