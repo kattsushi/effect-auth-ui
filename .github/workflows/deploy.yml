@@ -1,0 +1,140 @@
+name: Alchemy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  # Closing a retargeted PR must still remove its Worker. Only master code runs.
+  pull_request_target:
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published stable release tag (vX.Y.Z)
+        required: true
+        type: string
+      run_id:
+        description: Successful master CI run for the same commit
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+
+jobs:
+  deliver:
+    if: >-
+      vars.ALCHEMY_ENABLED == 'true' && github.ref == 'refs/heads/master' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository) ||
+       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        (github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'push')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: ${{ github.event_name == 'workflow_dispatch' && 'prod' || github.event.workflow_run.event == 'push' && 'main' || 'preview' }}
+    concurrency:
+      group: alchemy-${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || github.event_name }}
+      cancel-in-progress: false
+      queue: max
+    steps:
+      # This is the trusted control plane. Never check out, build or import PR code.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: refs/heads/master
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          api() { gh api "repos/$GITHUB_REPOSITORY/$1"; }
+          event() { jq -r "$1" "$GITHUB_EVENT_PATH"; }
+          if [[ $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
+            tag=$(event .inputs.tag)
+            id=$(event .inputs.run_id)
+            [[ $tag =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && $id =~ ^[1-9][0-9]*$ ]]
+            api "releases/tags/$tag" | jq -e --arg tag "$tag" '.tag_name == $tag and .draft == false and .prerelease == false' >/dev/null
+            run=$(api "actions/runs/$id")
+            sha=$(api "commits/$tag" | jq -er .sha)
+            jq -e --arg sha "$sha" --arg id "$id" '.event == "push" and .head_branch == "master" and .head_sha == $sha and (.id|tostring) == $id' <<< "$run" >/dev/null
+            stage=prod
+          else
+            run=$(event .workflow_run)
+            if [[ $GITHUB_EVENT_NAME == pull_request_target ]]; then
+              [[ $(event .action) == closed ]] || exit 0
+              pull=$(event .pull_request)
+              state=closed
+            elif [[ $(jq -r .event <<< "$run") == push ]]; then
+              sha=$(api commits/master | jq -er .sha)
+              jq -e --arg sha "$sha" '.head_branch == "master" and .head_sha == $sha' <<< "$run" >/dev/null || exit 0
+              stage=main
+            else
+              pull=$(jq -ec 'select(.event == "pull_request" and (.pull_requests|length) == 1 and .pull_requests[0].head.sha == .head_sha and .pull_requests[0].base.ref == "master") | .pull_requests[0]' <<< "$run") || exit 0
+              state=open
+            fi
+            if [[ -n ${pull:-} ]]; then
+              number=$(jq -r .number <<< "$pull")
+              [[ $number =~ ^[1-9][0-9]{0,14}$ ]] || exit 0
+              current=$(api "pulls/$number")
+              jq -e --argjson pr "$pull" --arg state "$state" --arg repo "$GITHUB_REPOSITORY" '
+                .number == $pr.number and .state == $state and .head.sha == $pr.head.sha and
+                .base.ref == $pr.base.ref and .head.repo.full_name == $repo and .base.repo.full_name == $repo' <<< "$current" >/dev/null || exit 0
+              stage=pr-$number
+            fi
+          fi
+          if [[ $GITHUB_EVENT_NAME != pull_request_target ]]; then
+            jq -e --arg repo "$GITHUB_REPOSITORY" '.status == "completed" and .conclusion == "success" and .name == "CI" and .path == ".github/workflows/ci.yml" and .head_repository.full_name == $repo' <<< "$run" >/dev/null || { [[ $stage != prod ]] && exit 0; exit 1; }
+            echo "stage=$stage" >> "$GITHUB_OUTPUT"
+            jq -r '"run=\(.id)\nattempt=\(.run_attempt)"' <<< "$run" >> "$GITHUB_OUTPUT"
+          else
+            echo "stage=$stage" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.select.outputs.stage != ''
+        run: pnpm --filter effect-auth-ui install --frozen-lockfile --strict-peer-dependencies --ignore-scripts
+      - if: steps.select.outputs.run != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.select.outputs.run }}
+          name: static-site-${{ steps.select.outputs.attempt }}
+          path: ${{ runner.temp }}/static-site
+      - name: Prepare assets outside the trusted checkout
+        if: steps.select.outputs.run != ''
+        env:
+          STAGE: ${{ steps.select.outputs.stage }}
+          SUBDOMAIN: ${{ vars.WORKERS_SUBDOMAIN }}
+          EAU_SITE: ${{ runner.temp }}/static-site
+        run: |
+          node --input-type=module <<'JS'
+          import { prepareSite } from './scripts/prepare-site.mjs'
+          const { STAGE, SUBDOMAIN, EAU_SITE } = process.env
+          if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(SUBDOMAIN ?? '')) throw new Error('Invalid Workers subdomain')
+          const name = STAGE.startsWith("pr-") ? `${STAGE}-effect-auth-ui-main` : `effect-auth-ui-${STAGE}`
+          const origin = `https://${name}.${SUBDOMAIN}.workers.dev`
+          await prepareSite(EAU_SITE, STAGE, origin)
+          console.log(`Prepared ${origin}`)
+          JS
+      - name: Apply the selected Alchemy stage
+        if: steps.select.outputs.stage != ''
+        env:
+          ACTION: ${{ github.event_name == 'pull_request_target' && 'destroy' || 'deploy' }}
+          STAGE: ${{ steps.select.outputs.stage }}
+          EAU_SITE: ${{ runner.temp }}/static-site
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          : "${CLOUDFLARE_ACCOUNT_ID:?}" "${CLOUDFLARE_API_TOKEN:?}"
+          case "$ACTION:$STAGE" in
+            destroy:pr-[1-9]*) node_modules/.bin/alchemy destroy --stage "$STAGE" --yes ;;
+            deploy:main|deploy:prod|deploy:pr-[1-9]*) node_modules/.bin/alchemy deploy --stage "$STAGE" --yes ;;
+            *) exit 1 ;;
+          esac

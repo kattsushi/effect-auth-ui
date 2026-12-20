@@ -1,0 +1,48 @@
+---
+import { Code, TabItem, Tabs } from "@astrojs/starlight/components"
+import { installation } from "./installation"
+import uiContext from "../../../../registry/ui/effect-auth-ui/uicontext.ts?raw"
+import effectcn from "../../../../registry/ui/effect-auth-ui/effectcn.ts?raw"
+import views from "../../../../registry/ui/effect-auth-ui/account-views.ts?raw"
+
+interface Props {
+  variant: "uicontext" | "effectcn"
+  view?: "sign-in" | "sign-up" | "session"
+}
+
+const { variant, view } = Astro.props
+const { register, command } = installation(variant, view)
+const base = variant === "uicontext" ? "/components/" : "/effectcn/"
+---
+
+<p>Use one library per app. Check the <a href={`${base}getting-started/#configure`}>client configuration</a> before copying files into <code>src/ui/auth/</code>.</p>
+{variant === "uicontext" ? (
+  <p>Use StyleX with the Vite plugin and the <code>@/*</code> alias for <code>src/*</code>.</p>
+) : (
+  <p>Follow the <a href="https://www.effectcn.com/docs/installation">effectcn Vite setup</a> for
+    Tailwind CSS v4. Define <code>#ui/*</code> and <code>#lib/*</code> in
+    <code>package.json</code> imports, not just TypeScript paths.</p>
+)}
+
+<Tabs syncKey="effect-auth-ui-install">
+  <TabItem label="CLI">
+    <p><strong>Register once per app.</strong> Run this command in your app’s root directory.
+      The shadcn CLI updates <code>components.json</code>. Keep <code>tsx</code> enabled.
+      If you see <code>effect-auth-ui.dev</code>, replace it with your registry host.</p>
+    <Code code={register} lang="sh" />
+    <p><strong>{view ? "Install the view:" : "Install the views:"}</strong> this copies editable TypeScript into your app and
+      fetches the upstream controls.{!view && " Keep only the names you need."}</p>
+    <Code code={command} lang="sh" />
+  </TabItem>
+  <TabItem label="Manual">
+    <p>Install Button and Input from {variant === "uicontext" ? "UiContext" : "effectcn"} first.
+      Then copy these two files into <code>src/ui/auth/</code>. Use the import shown
+      under <strong>Code</strong> above.</p>
+    <Code code={variant === "uicontext" ? uiContext : effectcn} lang="ts" title="index.ts" />
+    <Code code={views} lang="ts" title="account-views.ts" />
+  </TabItem>
+</Tabs>
+
+<p>
+  For a complete local flow, <a href={`${base}authentication/`}>connect all three views to Yielded Auth</a>.
+</p>

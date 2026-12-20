@@ -1,0 +1,12 @@
+{
+  "extends": "../packages/config-typescript/base.json",
+  "compilerOptions": { "lib": ["ES2023", "DOM", "DOM.Iterable"] },
+  "include": [
+    "server/**/*.ts",
+    "ui/effect-auth-ui/localization.ts",
+    "ui/effect-auth-ui/account-views.ts",
+    "ui/effect-auth-ui/account/*.ts",
+    "ui/effect-auth-ui/admin/*.ts",
+    "ui/effect-auth-ui/organizations/*.ts"
+  ]
+}

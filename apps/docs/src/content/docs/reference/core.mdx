@@ -1,0 +1,103 @@
+---
+title: Core
+description: Subject identifiers, permission contracts and transaction guards.
+---
+
+import ApiTables from "../../../components/ApiTables.astro"
+
+## Identity.SubjectId
+
+`@effect-auth-ui/core/Identity`
+
+| Export      | Type             | Constraint                                                 |
+| ----------- | ---------------- | ---------------------------------------------------------- |
+| `SubjectId` | Branded `string` | Nonempty. Identifies a subject; does not verify a session. |
+| `SessionId` | Branded `string` | Nonempty. Identifies a session; does not prove ownership.  |
+
+## Authorization.Service
+
+`@effect-auth-ui/core/Authorization`
+
+`Service` is a permission-check contract, not a role engine.
+
+**`Authorization.Permission`**
+
+| Property               | Type                           | Required    | Constraints                                         |
+| ---------------------- | ------------------------------ | ----------- | --------------------------------------------------- |
+| `action`               | `string`                       | Yes         | Nonempty                                            |
+| `scope._tag`           | `"Global"` or `"Organization"` | Yes         | Selects the scope                                   |
+| `scope.organizationId` | `string`                       | Conditional | Nonempty for `Organization`; forbidden for `Global` |
+
+**Method parameters**
+
+| Parameter    | Type                            | Source           |
+| ------------ | ------------------------------- | ---------------- |
+| `subjectId`  | [SubjectId](#identitysubjectid) | Verified session |
+| `permission` | `Permission`                    | Action and scope |
+
+### service.check
+
+`check(subjectId, permission)`
+
+| Channel  | Type                       | Meaning                      |
+| -------- | -------------------------- | ---------------------------- |
+| Success  | `boolean`                  | Granted or denied            |
+| Error    | `AuthorizationUnavailable` | No decision available        |
+| Requires | `never`                    | Called on a resolved service |
+
+### Authorization.requirePermission
+
+`requirePermission(subjectId, permission)`
+
+| Channel  | Type                       | Condition                                                 |
+| -------- | -------------------------- | --------------------------------------------------------- |
+| Success  | `void`                     | Decision is `true`                                        |
+| Error    | `PermissionDenied`         | Decision is `false`; carries `subjectId` and `permission` |
+| Error    | `AuthorizationUnavailable` | Evaluation failed                                         |
+| Requires | `Service`                  | Supplies [check](#servicecheck)                           |
+
+Invalid permission shapes are defects, not typed denials.
+
+| Service provider                                            | Scope        | Policy input                                                                |
+| ----------------------------------------------------------- | ------------ | --------------------------------------------------------------------------- |
+| [Privileges.make](/reference/admin/#privilegesmake)         | Global       | `check`                                                                     |
+| [Membership.make](/reference/organizations/#membershipmake) | Organization | [Membership.ResolveRoles](/reference/organizations/#membershipresolveroles) |
+
+## TransactionGuard
+
+`@effect-auth-ui/core/TransactionGuard`
+
+| Parameter | Type              | Constraint                                  |
+| --------- | ----------------- | ------------------------------------------- |
+| `setup`   | `Effect<A, E, R>` | Application schema initialization           |
+| `sql`     | `SqlClient`       | Same transaction as the protected operation |
+
+### TransactionGuard.withSchemaLock
+
+`withSchemaLock(setup)` → `Effect<A, E | SqlError, R | SqlClient>`
+
+| Database   | Behavior                                                                                |
+| ---------- | --------------------------------------------------------------------------------------- |
+| PostgreSQL | Runs `setup` in a transaction after taking the shared schema's exclusive advisory lock. |
+| SQLite     | Executes `setup` unchanged.                                                             |
+
+### TransactionGuard.initialize
+
+`initialize(sql)` → `Effect<void, SqlError>`
+
+| Database   | Inside the caller's transaction                                                              |
+| ---------- | -------------------------------------------------------------------------------------------- |
+| PostgreSQL | Takes the same advisory lock as [withSchemaLock](#transactionguardwithschemalock) before DDL |
+| Both       | Creates the guard table and singleton row if absent                                          |
+
+### TransactionGuard.acquire
+
+`acquire(sql)` → `Effect<boolean, SqlError>`
+
+| Result     | Meaning                                                              |
+| ---------- | -------------------------------------------------------------------- |
+| `true`     | One guard row updated. Protection lasts until this transaction ends. |
+| `false`    | Guard not established. Abort the protected operation.                |
+| `SqlError` | Database operation failed.                                           |
+
+<ApiTables />

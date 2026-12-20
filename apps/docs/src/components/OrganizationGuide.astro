@@ -1,0 +1,182 @@
+---
+import { Code, TabItem, Tabs } from "@astrojs/starlight/components"
+import PreviewFrame from "./PreviewFrame.astro"
+import registry from "../../../../registry.json"
+import InstallGuide from "./InstallGuide.astro"
+
+const models = {
+  "organization-create": `name: "Design team", slug: "design-team"`,
+  "organization-members": `members: [
+    { subjectId: "alex", name: "Alex Morgan", email: "alex@example.test", isOwner: false, roles: ["designer"] },
+  ],
+  confirm: { kind: "remove", subjectId: "alex" }`,
+  "organization-invitations": `email: "alex@example.test",
+  availableRoles: ["designer", "reviewer"],
+  selectedRoles: ["designer"],
+  invitations: [{
+    invitationId: "invite-1", email: "sam@example.test", roles: ["designer"],
+    expiresAt: Date.UTC(2030, 0, 1), status: "pending",
+  }]`,
+  "organization-inbox": `verified: true,
+  invitations: [{
+    invitationId: "invite-1", organizationId: "org-1",
+    organizationName: "Design team", roles: ["designer"],
+    expiresAt: Date.UTC(2030, 0, 1),
+  }]`,
+  "email-verification": `email: "alex@example.test", awaitingCode: false`,
+  "organization-roles": `member: { subjectId: "alex", roles: ["designer"] },
+  availableRoles: ["designer", "reviewer"],
+  selectedRoles: ["designer", "reviewer"]`,
+  "organization-role-editor": `catalog: { revision: "v1", actions: ["design.read"], roles: [] },
+  selectedId: undefined,
+  draft: { id: "reviewer", actions: ["design.read"], inherits: [] }`,
+  "organization-search": `query: "design",
+  results: [{ organizationId: "org-1", name: "Design team", slug: "design-team" }]`,
+}
+interface Props {
+  variant: "uicontext" | "effectcn"
+  view: keyof typeof models | "organization-tabs" | "organizations-panel"
+}
+const { variant, view } = Astro.props
+const base = variant === "uicontext" ? "/components/" : "/effectcn/"
+const name = `${variant}/${view}`
+const item = registry.items.find((entry) => entry.name === name)!
+const preview = process.env.EFFECT_AUTH_UI_CONTROLS?.split(",").includes(name)
+const panel = view === "organizations-panel"
+const tabs = view === "organization-tabs"
+const hints: Partial<Record<Props["view"], string>> = {
+  "organization-members": "Search 27 members, change the page size or choose which columns to show.",
+  "organization-invitations": "Filter by role or status to see past invitations.",
+  "organization-role-editor": "Filter 14 roles by effective resource. Select a role to inspect its inherited permissions or review a draft.",
+}
+let example: string
+if (panel) example = `import { mountOrganizations } from "./ui/auth/organization-mount.ts"
+
+mountOrganizations({
+  locale: "en",
+  onMemberships: ({ current }) => {
+    document.title = current?.name ?? "Personal"
+  },
+})`
+else if (tabs) example = `import { mountOrganizationTabs } from "./ui/auth/organization-tabs.ts"
+
+export function navigation(root: HTMLElement, canEditPolicy: boolean) {
+  return mountOrganizationTabs(root, {
+    label: "Design team",
+    current: "people",
+    items: [
+      { id: "settings", label: "Settings" },
+      { id: "people", label: "People" },
+      ...(canEditPolicy ? [{ id: "roles", label: "Roles" }] : []),
+    ],
+    onPick: (id) => location.assign("/organization/@design-team/" + id),
+  })
+}`
+else example = `import type * as Html from "effect/ui/html/Html"
+import { ${item.title}, type ${item.title}Props } from "./ui/auth/${view}.ts"
+
+export const initial: ${item.title}Props<never>["model"] = {
+  busy: false,
+  ${models[view]},
+}
+
+export function view<Msg>(
+  h: Html.H<Msg>,
+  model: ${item.title}Props<Msg>["model"],
+  actions: ${item.title}Props<Msg>["actions"],
+) {
+  return ${item.title}(h, { model, actions })
+}`
+---
+
+{preview && (
+  <Tabs>
+    <TabItem label="Preview">
+      {hints[view] && <p>{hints[view]}</p>}
+      <PreviewFrame title={`${item.title} preview`} src={`/installed/${variant}/?view=${view}`} />
+    </TabItem>
+    <TabItem label="Code"><Code code={example} lang="ts" /></TabItem>
+  </Tabs>
+)}
+{panel && (
+  <>
+    <p>Choose <code>organizations-panel</code> if your app already serves the Organizations routes. Choose <code>organizations-full</code> for the same browser panel plus the server bindings. Neither installs sign-in screens or configures a database.</p>
+    <h2 id="prerequisites">Prerequisites</h2>
+    <ul>
+      <li>Resolve the local <code>@effect-auth-ui/core</code>, <code>@effect-auth-ui/account</code> and <code>@effect-auth-ui/organizations</code> packages, plus <code>effect</code> and <code>@yielded/auth</code>. The preview packages at <code>0.1.0-beta.1</code> require a local workspace or tarballs, not a public npm install.</li>
+      <li>Serve Account and <code>/auth/organizations/</code> on the same origin. Use a signed-in session, an email claim and existing-address verification. The default Account namespace is <code>account</code>; pass <code>api: profile.AuthApi</code> for a compatible custom profile.</li>
+      <li>For the full server, resolve <code>@qadi/core</code>. The installed <code>src/auth/organizations/membership.ts</code> uses Qadi to resolve the organization’s role graph and check permissions. Provide a SQL client, protected HTTP transport, session and verified email lookups, notification delivery, role configuration and global authorization policy.</li>
+    </ul>
+  </>
+)}
+
+<InstallGuide variant={variant} name={name} />
+{panel && <p>For the server bindings or a smaller membership-only client, see <a href={`${base}organizations-installation/`}>Organizations installation</a>.</p>}
+
+<h2 id="usage">Usage</h2>
+{panel ? (
+  <p>Mount once on a signed-in page with <code>&lt;div id="app"&gt;&lt;/div&gt;</code>. The mount replaces that element’s children.</p>
+) : tabs ? (
+  <p>On <code>/organization/@design-team/people</code>, show the policy tab only to authorized editors. Use the organization ID instead of <code>@design-team</code> when there’s no slug.</p>
+) : (
+  <p>Use this controlled view inside an Effect UI component. Replace the sample model with your state and pass messages from your update loop. For built-in requests, use the <a href={`${base}organizations-panel/`}>Organizations Panel</a> instead.</p>
+)}
+{preview ? (
+  <p>Open <strong>Code</strong> above for the example. The preview supplies its own state; your app decides which records and actions the user can access.</p>
+) : (
+  <Code code={example} lang="ts" title={`src/${view}.ts`} />
+)}
+
+<h2 id="api">API</h2>
+{panel && (
+  <>
+    <p><code>mountOrganizations(options?)</code> loads memberships and the personal inbox. Use <code>onMemberships</code> to sync the <a href={`${base}organization-switcher/`}>switcher</a>. Enable <code>globalSearch</code> and <code>roleEditor</code> only with matching server routes. Both default to false and neither grants permission.</p>
+    <p>For the full server, import <code>initializeOrganizations</code> and <code>organizationRoutes</code> from <code>./auth/organizations/routes.ts</code> in your server entry under <code>src/</code>. Run the initializer during schema setup and mount <code>organizationRoutes(http, options)</code> once, not alongside the individual routes.</p>
+    <h3>Manage people</h3>
+    <p>On the People tab, <a href={`${base}organization-members/`}>Members</a> applies search, role filters and sorting to the loaded records before splitting them into pages of 10, 20 or 50.
+      <a href={`${base}organization-invitations/`}>Invitations</a> has its own history and status filter.
+      {variant === "effectcn" ? "Create and Invite open in dialogs." : "Create and Invite expand in place."}</p>
+    <p>When creation suggests a slug, edit it or clear it to use an ID. Only submit a slug if the server accepts one.</p>
+    <h3>Open a workspace by URL</h3>
+    <p>At <code>/settings/organizations</code>, use <code>onManage</code> to navigate instead of opening management inline. On the destination page, pass <code>workspace.key</code> as <code>@slug</code> for a membership or use the exact organization ID. The example below uses memberships only. To manage nonmembers’ organizations from an authorized directory, enable <code>globalSearch: true</code> on both pages, install the search routes and navigate by ID even when a directory result includes a slug. Use <code>onReady</code> to show <a href={`${base}organization-tabs/`}>Organization Tabs</a> after the server resolves the target.</p>
+    <Code lang="ts" code={`import { mountOrganizations } from "./ui/auth/organization-mount.ts"
+
+// Call once per page, using the route your app matched.
+export function organizations(route?: {
+  key: string
+  section: "settings" | "people" | "roles"
+}) {
+  if (!route) {
+    return mountOrganizations({
+      onManage: ({ slug, organizationId }) => {
+        const key = slug ? "@" + slug : encodeURIComponent(organizationId)
+        location.assign("/organization/" + key + "/settings")
+      },
+    })
+  }
+  mountOrganizations({
+    roleEditor: true, // Requires the policy routes.
+    workspace: {
+      ...route,
+      onReady: (organization, canEditRoles) => {
+        document.title = organization.name
+        if (route.section === "roles" && !canEditRoles) location.replace("./people")
+      },
+    },
+  })
+}`} />
+  </>
+)}
+{tabs && (
+  <p><code>mountOrganizationTabs(root, options)</code> takes an HTMLElement, a navigation <code>label</code>, a <code>current</code> ID, and <code>items</code> with string IDs and labels. Handle <code>onPick(id)</code> in your router. Call the returned cleanup function before replacing the control. Keep <a href={`${base}organization-invitations/`}>invitations</a> and member assignments in People; reserve Roles for <a href={`${base}organization-role-editor/`}>policy</a>.</p>
+)}
+{!tabs && !panel && <p><code>{item.title}(h, props)</code> takes the HTML builder, a <code>model</code>, <code>actions</code> and optional <code>messages</code> for translated copy. Set <code>model.busy</code> while waiting for the server.</p>}
+{view === "organization-create" && <p>Update the draft on <code>name(value)</code> and <code>slug(value)</code>. On <code>create</code>, submit the name and omit an empty slug. Use lowercase letters or digits separated by single hyphens. Refresh memberships after creation.</p>}
+{view === "organization-members" && <p>Pass the authorized <code>name</code>, <code>email</code> and <code>avatar</code> on each entry in <code>model.members</code>. Omit unavailable fields. Keep the subject ID as the action key. Open <a href={`${base}organization-roles/`}>Member Roles</a> on <code>editRoles(subjectId)</code>. Stage <code>request(change)</code> in <code>model.confirm</code> for removal or ownership changes. Clear it on cancel or target change. Submit only on <code>confirm</code> and recheck permission on the server.</p>}
+{view === "organization-invitations" && <p>Handle <code>email(value)</code> and <code>toggle(role, checked)</code> as draft edits. Send on <code>invite</code> and withdraw on <code>revoke(id)</code>. Use <code>resend(id)</code> only on pending rows. Refresh history after each mutation. Use epoch milliseconds for <code>expiresAt</code> and pass <code>locale</code> for dates. Recipients use the <a href={`${base}organization-inbox/`}>inbox</a>.</p>}
+{view === "organization-inbox" && <p>At <code>/settings/organizations</code>, derive <code>verified</code> from the server. If false, show <a href={`${base}organization-email-verification/`}>Email Verification</a>. Use <code>reject(id)</code> to decline without joining. On <code>refresh</code>, reload invitations; on <code>accept(id)</code>, verify the recipient server-side and refresh memberships without switching workspaces.</p>}
+{view === "email-verification" && <p>On <code>request</code>, send a code to the session address and set <code>awaitingCode</code> after delivery starts. On <code>complete</code>, read and clear the uncontrolled <code>#eau-verification-code</code> input. Keep codes and proof references out of the model and messages. Clear pending proof on <code>cancel</code> or session change. Reload the <a href={`${base}organization-inbox/`}>inbox</a> after server confirmation.</p>}
+{view === "organization-roles" && <p>Start with the member’s roles. Update <code>selectedRoles</code> on <code>toggle(role, checked)</code>, persist on <code>save</code> and discard on <code>cancel</code>. Refresh if a role is unavailable. Ownership is separate; change definitions in the <a href={`${base}organization-role-editor/`}>Role Editor</a>.</p>}
+{view === "organization-role-editor" && <p>Choose <strong>New role</strong> or select a role ID to open its details. <strong>Back to roles</strong> returns to the same filters and page without saving the draft. The direct count includes only permissions assigned to the role. The effective count also includes inherited permissions, without duplicates. Copy a definition on <code>select(id)</code> or start a blank draft for <code>undefined</code>. Update <code>id</code> and <code>toggle</code> permissions or inheritance. On <code>preview(kind)</code>, send the save or delete request against the catalog revision. Store the returned impact in <code>review</code>. On <code>confirm</code>, send the same request with its confirmation. Discard review on cancel, draft, scope or revision changes.</p>}
+{view === "organization-search" && <p>Update <code>query(value)</code> locally and call the protected directory on <code>search</code>. Use <code>undefined</code> before searching and an empty array for no matches. On <code>manage(organizationId)</code>, load the target without changing the active workspace. Enforce global search and target permissions on the server.</p>}
+<p>See the <a href="/reference/organizations/">Organizations API</a> for server operations and <a href="/reference/authorization/">Authorization</a> for permission checks.</p>

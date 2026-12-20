@@ -1,0 +1,9 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "targets": {
+    "registry-build": {
+      "executor": "@effect-auth-ui/distribution:registry-build",
+      "cache": false
+    }
+  }
+}

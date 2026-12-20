@@ -1,0 +1,9 @@
+{
+  "executors": {
+    "registry-build": {
+      "implementation": "./build-registry.ts",
+      "schema": "./registry-build.schema.json",
+      "description": "Build the editable shadcn registry."
+    }
+  }
+}

@@ -1,0 +1,319 @@
+---
+title: Admin
+description: Directory projections, session revocation, global Qadi assignments and HTTP layers.
+---
+
+import ApiTables from "../../../components/ApiTables.astro"
+
+## Admin.make
+
+`@effect-auth-ui/admin`
+
+`make(requireSession, source)` or `make(options)` → [directory](#directorymake) and [session](#adminmakesessions) methods
+
+The positional overload uses `User` for both detail and search results.
+
+| Property         | Type                      | Required     | Default      | Constraints                                        |
+| ---------------- | ------------------------- | ------------ | ------------ | -------------------------------------------------- |
+| `requireSession` | `Effect<Identity, E, R>`  | Yes          | —            | Runs on each operation                             |
+| `source`         | `Admin.Source<D, S>`      | Yes          | —            | Directory and session sources for the same account |
+| `userSchema`     | `Directory.Projection<D>` | Options only | —            | Detail fields                                      |
+| `searchSchema`   | `Directory.Projection<S>` | No           | `userSchema` | Required when `S` differs from `D`                 |
+
+### Method types
+
+| Name          | Type or meaning                                                               |
+| ------------- | ----------------------------------------------------------------------------- |
+| `Identity`    | `{ subjectId: SubjectId }` · [subject ID](/reference/core/#identitysubjectid) |
+| `D`, `S`      | Detail and summary types extending `Identity`                                 |
+| `E`, `R`      | Session error and required services                                           |
+| `Service`     | [`Authorization.Service`](/reference/core/#authorizationservice)              |
+| `Access`      | `E \| PermissionDenied \| AuthorizationUnavailable`                           |
+| `Write`       | `Access \| SessionUnavailable \| CommitDiscarded \| CommitPending`            |
+| `ChangeError` | `Access \| DirectoryUnavailable \| InactiveSubject \| LastAdministrator`      |
+
+## Directory.make
+
+`@effect-auth-ui/admin/Directory`
+
+`make(requireSession, source)` or `make(options)` → `{ searchUsers, getUser, pageUsers? }`
+
+| Property         | Type                      | Required     | Default      | Constraints                                    |
+| ---------------- | ------------------------- | ------------ | ------------ | ---------------------------------------------- |
+| `requireSession` | `Effect<Identity, E, R>`  | Yes          | —            | Live actor                                     |
+| `source`         | `Directory.Source<D, S>`  | Yes          | —            | Positional overload uses `User` for both types |
+| `userSchema`     | `Directory.Projection<D>` | Options only | —            | Must include `subjectId`                       |
+| `searchSchema`   | `Directory.Projection<S>` | No           | `userSchema` | Required for a distinct summary type           |
+
+| Source method                          | Effect result      | Error                  | Required services |
+| -------------------------------------- | ------------------ | ---------------------- | ----------------- |
+| `search(query: string, limit: number)` | `ReadonlyArray<S>` | `DirectoryUnavailable` | `never`           |
+| `find(id: SubjectId)`                  | `D \| null`        | `DirectoryUnavailable` | `never`           |
+
+### Directory.makeUserSchema
+
+`makeUserSchema(fields: F & { subjectId?: never })` → `Schema.Struct<F & { subjectId: typeof SubjectId }>`
+
+The root `@effect-auth-ui/admin` module also exports `makeUserSchema`, `User` and `DirectoryUnavailable`.
+
+| Property | Type                             | Required | Constraints                 |
+| -------- | -------------------------------- | -------- | --------------------------- |
+| `fields` | `F extends Schema.Struct.Fields` | Yes      | Cannot override `subjectId` |
+
+**Default `User` projection**
+
+| Property      | Type        | Required | Constraints               |
+| ------------- | ----------- | -------- | ------------------------- |
+| `subjectId`   | `SubjectId` | Yes      | Fixed by `makeUserSchema` |
+| `displayName` | `string`    | Yes      | `Schema.String`           |
+| `email`       | `string`    | Yes      | `Schema.String`           |
+| `status`      | `string`    | Yes      | `Schema.String`           |
+
+### directory.searchUsers
+
+`searchUsers(query: string)`
+
+Passes `query` and limit 25 to `source.search` and projects at most 25 rows.
+
+| Global permission | Effect result | Error                            | Required services |
+| ----------------- | ------------- | -------------------------------- | ----------------- |
+| `users.read`      | `S[]`         | `Access \| DirectoryUnavailable` | `R \| Service`    |
+
+### directory.pageUsers
+
+Available only when `source.page(input: Directory.PageQuery, limit: number)` is supplied.
+Each execution checks `users.read`. Return `{ users: S[]; total: number; dates?: boolean }` for one
+snapshot after filtering and sorting, with subject ID as the final tie-breaker.
+Set `dates: true` when date ordering is available even on pages with no known dates.
+The directory validates the count and expected page length (25 except on the last
+page, zero past the end), then applies the search projection. Inconsistent results
+fail with `DirectoryUnavailable`.
+
+| PageQuery field | Values                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------- |
+| `page`          | Integer from 1 to 2147483647                                                                |
+| `query`         | String; empty matches all                                                                   |
+| `field`         | `all`, `name`, `email`                                                                      |
+| `match`         | `contains`, `startsWith`, `exact`                                                           |
+| `status`        | `all`, `active`, `inactive` (anything other than active)                                    |
+| `sort`          | `nameAsc`, `nameDesc`, `emailAsc`, `emailDesc`; `oldest`, `newest` only with creation dates |
+
+### directory.getUser
+
+`getUser(subjectId: SubjectId)`
+
+Missing users return `null`; projection failures or mismatched IDs yield `DirectoryUnavailable`.
+
+| Global permission | Effect result | Error                            | Required services |
+| ----------------- | ------------- | -------------------------------- | ----------------- |
+| `users.read`      | `D \| null`   | `Access \| DirectoryUnavailable` | `R \| Service`    |
+
+## Admin.makeSessions
+
+`@effect-auth-ui/admin`
+
+`makeSessions(requireSession, source: Admin.SessionSource)` → `{ listSessions, revokeSession, revokeAllSessions }`
+
+| Property           | Type                               | Required | Constraints                                                |
+| ------------------ | ---------------------------------- | -------- | ---------------------------------------------------------- |
+| `requireSession`   | `Effect<Identity, E, R>`           | Yes      | Live actor                                                 |
+| `source.list`      | `Admin.SessionSource["list"]`      | Yes      | Lists sessions by subject, time, limit and optional cursor |
+| `source.revoke`    | `Admin.SessionSource["revoke"]`    | Yes      | Commits revocation of a subject/session pair               |
+| `source.revokeAll` | `Admin.SessionSource["revokeAll"]` | Yes      | Checks and advances the current security revision          |
+
+For Yielded Auth, pass `sessionSource({ repository, persistence, revision })` from
+`auth/admin/sessions.ts`. The adapter reads the commit result before reporting success.
+
+### sessions.listSessions
+
+`listSessions(subjectId: SubjectId, cursor?: string)`
+
+Requests 25 sessions at the current time, starting after the optional cursor.
+
+| Global permission | Effect result                                | Error                          | Required services |
+| ----------------- | -------------------------------------------- | ------------------------------ | ----------------- |
+| `sessions.read`   | `{ sessions: Entry[]; nextCursor?: string }` | `Access \| SessionUnavailable` | `R \| Service`    |
+
+| `Entry` property    | Type           |
+| ------------------- | -------------- |
+| `sessionId`         | `SessionId`    |
+| `issuedAt`          | `DateTime.Utc` |
+| `expiresAt`         | `DateTime.Utc` |
+| `absoluteExpiresAt` | `DateTime.Utc` |
+
+### sessions.revokeSession
+
+`revokeSession(subjectId: SubjectId, sessionId: SessionId)`
+
+Revokes the subject/session pair and reads the commit result.
+
+| Global permission | Effect result | Error                    | Required services |
+| ----------------- | ------------- | ------------------------ | ----------------- |
+| `sessions.revoke` | `void`        | [`Write`](#method-types) | `R \| Service`    |
+
+### sessions.revokeAllSessions
+
+`revokeAllSessions(subjectId: SubjectId)`
+
+Checks the target revision before revoking all sessions and reading the commit result.
+
+| Global permission    | Effect result | Error                                                  | Required services |
+| -------------------- | ------------- | ------------------------------------------------------ | ----------------- |
+| `sessions.revokeAll` | `void`        | `Write \| DirectoryUnavailable \| StaleAuthentication` | `R \| Service`    |
+
+## Privileges.initialize
+
+`@effect-auth-ui/admin/Privileges`
+
+| Effect                  | Result | Error      | Required services |
+| ----------------------- | ------ | ---------- | ----------------- |
+| `Privileges.initialize` | `void` | `SqlError` | `SqlClient`       |
+
+Creates the guard and assignment tables in one transaction. No administrator is assigned. The registry exports this effect as `initializePrivileges`.
+
+## Privileges.make
+
+`make(options)` → `Effect<Privileges, never, SqlClient>` · `Privileges` denotes the result below.
+
+| Property         | Type                                                                                                 | Required | Constraints                                                                           |
+| ---------------- | ---------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------- |
+| `requireSession` | `Effect<Identity, E, R>`                                                                             | Yes      | Live actor                                                                            |
+| `isActive`       | `(id: SubjectId) => Effect<boolean, DirectoryUnavailable>`                                           | Yes      | Authoritative directory lookup                                                        |
+| `check`          | `(id: SubjectId, permission: Authorization.Permission) => Effect<boolean, AuthorizationUnavailable>` | Yes      | [Policy decision](/reference/core/#servicecheck) after assignment and activity checks |
+
+| Result            | Contract                                                                                            |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| `authorization`   | `Layer<Service>`; denies non-global scopes, actions containing `:`, unassigned or inactive subjects |
+| `isGranted`       | Checks the target assignment after authorizing the actor                                            |
+| `grant`, `revoke` | Authorize inside a guarded transaction; SQL failures yield `AuthorizationUnavailable`               |
+
+### makePrivileges
+
+Registry · `auth/admin/privileges.ts` · [Qadi.check](/reference/authorization/#qadicheck) from `@qadi/core`
+
+`makePrivileges(requireSession, isActive, manageOrganizationRoles = false)` → same effect as [Privileges.make](#privilegesmake)
+
+| Global role                     | Actions                                                  |
+| ------------------------------- | -------------------------------------------------------- |
+| `global-admin` · Directory      | `users.read`                                             |
+| Sessions                        | `sessions.read`, `sessions.revoke`, `sessions.revokeAll` |
+| Administration                  | `admins.manage`                                          |
+| Organizations                   | `organizations.search`, `organizations.members.manage`   |
+| `manageOrganizationRoles: true` | `organizations.roles.manage`                             |
+
+### privileges.isGranted
+
+`isGranted(id: SubjectId)`
+
+Checks the stored assignment, not the target's effective permissions.
+
+| Global permission | Effect result | Error                     | Required services |
+| ----------------- | ------------- | ------------------------- | ----------------- |
+| `admins.manage`   | `boolean`     | [`Access`](#method-types) | `R`               |
+
+### privileges.grant
+
+`grant(id: SubjectId)`
+
+Adds an assignment once; inactive targets fail with `InactiveSubject`.
+
+| Global permission | Effect result | Error                          | Required services |
+| ----------------- | ------------- | ------------------------------ | ----------------- |
+| `admins.manage`   | `void`        | [`ChangeError`](#method-types) | `R`               |
+
+### privileges.revoke
+
+`revoke(id: SubjectId)`
+
+Self-removal fails with `LastAdministrator` unless another active administrator remains.
+
+| Global permission | Effect result | Error                          | Required services |
+| ----------------- | ------------- | ------------------------------ | ----------------- |
+| `admins.manage`   | `void`        | [`ChangeError`](#method-types) | `R`               |
+
+## Http
+
+Registry · `auth/admin/http.ts`
+
+**Shared types** · `POST /auth/admin/{name}`
+
+| Name           | Type                                                                |
+| -------------- | ------------------------------------------------------------------- |
+| `http`         | [`MutationHttp.ProtectedHttp<I>`](/reference/account/#mutationhttp) |
+| `Policy`       | `Layer<Service>`                                                    |
+| `Failure`      | `{ _tag: string }`                                                  |
+| `Lookup`       | `(id: SubjectId) => Effect<boolean, Failure, R>`                    |
+| `Change`       | `(id: SubjectId) => Effect<void, Failure, R>`                       |
+| `Routes`       | `Layer<never, OperationHttpConfigurationError, Requirements>`       |
+| `Requirements` | `Layer.Services<ReturnType<typeof Http.routes<I, E, R, D, S>>>`     |
+
+`Requirements` includes the router and remaining HTTP and operation services from `I` and `R`.
+
+| Failure                       | Status                                               | JSON `error`                                         |
+| ----------------------------- | ---------------------------------------------------- | ---------------------------------------------------- |
+| `InactiveSubject`, `NotFound` | 404                                                  | `NotFound`                                           |
+| `LastAdministrator`           | 409                                                  | `LastAdministrator`                                  |
+| Other tagged failures         | [POST mapping](/reference/account/#mutationhttppost) | [POST mapping](/reference/account/#mutationhttppost) |
+
+### Http.routes
+
+`routes(http, options)` → `Routes`
+
+Combines directory, session and privilege routes under one policy.
+
+| Property | Type                                                      | Required | Constraints                      |
+| -------- | --------------------------------------------------------- | -------- | -------------------------------- |
+| `users`  | `ReturnType<typeof Admin.make<E, R, D, S>>`               | Yes      | Directory and session operations |
+| `roles`  | [`Roles`](#httpprivilegeroutes) `& { isGranted: Lookup }` | Yes      | Detail lookup required           |
+
+### Http.directoryRoutes
+
+`directoryRoutes(http, options)` → `Routes`
+
+| Property        | Type                                            | Required | Default     | Constraints               |
+| --------------- | ----------------------------------------------- | -------- | ----------- | ------------------------- |
+| `users`         | `ReturnType<typeof Directory.make<E, R, D, S>>` | Yes      | —           | Tagged failures           |
+| `authorization` | `Policy`                                        | Yes      | —           | Provides `Service`        |
+| `isGranted`     | `Lookup`                                        | No       | `undefined` | Omission excludes `admin` |
+
+| Name              | JSON input                       | JSON result                                                              |
+| ----------------- | -------------------------------- | ------------------------------------------------------------------------ |
+| `search`          | `{ query: string }`              | `{ users: S[] }`                                                         |
+| `detail`          | `{ subjectId: SubjectId }`       | `{ user: D; admin?: boolean }`                                           |
+| `page` (optional) | [PageQuery](#directorypageusers) | `{ users: (S & { admin?: boolean })[]; total: number; dates?: boolean }` |
+
+When bound, `isGranted` checks each projected page row under its own permission.
+A failed lookup fails the request rather than inventing an assignment.
+
+### Http.sessionRoutes
+
+`sessionRoutes(http, options)` → `Routes`
+
+| Property        | Type                                          | Required | Constraints        |
+| --------------- | --------------------------------------------- | -------- | ------------------ |
+| `sessions`      | `ReturnType<typeof Admin.makeSessions<E, R>>` | Yes      | Tagged failures    |
+| `authorization` | `Policy`                                      | Yes      | Provides `Service` |
+
+| Name        | JSON input                                 | JSON result                                                        |
+| ----------- | ------------------------------------------ | ------------------------------------------------------------------ |
+| `sessions`  | `subjectId` and optional nonempty `cursor` | [Session page](#sessionslistsessions); times in epoch milliseconds |
+| `revoke`    | `subjectId` and `sessionId`                | `{ ok: true }`                                                     |
+| `revokeAll` | `subjectId`                                | `{ ok: true }`                                                     |
+
+### Http.privilegeRoutes
+
+`privilegeRoutes(http, roles: Roles)` → `Routes`
+
+Both callbacks authorize the live actor inside the write transaction.
+
+| Property        | Type     | Required | Constraints        |
+| --------------- | -------- | -------- | ------------------ |
+| `authorization` | `Policy` | Yes      | Provides `Service` |
+| `grant`         | `Change` | Yes      | `grant` route      |
+| `revoke`        | `Change` | Yes      | `remove` route     |
+
+| Name              | JSON input                 | JSON result    |
+| ----------------- | -------------------------- | -------------- |
+| `grant`, `remove` | `{ subjectId: SubjectId }` | `{ ok: true }` |
+
+<ApiTables />

@@ -1,0 +1,38 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "targets": {
+    "build": {
+      "command": "astro build",
+      "inputs": ["docsSources", "^default"],
+      "options": {
+        "cwd": "apps/docs"
+      }
+    },
+    "typecheck": {
+      "inputs": ["docsSources", "^default"]
+    }
+  },
+  "namedInputs": {
+    "docsSources": [
+      "default",
+      "registry",
+      "{workspaceRoot}/packages/distribution/package.json",
+      "{workspaceRoot}/packages/account/src/Account*.ts",
+      "{workspaceRoot}/packages/core/src/TransactionGuard.ts",
+      "{workspaceRoot}/apps/playground/src/**/*.ts",
+      "{workspaceRoot}/apps/example-uicontext/src/account.css",
+      "{workspaceRoot}/apps/example-effectcn/src/account.css",
+      "{workspaceRoot}/apps/example-uicontext/components.json",
+      "{workspaceRoot}/apps/example-uicontext/index.html",
+      "{workspaceRoot}/apps/example-uicontext/src/app.ts",
+      "{workspaceRoot}/apps/example-effectcn/src/app.ts",
+      "{workspaceRoot}/apps/example-effectcn/components.json",
+      {
+        "env": "EFFECT_AUTH_UI_CONTROLS"
+      },
+      {
+        "env": "EFFECT_AUTH_UI_PREVIEWS"
+      }
+    ]
+  }
+}

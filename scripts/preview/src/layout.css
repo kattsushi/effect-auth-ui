@@ -1,0 +1,349 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+#app {
+  padding: 1rem;
+}
+#section-preview {
+  padding: 0 1rem 1rem;
+}
+#section-preview h2 {
+  font-size: 1.125rem;
+  margin: 0;
+}
+#section-preview p {
+  margin: 0.375rem 0 0.75rem;
+}
+#section-preview a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+.panel {
+  margin: 1rem auto 0;
+  max-width: 27rem;
+  padding: clamp(0.875rem, 5vw, 2rem);
+  border: 1px solid light-dark(#d5dcd5, #38534c);
+  border-radius: 1rem;
+}
+.feedback {
+  font-size: 0.925rem;
+  margin: 0.5rem 0 1.25rem;
+}
+.fields,
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.field {
+  gap: 0.375rem;
+  font-size: 0.9375rem;
+}
+.field input {
+  min-width: 0;
+  width: 100%;
+}
+
+.admin-users,
+.org-create,
+.admin-search label,
+.org-create label {
+  display: grid;
+  gap: 0.625rem;
+  min-width: 0;
+}
+.admin-users :is(h2, p),
+.org-create :is(h2, p) {
+  margin: 0;
+}
+.admin-search {
+  display: flex;
+  gap: 0.5rem;
+  align-items: end;
+  flex-wrap: wrap;
+}
+.admin-search label {
+  flex: 1 1 12rem;
+}
+.admin-users td button,
+.admin-users th button {
+  display: grid;
+  height: auto;
+  text-align: start;
+}
+
+/* Directory previews use the frame width, not the outer documentation viewport. */
+#app.directory-demo {
+  --line: light-dark(#dedfe3, #41434b);
+  padding: clamp(0.5rem, 2vw, 1rem);
+  font-size: 0.875rem;
+}
+.directory-demo :is(.admin-filters, .org-filters, .org-actions, .admin-paging) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  min-width: 0;
+}
+.directory-demo :is(.admin-filters, .org-filters) {
+  flex: 1 0 100%;
+  align-items: end;
+}
+.directory-demo :is(.admin-users, section.org-roles) {
+  container: directory / inline-size;
+}
+.directory-demo .admin-filters > :not(button) {
+  flex: 1 1 9rem;
+}
+.directory-demo :is(.org-members, .org-invitations) {
+  container: directory / inline-size;
+  font-size: 0.875rem;
+}
+.directory-demo .org-filters > :not(button) {
+  flex: 1 1 10rem;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+.directory-demo .org-filters > input[type="search"] {
+  flex: 2 1 19rem;
+}
+@container directory (width < 42rem) {
+  .directory-demo .org-filters > input[type="search"] {
+    flex-basis: 100%;
+  }
+}
+
+.directory-demo .org-columns {
+  gap: 0.25rem 1rem;
+}
+.directory-demo .org-columns label {
+  margin: 0;
+  min-height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.directory-demo .org-columns input {
+  margin: 0;
+}
+.directory-demo :is(.org-paging, .admin-paging) {
+  gap: 0.5rem 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+.directory-demo :is(.org-paging, .admin-paging) > span {
+  margin-inline-end: auto;
+  font-variant-numeric: tabular-nums;
+}
+.directory-demo :is(.org-paging, .admin-paging) > .org-actions {
+  margin: 0;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.directory-demo .org-members .org-paging > span {
+  margin-inline-end: 0;
+}
+.directory-demo .org-page-size > :last-child {
+  flex: 0 0 5rem;
+  width: 5rem;
+}
+.directory-demo .org-paging > .org-page-nav {
+  margin-inline-start: auto;
+}
+@container directory (width < 22rem) {
+  .directory-demo :is(.org-paging, .admin-paging) > span {
+    flex-basis: 100%;
+  }
+  .directory-demo :is(.org-paging, .admin-paging) button {
+    flex: 1;
+  }
+  .directory-demo :is(.org-paging, .admin-paging) > .org-actions {
+    flex-basis: 100%;
+    justify-content: start;
+  }
+}
+
+.directory-demo .org-role-heading,
+.directory-demo .org-invite-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.directory-demo .org-invite-actions {
+  justify-content: flex-end;
+}
+.directory-demo .org-role-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.directory-demo .org-role-detail fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.5rem 1rem;
+}
+.directory-demo .org-role-detail fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.directory-demo .org-role-table caption {
+  text-align: start;
+  font-weight: 600;
+}
+.directory-demo .org-role-table :is(td, th):not(:first-child) {
+  width: 28%;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.directory-demo .org-role-table :is(td, th, button) {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.directory-demo :is(.org-role-table, .org-paging, .admin-paging) button {
+  white-space: normal;
+  height: auto;
+  min-height: 2rem;
+}
+.directory-demo
+  :is(section, form, fieldset, .org-role-table, .org-confirm, .org-filters, .org-actions) {
+  min-width: 0;
+  margin-block: 0.5rem;
+}
+.directory-demo :is(input, select, button, label) {
+  max-width: 100%;
+  min-width: 0;
+}
+.directory-demo :is(select, input[type="search"]) {
+  width: 100%;
+}
+.directory-demo select {
+  padding: 0.45rem;
+  font: inherit;
+  color: inherit;
+  background: Canvas;
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+}
+.directory-demo fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-inline-end: 0.75rem;
+}
+.directory-demo :is(h2, h3, p, ul, fieldset) {
+  margin-block: 0.375rem;
+}
+.directory-demo :is(th, td) :is(h3, p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: inherit;
+}
+.directory-demo output:not(:empty) {
+  display: block;
+  margin-block: 0.625rem;
+}
+.directory-demo table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+.directory-demo table :is(td, th) {
+  padding: 0.5rem 0.3rem;
+  height: auto;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--line);
+}
+.directory-demo table button {
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.directory-demo table [aria-current="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.directory-demo .admin-users thead th:first-child {
+  width: 39%;
+}
+.directory-demo .admin-users button span {
+  font-size: 0.75rem;
+  font-weight: normal;
+}
+.directory-demo .admin-users table button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+}
+.directory-demo td .org-actions {
+  margin: 0;
+  gap: 0.25rem;
+}
+.directory-demo .org-members thead th:last-child {
+  width: 32%;
+}
+.directory-demo .org-invitations thead th:last-child {
+  width: 30%;
+}
+@container directory (width < 60rem) {
+  .directory-demo :is(.org-members, .org-invitations, .admin-users) table,
+  .directory-demo :is(.org-members, .org-invitations, .admin-users) tbody {
+    display: block;
+  }
+  .directory-demo :is(.org-members, .org-invitations, .admin-users) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .directory-demo :is(.org-members, .org-invitations, .admin-users) tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding-block: 0.5rem;
+    border-top: 1px solid var(--line);
+  }
+  .directory-demo :is(.org-members, .org-invitations, .admin-users) tbody :is(td, th) {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    border: 0;
+    padding: 0.2rem;
+  }
+  .directory-demo :is(.org-members, .org-invitations, .admin-users) tbody th {
+    flex-basis: 100%;
+  }
+  .directory-demo :is(.org-members, .org-invitations) tbody td:last-child {
+    flex-basis: 100%;
+  }
+  .directory-demo td .org-actions {
+    gap: 0.5rem;
+  }
+}
+@container directory (width < 36rem) {
+  .directory-demo .org-role-table :is(td, th):not(:first-child) {
+    width: 34%;
+  }
+  .directory-demo .org-role-table :is(th, td, button) {
+    padding-inline: 0.25rem;
+  }
+}

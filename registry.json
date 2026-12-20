@@ -1,0 +1,3915 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "effect-auth-ui",
+  "homepage": "http://127.0.0.1:4350",
+  "items": [
+    {
+      "name": "uicontext/sign-in",
+      "title": "SignIn",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/account-views.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account-views.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/index.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/sign-in.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/sign-in.ts"
+        }
+      ]
+    },
+    {
+      "name": "sign-in",
+      "title": "SignIn",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/account-views.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account-views.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/index.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/sign-in.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/sign-in.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/sign-in",
+      "title": "SignIn",
+      "type": "registry:item",
+      "registryDependencies": ["@effectcn/button", "@effectcn/input"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/account-views.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account-views.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/index.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/sign-in.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/sign-in.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/sign-up",
+      "title": "SignUp",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/account-views.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account-views.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/index.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/sign-up.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/sign-up.ts"
+        }
+      ]
+    },
+    {
+      "name": "sign-up",
+      "title": "SignUp",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/account-views.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account-views.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/index.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/sign-up.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/sign-up.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/sign-up",
+      "title": "SignUp",
+      "type": "registry:item",
+      "registryDependencies": ["@effectcn/button", "@effectcn/input"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/account-views.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account-views.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/index.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/sign-up.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/sign-up.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/session",
+      "title": "Session",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/account-views.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account-views.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/index.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/session.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/session.ts"
+        }
+      ]
+    },
+    {
+      "name": "session",
+      "title": "Session",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/account-views.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account-views.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/index.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/session.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/session.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/session",
+      "title": "Session",
+      "type": "registry:item",
+      "registryDependencies": ["@effectcn/button", "@effectcn/input"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/account-views.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account-views.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/index.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/session.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/session.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/admin",
+      "title": "Admin",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json",
+        "https://uicontext.com/r/table.json",
+        "https://uicontext.com/r/tabs.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-types.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-types.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-input-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-confirm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-confirm.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-user-list-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-user-list.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-user-details.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-user-details.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-sessions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-sessions.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-views.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-table.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-tabs-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-tabs.ts"
+        }
+      ]
+    },
+    {
+      "name": "admin",
+      "title": "Admin",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json",
+        "https://uicontext.com/r/table.json",
+        "https://uicontext.com/r/tabs.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-types.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-types.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-input-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-confirm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-confirm.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-user-list-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-user-list.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-user-details.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-user-details.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-sessions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-sessions.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-views.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-table.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-tabs-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-tabs.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/admin",
+      "title": "Admin",
+      "type": "registry:item",
+      "registryDependencies": [
+        "@effectcn/button",
+        "@effectcn/input",
+        "@effectcn/table",
+        "@effectcn/tabs",
+        "@effectcn/dialog"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-types.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-types.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-input-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-confirm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-confirm.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-user-list-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-user-list.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-user-details.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-user-details.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-sessions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-sessions.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-views.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-table.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-tabs-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-tabs.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/admin-user-list",
+      "title": "UserList",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json",
+        "https://uicontext.com/r/table.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-types.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-types.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-input-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-user-list-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-user-list.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-table.ts"
+        }
+      ]
+    },
+    {
+      "name": "admin-user-list",
+      "title": "UserList",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json",
+        "https://uicontext.com/r/table.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-types.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-types.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-input-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-user-list-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-user-list.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-table.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/admin-user-list",
+      "title": "UserList",
+      "type": "registry:item",
+      "registryDependencies": ["@effectcn/button", "@effectcn/input", "@effectcn/table"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-types.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-types.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-input-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-user-list-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-user-list.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-table.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/admin-user-details",
+      "title": "UserDetails",
+      "type": "registry:item",
+      "registryDependencies": ["https://uicontext.com/r/button.json"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-types.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-types.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-confirm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-confirm.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-user-details.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-user-details.ts"
+        }
+      ]
+    },
+    {
+      "name": "admin-user-details",
+      "title": "UserDetails",
+      "type": "registry:item",
+      "registryDependencies": ["https://uicontext.com/r/button.json"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-types.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-types.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-confirm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-confirm.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-user-details.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-user-details.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/admin-user-details",
+      "title": "UserDetails",
+      "type": "registry:item",
+      "registryDependencies": ["@effectcn/button"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-types.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-types.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-confirm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-confirm.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-user-details.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-user-details.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/admin-sessions",
+      "title": "Sessions",
+      "type": "registry:item",
+      "registryDependencies": ["https://uicontext.com/r/button.json"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-types.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-types.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-confirm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-confirm.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-sessions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-sessions.ts"
+        }
+      ]
+    },
+    {
+      "name": "admin-sessions",
+      "title": "Sessions",
+      "type": "registry:item",
+      "registryDependencies": ["https://uicontext.com/r/button.json"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-types.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-types.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-confirm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-confirm.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-sessions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-sessions.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/admin-sessions",
+      "title": "Sessions",
+      "type": "registry:item",
+      "registryDependencies": ["@effectcn/button"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-types.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-types.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-confirm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-confirm.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-sessions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-sessions.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/organization-create",
+      "title": "OrganizationCreate",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-input-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-create.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-create.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-dialog-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-dialog.ts"
+        }
+      ]
+    },
+    {
+      "name": "organization-create",
+      "title": "OrganizationCreate",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-input-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-create.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-create.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-dialog-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-dialog.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/organization-create",
+      "title": "OrganizationCreate",
+      "type": "registry:item",
+      "registryDependencies": ["@effectcn/button", "@effectcn/input", "@effectcn/dialog"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-input-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-create.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-create.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-dialog-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-dialog.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/organization-switcher",
+      "title": "OrganizationSwitcher",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/menu.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-summary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-summary.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-switcher.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-switcher.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-selector-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-selector.ts"
+        }
+      ]
+    },
+    {
+      "name": "organization-switcher",
+      "title": "OrganizationSwitcher",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/menu.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-summary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-summary.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-switcher.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-switcher.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-selector-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-selector.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/organization-switcher",
+      "title": "OrganizationSwitcher",
+      "type": "registry:item",
+      "registryDependencies": ["@effectcn/button", "@effectcn/menu", "@effectcn/avatar"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-summary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-summary.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-switcher.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-switcher.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-selector-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-selector.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/organization-search",
+      "title": "OrganizationSearch",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-summary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-summary.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-input-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-search.ts"
+        }
+      ]
+    },
+    {
+      "name": "organization-search",
+      "title": "OrganizationSearch",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-summary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-summary.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-input-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-search.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/organization-search",
+      "title": "OrganizationSearch",
+      "type": "registry:item",
+      "registryDependencies": ["@effectcn/button", "@effectcn/input"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-summary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-summary.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-input-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-search.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/organization-members",
+      "title": "OrganizationMembers",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/table.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-members-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-members.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-table.ts"
+        }
+      ]
+    },
+    {
+      "name": "organization-members",
+      "title": "OrganizationMembers",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/table.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-members-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-members.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-table.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/organization-members",
+      "title": "OrganizationMembers",
+      "type": "registry:item",
+      "registryDependencies": ["@effectcn/button", "@effectcn/table"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-members-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-members.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-table.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/organization-roles",
+      "title": "OrganizationRoles",
+      "type": "registry:item",
+      "registryDependencies": ["https://uicontext.com/r/button.json"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-roles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-roles.ts"
+        }
+      ]
+    },
+    {
+      "name": "organization-roles",
+      "title": "OrganizationRoles",
+      "type": "registry:item",
+      "registryDependencies": ["https://uicontext.com/r/button.json"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-roles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-roles.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/organization-roles",
+      "title": "OrganizationRoles",
+      "type": "registry:item",
+      "registryDependencies": ["@effectcn/button"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-roles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-roles.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/organization-role-editor",
+      "title": "OrganizationRoleEditor",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-input-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-role-editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-role-editor.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-filter-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-filter-props.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter-props.ts"
+        }
+      ]
+    },
+    {
+      "name": "organization-role-editor",
+      "title": "OrganizationRoleEditor",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-input-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-role-editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-role-editor.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-filter-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-filter-props.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter-props.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/organization-role-editor",
+      "title": "OrganizationRoleEditor",
+      "type": "registry:item",
+      "registryDependencies": ["@effectcn/button", "@effectcn/input", "@effectcn/select"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-input-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-role-editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-role-editor.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-filter-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-filter-props.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter-props.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/organization-invitations",
+      "title": "OrganizationInvitations",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json",
+        "https://uicontext.com/r/table.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-input-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-invitations-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitations.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-table.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-dialog-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-dialog.ts"
+        }
+      ]
+    },
+    {
+      "name": "organization-invitations",
+      "title": "OrganizationInvitations",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json",
+        "https://uicontext.com/r/table.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-input-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-invitations-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitations.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-table.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-dialog-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-dialog.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/organization-invitations",
+      "title": "OrganizationInvitations",
+      "type": "registry:item",
+      "registryDependencies": [
+        "@effectcn/button",
+        "@effectcn/input",
+        "@effectcn/table",
+        "@effectcn/dialog"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-input-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-invitations-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitations.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-table.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-dialog-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-dialog.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/organization-inbox",
+      "title": "OrganizationInbox",
+      "type": "registry:item",
+      "registryDependencies": ["https://uicontext.com/r/button.json"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-inbox.ts"
+        }
+      ]
+    },
+    {
+      "name": "organization-inbox",
+      "title": "OrganizationInbox",
+      "type": "registry:item",
+      "registryDependencies": ["https://uicontext.com/r/button.json"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-inbox.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/organization-inbox",
+      "title": "OrganizationInbox",
+      "type": "registry:item",
+      "registryDependencies": ["@effectcn/button"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-inbox.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/email-verification",
+      "title": "EmailVerification",
+      "type": "registry:item",
+      "registryDependencies": ["https://uicontext.com/r/button.json"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/email-verification.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/email-verification.ts"
+        }
+      ]
+    },
+    {
+      "name": "email-verification",
+      "title": "EmailVerification",
+      "type": "registry:item",
+      "registryDependencies": ["https://uicontext.com/r/button.json"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/email-verification.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/email-verification.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/email-verification",
+      "title": "EmailVerification",
+      "type": "registry:item",
+      "registryDependencies": ["@effectcn/button"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/email-verification.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/email-verification.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/organizations",
+      "title": "Organizations",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json",
+        "https://uicontext.com/r/table.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-summary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-summary.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-input-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-create.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-create.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-switcher.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-switcher.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-search.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-members-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-members.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-roles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-roles.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-role-editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-role-editor.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-invitations-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitations.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-inbox.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/email-verification.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/email-verification.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organizations.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organizations.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-table.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-dialog-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-dialog.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-filter-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-filter-props.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter-props.ts"
+        }
+      ]
+    },
+    {
+      "name": "organizations",
+      "title": "Organizations",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json",
+        "https://uicontext.com/r/table.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-summary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-summary.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-input-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-create.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-create.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-switcher.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-switcher.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-search.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-members-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-members.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-roles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-roles.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-role-editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-role-editor.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-invitations-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitations.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-inbox.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/email-verification.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/email-verification.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organizations.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organizations.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-table.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-dialog-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-dialog.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-filter-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-filter-props.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter-props.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/organizations",
+      "title": "Organizations",
+      "type": "registry:item",
+      "registryDependencies": [
+        "@effectcn/button",
+        "@effectcn/input",
+        "@effectcn/table",
+        "@effectcn/dialog",
+        "@effectcn/select"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-summary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-summary.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-input-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-create.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-create.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-switcher.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-switcher.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-search.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-members-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-members.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-roles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-roles.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-role-editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-role-editor.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-invitations-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitations.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-inbox.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/email-verification.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/email-verification.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organizations.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organizations.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-table.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-dialog-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-dialog.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-filter-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-filter-props.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter-props.ts"
+        }
+      ]
+    },
+    {
+      "name": "account",
+      "title": "Account",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json",
+        "https://uicontext.com/r/toast.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/account-views.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account-views.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/index.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/account/profile.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/profile.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/account/state.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/state.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/account/account.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/account.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/account/client.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/client.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/account/mount.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/mount.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toasts.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toast-host.ts"
+        }
+      ],
+      "dependencies": [
+        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@yielded/auth@0.1.0-beta.50",
+        "effect@4.2.1"
+      ]
+    },
+    {
+      "name": "uicontext/account",
+      "title": "Account",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json",
+        "https://uicontext.com/r/toast.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/account-views.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account-views.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/index.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/account/profile.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/profile.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/account/state.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/state.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/account/account.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/account.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/account/client.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/client.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/account/mount.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/mount.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toasts.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toast-host.ts"
+        }
+      ],
+      "dependencies": [
+        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@yielded/auth@0.1.0-beta.50",
+        "effect@4.2.1"
+      ]
+    },
+    {
+      "name": "effectcn/account",
+      "title": "Account",
+      "type": "registry:item",
+      "registryDependencies": ["@effectcn/button", "@effectcn/input", "@effectcn/toast"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/account-views.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account-views.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/index.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/account/profile.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/profile.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/account/state.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/state.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/account/account.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/account.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/account/client.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/client.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/account/mount.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/mount.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toasts.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toast-host.ts"
+        }
+      ],
+      "dependencies": [
+        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@yielded/auth@0.1.0-beta.50",
+        "effect@4.2.1"
+      ]
+    },
+    {
+      "name": "uicontext/admin-panel",
+      "title": "Admin panel",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json",
+        "https://uicontext.com/r/table.json",
+        "https://uicontext.com/r/tabs.json",
+        "https://uicontext.com/r/toast.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-types.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-types.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-input-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-confirm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-confirm.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-user-list-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-user-list.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-user-details.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-user-details.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-sessions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-sessions.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-views.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-client.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-client.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-panel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-panel.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-mount.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-mount.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-table.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-tabs-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-tabs.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toasts.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toast-host.ts"
+        }
+      ]
+    },
+    {
+      "name": "admin-panel",
+      "title": "Admin panel",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json",
+        "https://uicontext.com/r/table.json",
+        "https://uicontext.com/r/tabs.json",
+        "https://uicontext.com/r/toast.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-types.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-types.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-input-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-confirm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-confirm.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-user-list-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-user-list.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-user-details.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-user-details.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-sessions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-sessions.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-views.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-client.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-client.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-panel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-panel.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-mount.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-mount.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-table.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-tabs-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-tabs.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toasts.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toast-host.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/admin-panel",
+      "title": "Admin panel",
+      "type": "registry:item",
+      "registryDependencies": [
+        "@effectcn/button",
+        "@effectcn/input",
+        "@effectcn/table",
+        "@effectcn/tabs",
+        "@effectcn/dialog",
+        "@effectcn/toast"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-types.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-types.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-input-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-confirm.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-confirm.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-user-list-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-user-list.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-user-details.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-user-details.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-sessions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-sessions.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-views.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-client.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-client.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-panel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-panel.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-mount.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-mount.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-table.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/admin-tabs-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-tabs.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toasts.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toast-host.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/organizations-panel",
+      "title": "Organizations panel",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json",
+        "https://uicontext.com/r/table.json",
+        "https://uicontext.com/r/toast.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-summary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-summary.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-input-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-create.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-create.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-switcher.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-switcher.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-search.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-members-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-members.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-roles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-roles.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-role-editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-role-editor.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-invitations-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitations.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-inbox.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/email-verification.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/email-verification.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organizations.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organizations.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-policy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-policy.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-verification.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-verification.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-member-page.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-member-page.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-invitation-page.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitation-page.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-state.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-state.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-client.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-client.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-panel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-panel.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-mount.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-mount.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-table.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-dialog-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-dialog.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-filter-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-filter-props.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter-props.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/account/profile.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/profile.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toasts.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toast-host.ts"
+        }
+      ],
+      "dependencies": [
+        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@yielded/auth@0.1.0-beta.50",
+        "effect@4.2.1"
+      ]
+    },
+    {
+      "name": "organizations-panel",
+      "title": "Organizations panel",
+      "type": "registry:item",
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json",
+        "https://uicontext.com/r/table.json",
+        "https://uicontext.com/r/toast.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-summary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-summary.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-input-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-create.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-create.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-switcher.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-switcher.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-search.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-members-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-members.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-roles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-roles.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-role-editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-role-editor.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-invitations-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitations.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-inbox.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/email-verification.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/email-verification.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organizations.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organizations.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-policy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-policy.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-verification.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-verification.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-member-page.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-member-page.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-invitation-page.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitation-page.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-state.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-state.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-client.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-client.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-panel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-panel.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-mount.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-mount.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-table.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-dialog-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-dialog.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-filter-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-filter-props.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter-props.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/account/profile.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/profile.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toasts.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toast-host.ts"
+        }
+      ],
+      "dependencies": [
+        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@yielded/auth@0.1.0-beta.50",
+        "effect@4.2.1"
+      ]
+    },
+    {
+      "name": "effectcn/organizations-panel",
+      "title": "Organizations panel",
+      "type": "registry:item",
+      "registryDependencies": [
+        "@effectcn/button",
+        "@effectcn/input",
+        "@effectcn/table",
+        "@effectcn/dialog",
+        "@effectcn/select",
+        "@effectcn/toast"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-summary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-summary.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-input-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-create.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-create.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-switcher.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-switcher.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-search.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-members-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-members.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-roles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-roles.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-role-editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-role-editor.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-invitations-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitations.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-inbox.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/email-verification.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/email-verification.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organizations.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organizations.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-policy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-policy.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-verification.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-verification.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-member-page.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-member-page.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-invitation-page.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitation-page.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-state.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-state.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-client.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-client.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-panel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-panel.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-mount.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-mount.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-table.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-dialog-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-dialog.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-filter-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-filter-props.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter-props.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/account/profile.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/profile.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toasts.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toast-host.ts"
+        }
+      ],
+      "dependencies": [
+        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@yielded/auth@0.1.0-beta.50",
+        "effect@4.2.1"
+      ]
+    },
+    {
+      "name": "localization",
+      "title": "Locale selection",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/localization.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/localization.ts"
+        }
+      ]
+    },
+    {
+      "name": "account-es",
+      "title": "Account in Spanish",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/account/account-es.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/account-es.ts"
+        }
+      ]
+    },
+    {
+      "name": "admin-es",
+      "title": "Admin in Spanish",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/admin/admin-es.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/admin-es.ts"
+        }
+      ]
+    },
+    {
+      "name": "organizations-es",
+      "title": "Organizations in Spanish",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-es.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-es.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-role-editor-es.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-role-editor-es.ts"
+        }
+      ]
+    },
+    {
+      "name": "admin-directory-server",
+      "title": "Admin directory server",
+      "type": "registry:item",
+      "dependencies": [
+        "@effect-auth-ui/core@0.1.0-beta.1",
+        "@effect-auth-ui/admin@0.1.0-beta.1",
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "registry/server/admin/directory.ts",
+          "type": "registry:file",
+          "target": "~/src/auth/admin/directory.ts"
+        }
+      ]
+    },
+    {
+      "name": "admin-sessions-server",
+      "title": "Admin sessions server",
+      "type": "registry:item",
+      "dependencies": [
+        "@effect-auth-ui/core@0.1.0-beta.1",
+        "@effect-auth-ui/admin@0.1.0-beta.1",
+        "effect@4.2.1",
+        "@yielded/auth@0.1.0-beta.50"
+      ],
+      "files": [
+        {
+          "path": "registry/server/admin/sessions.ts",
+          "type": "registry:file",
+          "target": "~/src/auth/admin/sessions.ts"
+        }
+      ]
+    },
+    {
+      "name": "admin-privileges-server",
+      "title": "Admin privileges server",
+      "type": "registry:item",
+      "dependencies": [
+        "@effect-auth-ui/core@0.1.0-beta.1",
+        "@effect-auth-ui/admin@0.1.0-beta.1",
+        "effect@4.2.1",
+        "@qadi/core@0.12.0"
+      ],
+      "files": [
+        {
+          "path": "registry/server/admin/privileges.ts",
+          "type": "registry:file",
+          "target": "~/src/auth/admin/privileges.ts"
+        }
+      ]
+    },
+    {
+      "name": "admin-server",
+      "title": "Admin server",
+      "type": "registry:item",
+      "registryDependencies": [
+        "@effect-auth-ui/admin-directory-server",
+        "@effect-auth-ui/admin-sessions-server",
+        "@effect-auth-ui/admin-privileges-server",
+        "@effect-auth-ui/mutation-http"
+      ],
+      "files": [
+        {
+          "path": "registry/server/admin/routes.ts",
+          "type": "registry:file",
+          "target": "~/src/auth/admin/routes.ts"
+        },
+        {
+          "path": "registry/server/admin/http.ts",
+          "type": "registry:file",
+          "target": "~/src/auth/admin/http.ts"
+        }
+      ]
+    },
+    {
+      "name": "admin-full",
+      "title": "Admin client and server",
+      "type": "registry:block",
+      "registryDependencies": ["@effect-auth-ui/admin-server", "@effect-auth-ui/admin-panel"],
+      "files": []
+    },
+    {
+      "name": "uicontext/admin-full",
+      "title": "Admin client and server",
+      "type": "registry:block",
+      "registryDependencies": [
+        "@effect-auth-ui/admin-server",
+        "@effect-auth-ui/uicontext/admin-panel"
+      ],
+      "files": []
+    },
+    {
+      "name": "effectcn/admin-full",
+      "title": "Admin client and server",
+      "type": "registry:block",
+      "registryDependencies": [
+        "@effect-auth-ui/admin-server",
+        "@effect-auth-ui/effectcn/admin-panel"
+      ],
+      "files": []
+    },
+    {
+      "name": "organization-membership-server",
+      "title": "Organizations membership server",
+      "type": "registry:item",
+      "dependencies": [
+        "effect@4.2.1",
+        "@effect-auth-ui/core@0.1.0-beta.1",
+        "@effect-auth-ui/organizations@0.1.0-beta.1",
+        "@yielded/auth@0.1.0-beta.50",
+        "@qadi/core@0.12.0"
+      ],
+      "files": [
+        {
+          "path": "registry/server/organizations/membership.ts",
+          "type": "registry:file",
+          "target": "~/src/auth/organizations/membership.ts"
+        },
+        {
+          "path": "registry/server/organizations/http-membership.ts",
+          "type": "registry:file",
+          "target": "~/src/auth/organizations/http-membership.ts"
+        },
+        {
+          "path": "registry/server/organizations/http-internal.ts",
+          "type": "registry:file",
+          "target": "~/src/auth/organizations/http-internal.ts"
+        }
+      ],
+      "registryDependencies": ["@effect-auth-ui/mutation-http"]
+    },
+    {
+      "name": "organization-invitations-server",
+      "title": "Organizations invitations server",
+      "type": "registry:item",
+      "registryDependencies": [
+        "@effect-auth-ui/organization-membership-server",
+        "@effect-auth-ui/account-mail"
+      ],
+      "files": [
+        {
+          "path": "registry/server/organizations/invitations.ts",
+          "type": "registry:file",
+          "target": "~/src/auth/organizations/invitations.ts"
+        },
+        {
+          "path": "registry/server/organizations/http-invitations.ts",
+          "type": "registry:file",
+          "target": "~/src/auth/organizations/http-invitations.ts"
+        },
+        {
+          "path": "registry/server/organizations/invitation-mail.ts",
+          "type": "registry:file",
+          "target": "~/src/auth/organizations/invitation-mail.ts"
+        }
+      ]
+    },
+    {
+      "name": "organization-role-editor-server",
+      "title": "Organizations role editor server",
+      "type": "registry:item",
+      "registryDependencies": ["@effect-auth-ui/organization-membership-server"],
+      "files": [
+        {
+          "path": "registry/server/organizations/role-editor.ts",
+          "type": "registry:file",
+          "target": "~/src/auth/organizations/role-editor.ts"
+        },
+        {
+          "path": "registry/server/organizations/http-role-editor.ts",
+          "type": "registry:file",
+          "target": "~/src/auth/organizations/http-role-editor.ts"
+        }
+      ]
+    },
+    {
+      "name": "organization-search-server",
+      "title": "Organizations search server",
+      "type": "registry:item",
+      "registryDependencies": ["@effect-auth-ui/organization-membership-server"],
+      "files": [
+        {
+          "path": "registry/server/organizations/search.ts",
+          "type": "registry:file",
+          "target": "~/src/auth/organizations/search.ts"
+        },
+        {
+          "path": "registry/server/organizations/http-search.ts",
+          "type": "registry:file",
+          "target": "~/src/auth/organizations/http-search.ts"
+        }
+      ]
+    },
+    {
+      "name": "organizations-server",
+      "title": "Organizations server",
+      "type": "registry:item",
+      "registryDependencies": [
+        "@effect-auth-ui/organization-membership-server",
+        "@effect-auth-ui/organization-invitations-server",
+        "@effect-auth-ui/organization-role-editor-server",
+        "@effect-auth-ui/organization-search-server"
+      ],
+      "files": [
+        {
+          "path": "registry/server/organizations/routes.ts",
+          "type": "registry:file",
+          "target": "~/src/auth/organizations/routes.ts"
+        },
+        {
+          "path": "registry/server/organizations/http.ts",
+          "type": "registry:file",
+          "target": "~/src/auth/organizations/http.ts"
+        }
+      ]
+    },
+    {
+      "name": "organization-membership-panel",
+      "title": "Organization membership panel",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json",
+        "https://uicontext.com/r/table.json",
+        "https://uicontext.com/r/toast.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-summary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-summary.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-input-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-create.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-create.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-switcher.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-switcher.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-members-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-members.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-roles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-roles.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-membership-client.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-membership-client.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-membership.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-membership.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-table.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-dialog-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-dialog.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-member-page.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-member-page.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-filter-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-filter-props.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter-props.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toasts.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toast-host.ts"
+        }
+      ]
+    },
+    {
+      "name": "organization-invitations-panel",
+      "title": "Organization invitations panel",
+      "type": "registry:item",
+      "dependencies": [
+        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@yielded/auth@0.1.0-beta.50",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": ["@effect-auth-ui/organization-membership-panel"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-invitations-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitations.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-inbox.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-verification.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-verification.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-invitation-client.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitation-client.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-invitation-page.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitation-page.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-invitations-panel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitations-panel.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/email-verification.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/email-verification.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/account/profile.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/profile.ts"
+        }
+      ]
+    },
+    {
+      "name": "organization-role-editor-panel",
+      "title": "Organization role editor panel",
+      "type": "registry:item",
+      "dependencies": [
+        "@effect-auth-ui/core@0.1.0-beta.1",
+        "@effect-auth-ui/organizations@0.1.0-beta.1",
+        "@yielded/auth@0.1.0-beta.50"
+      ],
+      "registryDependencies": ["@effect-auth-ui/organization-membership-panel"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-role-editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-role-editor.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-policy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-policy.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-policy-client.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-policy-client.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-role-editor-panel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-role-editor-panel.ts"
+        }
+      ]
+    },
+    {
+      "name": "organization-search-panel",
+      "title": "Organization search panel",
+      "type": "registry:item",
+      "registryDependencies": ["@effect-auth-ui/organization-membership-panel"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-search.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-search-panel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-search-panel.ts"
+        }
+      ]
+    },
+    {
+      "name": "organizations-full",
+      "title": "Organizations client and server",
+      "type": "registry:block",
+      "registryDependencies": [
+        "@effect-auth-ui/organizations-server",
+        "@effect-auth-ui/organizations-panel"
+      ],
+      "files": []
+    },
+    {
+      "name": "uicontext/organization-membership-panel",
+      "title": "Organization membership panel",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "registryDependencies": [
+        "https://uicontext.com/r/button.json",
+        "https://uicontext.com/r/input.json",
+        "https://uicontext.com/r/table.json",
+        "https://uicontext.com/r/toast.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-summary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-summary.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-input-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-create.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-create.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-switcher.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-switcher.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-members-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-members.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-roles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-roles.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-membership-client.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-membership-client.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-membership.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-membership.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-table.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-dialog-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-dialog.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-member-page.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-member-page.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-filter-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-filter-props.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter-props.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toasts.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toast-host.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/organization-invitations-panel",
+      "title": "Organization invitations panel",
+      "type": "registry:item",
+      "dependencies": [
+        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@yielded/auth@0.1.0-beta.50",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": ["@effect-auth-ui/uicontext/organization-membership-panel"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-invitations-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitations.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-inbox.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-verification.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-verification.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-invitation-client.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitation-client.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-invitation-page.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitation-page.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-invitations-panel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitations-panel.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/email-verification.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/email-verification.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/account/profile.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/profile.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/organization-role-editor-panel",
+      "title": "Organization role editor panel",
+      "type": "registry:item",
+      "dependencies": [
+        "@effect-auth-ui/core@0.1.0-beta.1",
+        "@effect-auth-ui/organizations@0.1.0-beta.1",
+        "@yielded/auth@0.1.0-beta.50"
+      ],
+      "registryDependencies": ["@effect-auth-ui/uicontext/organization-membership-panel"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-role-editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-role-editor.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-policy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-policy.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-policy-client.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-policy-client.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-role-editor-panel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-role-editor-panel.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/organization-search-panel",
+      "title": "Organization search panel",
+      "type": "registry:item",
+      "registryDependencies": ["@effect-auth-ui/uicontext/organization-membership-panel"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-search.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-search-panel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-search-panel.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/organizations-full",
+      "title": "Organizations client and server",
+      "type": "registry:block",
+      "registryDependencies": [
+        "@effect-auth-ui/organizations-server",
+        "@effect-auth-ui/uicontext/organizations-panel"
+      ],
+      "files": []
+    },
+    {
+      "name": "effectcn/organization-membership-panel",
+      "title": "Organization membership panel",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "registryDependencies": [
+        "@effectcn/button",
+        "@effectcn/input",
+        "@effectcn/table",
+        "@effectcn/dialog",
+        "@effectcn/select",
+        "@effectcn/toast"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-buttons.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-summary.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-summary.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-input-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-input.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-create.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-create.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-switcher.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-switcher.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-members-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-members.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-roles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-roles.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-membership-client.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-membership-client.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-membership.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-membership.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-table-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-table.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-dialog-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-dialog.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-member-page.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-member-page.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organization-filter-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-filter-props.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-filter-props.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toasts.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/toasts-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/toast-host.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/organization-invitations-panel",
+      "title": "Organization invitations panel",
+      "type": "registry:item",
+      "dependencies": [
+        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@yielded/auth@0.1.0-beta.50",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": ["@effect-auth-ui/effectcn/organization-membership-panel"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-invitations-table.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitations.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-inbox.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-verification.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-verification.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-invitation-client.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitation-client.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-invitation-page.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitation-page.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-invitations-panel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-invitations-panel.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/email-verification.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/email-verification.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/account/profile.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/account/profile.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/organization-role-editor-panel",
+      "title": "Organization role editor panel",
+      "type": "registry:item",
+      "dependencies": [
+        "@effect-auth-ui/core@0.1.0-beta.1",
+        "@effect-auth-ui/organizations@0.1.0-beta.1",
+        "@yielded/auth@0.1.0-beta.50"
+      ],
+      "registryDependencies": ["@effect-auth-ui/effectcn/organization-membership-panel"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-role-editor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-role-editor.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-policy.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-policy.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-policy-client.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-policy-client.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-role-editor-panel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-role-editor-panel.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/organization-search-panel",
+      "title": "Organization search panel",
+      "type": "registry:item",
+      "registryDependencies": ["@effect-auth-ui/effectcn/organization-membership-panel"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-search.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-search.ts"
+        },
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-search-panel.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-search-panel.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/organizations-full",
+      "title": "Organizations client and server",
+      "type": "registry:block",
+      "registryDependencies": [
+        "@effect-auth-ui/organizations-server",
+        "@effect-auth-ui/effectcn/organizations-panel"
+      ],
+      "files": []
+    },
+    {
+      "name": "mutation-http",
+      "title": "Protected mutations",
+      "type": "registry:item",
+      "dependencies": ["@yielded/auth@0.1.0-beta.50", "effect@4.2.1"],
+      "files": [
+        {
+          "path": "registry/server/account/mutation-http.ts",
+          "type": "registry:file",
+          "target": "~/src/auth/account/mutation-http.ts"
+        }
+      ]
+    },
+    {
+      "name": "account-mail",
+      "title": "Account verification mail",
+      "type": "registry:item",
+      "dependencies": ["@yielded/auth@0.1.0-beta.50", "effect@4.2.1"],
+      "files": [
+        {
+          "path": "registry/server/account/mail.ts",
+          "type": "registry:file",
+          "target": "~/src/auth/account/mail.ts"
+        }
+      ]
+    },
+    {
+      "name": "account-server",
+      "title": "Account server",
+      "type": "registry:item",
+      "dependencies": [
+        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@yielded/auth@0.1.0-beta.50",
+        "effect@4.2.1"
+      ],
+      "files": [
+        {
+          "path": "registry/server/account/server.ts",
+          "type": "registry:file",
+          "target": "~/src/auth/account/server.ts"
+        }
+      ],
+      "registryDependencies": ["@effect-auth-ui/account-mail"]
+    },
+    {
+      "name": "account-panel",
+      "title": "Connected account panel",
+      "type": "registry:block",
+      "dependencies": [
+        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@yielded/auth@0.1.0-beta.50",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": ["@effect-auth-ui/account"],
+      "files": []
+    },
+    {
+      "name": "account-full",
+      "title": "Account client and server",
+      "type": "registry:block",
+      "registryDependencies": ["@effect-auth-ui/account-server", "@effect-auth-ui/account-panel"],
+      "files": []
+    },
+    {
+      "name": "uicontext/account-panel",
+      "title": "Connected account panel",
+      "type": "registry:block",
+      "dependencies": [
+        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@yielded/auth@0.1.0-beta.50",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": ["@effect-auth-ui/uicontext/account"],
+      "files": []
+    },
+    {
+      "name": "uicontext/account-full",
+      "title": "Account client and server",
+      "type": "registry:block",
+      "registryDependencies": [
+        "@effect-auth-ui/account-server",
+        "@effect-auth-ui/uicontext/account-panel"
+      ],
+      "files": []
+    },
+    {
+      "name": "effectcn/account-panel",
+      "title": "Connected account panel",
+      "type": "registry:block",
+      "dependencies": [
+        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@yielded/auth@0.1.0-beta.50",
+        "effect@4.2.1"
+      ],
+      "registryDependencies": ["@effect-auth-ui/effectcn/account"],
+      "files": []
+    },
+    {
+      "name": "effectcn/account-full",
+      "title": "Account client and server",
+      "type": "registry:block",
+      "registryDependencies": [
+        "@effect-auth-ui/account-server",
+        "@effect-auth-ui/effectcn/account-panel"
+      ],
+      "files": []
+    },
+    {
+      "name": "user-avatar",
+      "title": "UserAvatar",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "registryDependencies": ["https://uicontext.com/r/glyphs.json"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/user-avatar-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/user-avatar.ts"
+        }
+      ]
+    },
+    {
+      "name": "user-button",
+      "title": "UserButton",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "registryDependencies": ["https://uicontext.com/r/menu.json"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/user-button-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/user-button.ts"
+        }
+      ]
+    },
+    {
+      "name": "settings",
+      "title": "Settings",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "registryDependencies": [
+        "https://uicontext.com/r/tabs.json",
+        "https://uicontext.com/r/avatar.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/settings-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/settings.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/user-avatar",
+      "title": "UserAvatar",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "registryDependencies": ["https://uicontext.com/r/glyphs.json"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/user-avatar-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/user-avatar.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/user-button",
+      "title": "UserButton",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "registryDependencies": ["https://uicontext.com/r/menu.json"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/user-button-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/user-button.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/settings",
+      "title": "Settings",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "registryDependencies": [
+        "https://uicontext.com/r/tabs.json",
+        "https://uicontext.com/r/avatar.json"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/settings-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/settings.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/user-avatar",
+      "title": "UserAvatar",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "registryDependencies": ["@effectcn/avatar"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/user-avatar-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/user-avatar.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/user-button",
+      "title": "UserButton",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "registryDependencies": ["@effectcn/menu", "@effect-auth-ui/effectcn/user-avatar"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/user-button-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/user-button.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/settings",
+      "title": "Settings",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "registryDependencies": ["@effectcn/tabs"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/settings-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/settings.ts"
+        }
+      ]
+    },
+    {
+      "name": "organization-membership-client",
+      "title": "Organization membership client",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organizations/organization-membership-client.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-membership-client.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/organization-tabs",
+      "title": "OrganizationTabs",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "registryDependencies": ["https://uicontext.com/r/tabs.json"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-tabs-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-tabs.ts"
+        }
+      ]
+    },
+    {
+      "name": "organization-tabs",
+      "title": "OrganizationTabs",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "registryDependencies": ["https://uicontext.com/r/tabs.json"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-tabs-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-tabs.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/organization-tabs",
+      "title": "OrganizationTabs",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "registryDependencies": ["@effectcn/tabs"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/organization-tabs-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/organization-tabs.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/theme",
+      "title": "Theme",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "registryDependencies": ["@effectcn/radio-group", "@effectcn/card"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/theme-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/theme.ts"
+        }
+      ]
+    },
+    {
+      "name": "theme",
+      "title": "Theme",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "registryDependencies": ["https://uicontext.com/r/button.json"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/theme-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/theme.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/theme",
+      "title": "Theme",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "registryDependencies": ["https://uicontext.com/r/button.json"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/theme-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/theme.ts"
+        }
+      ]
+    },
+    {
+      "name": "uicontext/theme-switcher",
+      "title": "Theme Switcher",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "registryDependencies": ["https://uicontext.com/r/tabs.json"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/theme-switcher-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/theme-switcher.ts"
+        }
+      ]
+    },
+    {
+      "name": "theme-switcher",
+      "title": "Theme Switcher",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "registryDependencies": ["https://uicontext.com/r/tabs.json"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/theme-switcher-uicontext.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/theme-switcher.ts"
+        }
+      ]
+    },
+    {
+      "name": "effectcn/theme-switcher",
+      "title": "Theme Switcher",
+      "type": "registry:item",
+      "dependencies": ["effect@4.2.1"],
+      "registryDependencies": ["@effectcn/tabs"],
+      "files": [
+        {
+          "path": "registry/ui/effect-auth-ui/theme-switcher-effectcn.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/auth/theme-switcher.ts"
+        }
+      ]
+    }
+  ]
+}

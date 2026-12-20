@@ -1,0 +1,58 @@
+packages:
+  - apps/*
+  - packages/*
+  - registry
+
+allowBuilds:
+  nx: false
+
+overrides:
+  '@alchemy.run/cloudflare-runtime>unenv': 2.0.0-rc.24
+  '@astrojs/starlight>@astrojs/mdx': 8.1.3
+  css-select@6.0.0>css-what: 8.1.0
+  svgo@4.1.0>css-what: 8.1.0
+  minimatch@11.0.8: 11.0.10
+
+catalog:
+  '@astrojs/check': 0.9.12
+  '@astrojs/markdown-remark': 7.4.0
+  '@astrojs/starlight': 0.43.3
+  '@effect/sql-sqlite-node': 4.2.1
+  '@effect/tsgo': 0.76.2
+  '@effect/ui-devtools': 4.2.1
+  '@effect/vitest': 4.2.1
+  '@opsydyn/astro-effect-ui': 1.0.0-next.6
+  '@playwright/test': 1.66.0
+  '@stylexjs/stylex': 0.19.2
+  '@stylexjs/unplugin': 0.19.2
+  '@tailwindcss/vite': 4.3.5
+  '@types/node': 26.6.12
+  '@vitejs/plugin-basic-ssl': 2.3.0
+  '@yielded/auth': 0.1.0-beta.50
+  '@yielded/auth-persistence': 0.1.0-beta.50
+  astro: 7.5.1
+  effect: 4.2.1
+  husky: 9.1.7
+  lint-staged: 17.7.0
+  nx: 24.1.1
+  oxfmt: 0.82.0
+  oxlint: 1.97.0
+  oxlint-tsgolint: 7.0.2009
+  starlight-sidebar-topics: 0.9.0
+  starlight-sidebar-topics-dropdown: 0.7.1
+  starlight-theme-nova: 0.12.3
+  tailwind-merge: 3.7.3
+  tailwindcss: 4.3.5
+  typescript: 6.0.3
+  vite: 8.4.2
+  vitest: 5.1.2
+
+catalogs:
+  effect:
+    typescript: 7.0.2
+
+minimumReleaseAgeExclude:
+  - '@astrojs/starlight@0.43.3'
+  - '@astrojs/vite-plugin-astro@0.1.6'
+  - astro@7.5.1
+  - '@stack-effect/author@0.12.1'

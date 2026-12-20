@@ -1,0 +1,35 @@
+{
+  "extends": [
+    "./node_modules/@effect/tsgo/oxlint-presets/recommended.json",
+    "./node_modules/@effect/tsgo/oxlint-presets/effect-native.json",
+    "./node_modules/@effect/tsgo/oxlint-presets/strict.json"
+  ],
+  "plugins": [
+    "typescript",
+    "unicorn",
+    "effecttsgo"
+  ],
+  "options": {
+    "typeAware": true,
+    "denyWarnings": false
+  },
+  "rules": {
+    "max-depth": [
+      "error",
+      3
+    ],
+    "max-nested-callbacks": [
+      "error",
+      4
+    ],
+    "no-nested-ternary": "error",
+    "typescript/array-type": [
+      "warn",
+      {
+        "default": "generic",
+        "readonly": "generic"
+      }
+    ],
+    "unicorn/prefer-array-flat-map": "error"
+  }
+}

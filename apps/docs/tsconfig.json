@@ -1,0 +1,27 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "overrides": [
+          {
+            "include": ["src/components/account-preview.ts"],
+            "options": {
+              "allowedExperimentalApis": [
+                "effect/ui/Subscription#direct",
+                "effect/ui/Subscription#make",
+                "effect/ui/html/HtmlSubscription#onCustomEvent",
+                "effect/ui/UiSchema#TaggedEnum",
+                "effect/ui/html/Html#component",
+                "effect/ui/testing/Case#make"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist"]
+}

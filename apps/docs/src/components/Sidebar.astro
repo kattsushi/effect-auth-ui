@@ -1,0 +1,56 @@
+---
+import Sidebar from "@astrojs/starlight/components/Sidebar.astro"
+import TopicsDropdown from "starlight-sidebar-topics-dropdown/TopicsDropdown.astro"
+
+const path = Astro.url.pathname.replace(/\/?$/, "/")
+const isReference = path.startsWith("/reference/")
+const modules = ["Core", "Account", "Authorization", "Admin", "Organizations"]
+---
+
+<TopicsDropdown />
+{!isReference && <Sidebar><slot /></Sidebar>}
+<nav aria-label="API reference" class:list={{ trailing: !isReference }}>
+  <a class="large" href="/reference/" aria-current={path === "/reference/" ? "page" : undefined}>Reference</a>
+  {isReference && modules.map((label) => {
+    const href = `/reference/${label.toLowerCase()}/`
+    return <a class="large module" href={href} aria-current={path === href ? "page" : undefined}>{label}</a>
+  })}
+</nav>
+{isReference && <slot />}
+
+<script>
+  // Reference is shared. Keep the provider selected in this tab across its static pages.
+  function syncProvider() {
+    const dropdown = document.querySelector("starlight-sidebar-topics-dropdown")
+    if (!dropdown) return
+    const key = "effect-auth-ui:docs-provider"
+    const current = "starlight-sidebar-topics-dropdown-current-item"
+    try {
+      if (!location.pathname.startsWith("/reference/")) {
+        const active = dropdown.querySelector<HTMLAnchorElement>(`a.${current}`)
+        if (active) sessionStorage.setItem(key, active.pathname)
+        return
+      }
+      const provider = sessionStorage.getItem(key) ?? "/components/"
+      const links = Array.from(dropdown.querySelectorAll("a"))
+      const selected = links.find((link) => link.pathname === provider)
+      const label = dropdown.querySelector(".starlight-sidebar-topics-dropdown-button-label")
+      if (!selected || !label) return
+      label.textContent = selected.textContent.trim()
+      for (const link of links) link.classList.toggle(current, link === selected)
+    } catch {
+      // Storage may be disabled. The server-rendered dropdown remains usable.
+    }
+  }
+  syncProvider()
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) syncProvider()
+  })
+</script>
+
+<style>
+  nav { margin-bottom: 0.5rem; }
+  nav.trailing { margin-top: 0.75rem; }
+  nav a { display: block; text-decoration: none; }
+  nav .module { margin-inline-start: 0.75rem; }
+</style>

@@ -1,0 +1,312 @@
+main:has(identity-home) {
+  --sl-content-width: 71.25rem;
+}
+
+identity-home {
+  --ink: var(--sl-color-white);
+  --line: var(--sl-color-hairline);
+  display: block;
+  color: var(--sl-color-text);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+
+  & :is(h1, h2, h3, p, fieldset) {
+    margin: 0;
+  }
+  & :is(h1, h2, h3, legend, strong, summary) {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  main & h1#_top {
+    font-size: clamp(2.25rem, 4vw, 3.25rem);
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+    line-height: 1.1;
+  }
+  & h2 {
+    font-size: 1.6rem;
+    letter-spacing: -0.03em;
+  }
+  & h3 {
+    font-size: 1.125rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  & svg:not(#preview *) {
+    width: 22px;
+    height: 22px;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    fill: none;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  & a:not(#preview *) {
+    color: var(--ink);
+    font-weight: 550;
+    text-decoration: none;
+  }
+  & a:hover:not(#preview *) {
+    text-decoration: underline;
+  }
+  & :is(a, button, summary, input):focus-visible {
+    outline: 2px solid var(--identity-focus);
+    outline-offset: 2px;
+  }
+  & :is(button, summary, fieldset label, fieldset input) {
+    cursor: pointer;
+  }
+  & :is(section, details) {
+    scroll-margin-top: calc(var(--sl-nav-height) + 1rem);
+  }
+  & .intro {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6%;
+    align-items: center;
+    padding-block: 1rem 2.5rem;
+  }
+  & .lead {
+    margin-block: 1.25rem 1.5rem;
+    max-width: 46ch;
+    font-size: 1.125rem;
+  }
+  & .actions,
+  & .line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.875rem;
+  }
+  & .line {
+    justify-content: space-between;
+  }
+  & .actions a,
+  & article button,
+  & .command button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.625rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding-inline: 1rem;
+    background: var(--sl-color-bg);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 550;
+  }
+  & .actions a.start:not(#preview *) {
+    background: var(--ink);
+    color: var(--sl-color-bg);
+  }
+  & .actions a:hover {
+    opacity: 0.8;
+  }
+  & fieldset {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    padding: 0;
+    border: none;
+    margin-block: 2rem 1rem;
+    min-width: 0;
+  }
+  & legend {
+    margin-bottom: 0.55rem;
+    padding: 0;
+    font-size: 0.875rem;
+  }
+  & fieldset label {
+    padding: 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    font-size: 0.9375rem;
+  }
+  & small {
+    display: block;
+    font-size: 0.8125rem;
+  }
+  & fieldset input {
+    float: right;
+    accent-color: var(--ink);
+    margin: 0.25rem 0 0 0.25rem;
+  }
+  & fieldset label:has(:checked) {
+    border-color: var(--ink);
+    background: var(--identity-surface);
+  }
+  & .command {
+    background: var(--identity-surface);
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    border-radius: 2rem;
+    border: 1px solid var(--line);
+    padding: 0.25rem 0.25rem 0.25rem 1rem;
+    margin-top: 0.45rem;
+  }
+  & .command code {
+    flex: 1;
+    font-size: 0.75rem;
+    color: var(--ink);
+  }
+  & .command button {
+    padding: 0;
+    width: 2.625rem;
+  }
+  & .command + small {
+    min-height: 1.3rem;
+  }
+  & #preview {
+    position: relative;
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    padding: 0.75rem;
+  }
+  & #preview [role="tabpanel"] {
+    padding: 0;
+    min-width: 0;
+  }
+  & #preview account-example {
+    margin: 0;
+    border: none;
+    border-radius: 0;
+  }
+  & #preview .canvas {
+    padding-bottom: 0.25rem;
+  }
+  &:has(#preview) #preview .canvas input {
+    float: none;
+    margin: 0;
+    cursor: text;
+    color: var(--ink);
+    background: var(--sl-color-bg);
+    border-color: var(--sl-color-gray-5);
+  }
+  & #preview .canvas label {
+    padding: 0;
+    border: 0;
+    cursor: default;
+  }
+  &:has(#preview) #preview .canvas button[type="button"]:not([aria-pressed]),
+  &:has(#preview) #preview .canvas [role="status"] {
+    color: var(--ink);
+  }
+  &:has(#preview) #preview .canvas button[type="submit"] {
+    background: var(--ink);
+    color: var(--sl-color-bg);
+  }
+  & .three {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 1.25rem;
+  }
+  & .foundations,
+  & #components,
+  & #features,
+  & details {
+    border-top: 1px solid var(--line);
+    padding-block: 1.75rem;
+  }
+  & .foundations {
+    margin: 0;
+    font-size: 0.875rem;
+  }
+  & .foundations h2 {
+    font-size: 1rem;
+    letter-spacing: -0.01em;
+  }
+  & .foundations small {
+    display: inline;
+    background: var(--identity-selected);
+    border-radius: 0.4rem;
+    padding: 0.2rem 0.4rem;
+  }
+  & .foundations div + div {
+    border-left: 1px solid var(--line);
+    padding-left: 1.25rem;
+  }
+  & article {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 0.65rem;
+    padding: 1.25rem;
+    background: var(--identity-surface);
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+  }
+  & article button:hover,
+  & .command button:hover {
+    background: var(--identity-selected);
+  }
+  & #features > p:last-child {
+    margin-top: 1.25rem;
+  }
+  & #features p,
+  & article p,
+  & details p {
+    font-size: 0.9375rem;
+  }
+  & .sketch {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 6.5rem;
+    background: var(--identity-surface);
+    border: 1px dashed var(--sl-color-gray-5);
+    border-radius: 0.75rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.875rem;
+  }
+  & .sketch b {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    background: var(--identity-selected);
+    border: 2px solid var(--identity-surface);
+    border-radius: 50%;
+    font-size: 0.7rem;
+  }
+  & .sketch b + b {
+    margin-left: -0.5rem;
+  }
+  & details p {
+    max-width: 75ch;
+    margin-top: 1rem;
+  }
+  & #features p a,
+  & details a,
+  & .foundations a:hover {
+    text-decoration: underline;
+  }
+  @media (width < 66rem) {
+    & .intro {
+      gap: 1.5rem;
+    }
+  }
+  @media (width <= 50rem) {
+    & .intro,
+    & .three {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .foundations div + div {
+      border: none;
+      padding: 0;
+    }
+  }
+  @media (width < 38rem) {
+    & .command {
+      border-radius: 0.75rem;
+    }
+    & fieldset label {
+      padding: 0.5rem;
+    }
+  }
+}

@@ -1,0 +1,42 @@
+---
+interface Props { view: "sign-in" | "sign-up" | "session" }
+const { view } = Astro.props
+const base = Astro.url.pathname.startsWith("/effectcn/") ? "/effectcn/" : "/components/"
+const session = view === "session"
+const register = view === "sign-up"
+const name = { "sign-in": "SignIn", "sign-up": "SignUp", session: "Session" }[view]
+---
+<p>Call <code>{name}(h, props)</code> with your Effect UI HTML builder. <code>Msg</code> is your app’s message type.</p>
+{session ? (
+  <ul>
+    <li><code>displayName: string</code> and <code>email: string</code> — account details to display.</li>
+    <li><code>signOut: Msg</code> — sent when the user selects Sign out.</li>
+  </ul>
+) : (
+  <>
+    <ul>
+      <li><code>submit: Msg</code> — sent on form submission. It carries no field values.</li>
+      <li><code>switchMode: Msg</code> — sent when the user selects {register ? "Back to sign in" : "Create account"}.</li>
+      <li><code>pending?: boolean</code> — disables fields and buttons while a request runs. Defaults to <code>false</code>.</li>
+      <li><code>idPrefix?: string</code> — prepends a string to field IDs. Defaults to an empty string.</li>
+    </ul>
+    <p>Read {register && <><code>displayName</code>, </>}<code>email</code> and <code>password</code> by ID in your submit command. Use distinct prefixes when rendering multiple forms.</p>
+  </>
+)}
+<p>Optional: pass <code>classes</code> for CSS class names or <code>controls</code> to replace the installed {session ? "sign-out button" : "input and buttons"}.</p>
+<p>Pass <code>messages</code> to override individual labels. For example,
+  <code>{session ? 'messages: { signOut: "Cerrar sesión" }' : register ? 'messages: { submit: "Crear cuenta" }' : 'messages: { submit: "Entrar" }'}</code>.
+  Omitted labels stay in English. A single view needs no translation provider.</p>
+
+<h2 id="next">Next steps</h2>
+{session ? (
+  <p>Show account actions in a <a href={`${base}user-button/`}>User Button</a>. When the user signs out,
+    revoke the session on the server before returning to <a href={`${base}sign-in/`}>Sign In</a>.
+    See the <a href="/reference/account/">Account API</a> for session handling.</p>
+) : register ? (
+  <p>In the local example, registration returns the user to <a href={`${base}sign-in/`}>Sign In</a>.
+    Only show <a href={`${base}session/`}>Session</a> after the server confirms the user is signed in.</p>
+) : (
+  <p>Handle <code>switchMode</code> by showing <a href={`${base}sign-up/`}>Sign Up</a>.
+    On successful sign-in, use the server response to render <a href={`${base}session/`}>Session</a>.</p>
+)}

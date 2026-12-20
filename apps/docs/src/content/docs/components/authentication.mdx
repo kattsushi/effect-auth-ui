@@ -1,0 +1,14 @@
+---
+title: Authentication
+description: UiContext for Effect UI. Wire the views to a local HTTPS server with SQLite and revocable sessions.
+---
+
+import ConnectAuth from "../../../components/ConnectAuth.astro"
+
+Connect [Sign Up](/components/sign-up/), [Sign In](/components/sign-in/) and [Session](/components/session/) to Yielded Auth.
+Use [User Button](/components/user-button/) for account actions and [User Avatar](/components/user-avatar/) for a standalone profile image.
+
+For the connected account panel, install `@effect-auth-ui/uicontext/account-panel` with the preview packages available locally.
+Choose `@effect-auth-ui/uicontext/account-full` instead to include server bindings.
+
+<ConnectAuth variant="uicontext" />

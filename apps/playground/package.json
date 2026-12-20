@@ -1,0 +1,65 @@
+{
+  "name": "@effect-auth-ui/playground",
+  "private": true,
+  "license": "MIT",
+  "author": "Andres Jimenez",
+  "type": "module",
+  "scripts": {
+    "typecheck": "effect-tsgo tsc@7.0.2 -p tsconfig.json && effect-tsgo tsc@7.0.2 -p src/web/tsconfig.json",
+    "test": "vitest run --configLoader native test/ src/web/",
+    "build": "vite build",
+    "preview": "node src/start.ts",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@effect-auth-ui/account": "workspace:*",
+    "@effect-auth-ui/admin": "workspace:*",
+    "@effect-auth-ui/core": "workspace:*",
+    "@effect-auth-ui/organizations": "workspace:*",
+    "@effect/sql-sqlite-node": "catalog:",
+    "@qadi/core": "0.12.0",
+    "@stylexjs/stylex": "catalog:",
+    "@yielded/auth": "catalog:",
+    "@yielded/auth-persistence": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@playwright/test": "catalog:",
+    "@stylexjs/unplugin": "catalog:",
+    "@types/node": "catalog:",
+    "@vitejs/plugin-basic-ssl": "catalog:",
+    "typescript": "catalog:effect",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "nx": {
+    "name": "playground",
+    "implicitDependencies": [
+      "@effect-auth-ui/registry"
+    ],
+    "targets": {
+      "build": {
+        "inputs": [
+          "default",
+          "^default",
+          "registry"
+        ]
+      },
+      "typecheck": {
+        "inputs": [
+          "default",
+          "^default",
+          "registry"
+        ]
+      },
+      "test": {
+        "inputs": [
+          "default",
+          "^default",
+          "registry"
+        ]
+      }
+    }
+  }
+}

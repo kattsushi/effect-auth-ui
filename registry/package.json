@@ -1,0 +1,14 @@
+{
+  "name": "@effect-auth-ui/registry",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@effect-auth-ui/account": "workspace:*",
+    "@effect-auth-ui/admin": "workspace:*",
+    "@effect-auth-ui/core": "workspace:*",
+    "@effect-auth-ui/organizations": "workspace:*",
+    "@qadi/core": "0.12.0",
+    "@yielded/auth": "catalog:",
+    "effect": "catalog:"
+  }
+}

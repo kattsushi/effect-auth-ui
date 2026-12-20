@@ -1,0 +1,155 @@
+/* Keep controls and focus states with the installed provider. */
+:root {
+  --rule: 1px solid var(--border, color-mix(in srgb, currentColor 16%, transparent));
+  --subtle: var(--muted-foreground, color-mix(in srgb, currentColor 74%, transparent));
+  --footer: color-mix(in srgb, var(--muted, currentColor) 50%, transparent);
+  --page-padding: 1rem;
+  --page-gap: 1rem;
+}
+@media (min-width: 48rem) {
+  :root {
+    --page-padding: 1.5rem;
+    --page-gap: 1.5rem;
+  }
+}
+body {
+  margin: 0;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  line-height: 1.5;
+}
+#app {
+  min-height: calc(100svh - 4rem - 1px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: var(--page-padding);
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+main {
+  width: min(100%, 24rem);
+  min-width: 0;
+}
+section:not(.appearance) {
+  padding: 1rem;
+  background: var(--card, Canvas);
+  border: var(--rule);
+  border-radius: 0.875rem;
+}
+main > p {
+  font-size: 0.875rem;
+  text-align: center;
+  margin: 1rem 0 0;
+  color: var(--subtle);
+}
+h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.4;
+  font-weight: 600;
+}
+main > section > form {
+  margin-top: 1rem;
+}
+[role="status"] {
+  font-size: 0.875rem;
+  margin: 0.5rem 0 0;
+}
+[role="status"]:empty {
+  margin: 0;
+}
+form,
+label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+label {
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+label input,
+.auth-field input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+main > section > form > button {
+  width: 100%;
+  white-space: normal;
+}
+main > section > form > button[type="button"] {
+  justify-self: center;
+  width: fit-content;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.auth-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.auth-field [role="alert"] {
+  font-size: 0.875rem;
+  color: var(--destructive, light-dark(#b42318, #ffaaa5));
+}
+.auth-password {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+}
+.auth-password > * {
+  grid-area: 1 / 1;
+}
+#app .auth-password input {
+  padding-inline-end: 3rem;
+}
+.auth-password button {
+  justify-self: end;
+  position: relative;
+}
+.auth-password button > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.auth-switch {
+  text-align: center;
+  margin: 0;
+  color: var(--subtle);
+  font-size: 0.875rem;
+}
+.auth-switch a {
+  color: var(--foreground, CanvasText);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+dt {
+  font-weight: 600;
+}
+dd {
+  margin: 0 0 1rem;
+}
+@media (pointer: coarse), (width < 40rem) {
+  #app :is(button:not([role="radio"]), input:not([type="checkbox"])) {
+    min-height: 2.75rem;
+  }
+  #app input:not([type="checkbox"]) {
+    font-size: 1rem;
+  }
+}
+
+/* This heading receives programmatic focus after screen changes. */
+#app h1[tabindex="-1"] {
+  outline: none;
+}
+#app main:has(input[autocomplete="username"]) > section {
+  padding: 1.5rem;
+}

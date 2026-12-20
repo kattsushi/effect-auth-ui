@@ -1,0 +1,179 @@
+:root {
+  --page-width: 72rem;
+}
+:root[data-layout="full"] {
+  --page-width: 100%;
+}
+.site-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 4rem;
+  box-sizing: border-box;
+  padding-block: 0.75rem;
+  padding-inline: calc(max(0px, (100% - var(--page-width)) / 2) + var(--page-padding));
+  border-bottom: var(--rule);
+  background: var(--background, Canvas);
+  color: var(--foreground, CanvasText);
+}
+.site-header > a {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-inline-end: auto;
+  min-width: 0;
+  color: inherit;
+  font-weight: 400;
+  text-decoration: none;
+  line-height: 1.2;
+}
+.site-header > div {
+  min-width: 0;
+  max-width: min(14rem, 46vw);
+}
+.site-header > div:last-child {
+  flex: none;
+}
+.site-header > div:empty,
+.site-header > span:empty {
+  display: none;
+}
+.site-header > span {
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+}
+.site-header button[aria-haspopup] {
+  box-sizing: border-box;
+  height: 40px;
+  max-width: 100%;
+  min-width: 0;
+}
+.site-header > div:first-of-type button[aria-haspopup] {
+  padding-inline: 0.5rem;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.875rem;
+}
+.site-header > div:last-child button[aria-haspopup] {
+  width: 40px;
+  padding: 0;
+  border-radius: 50%;
+  justify-content: center;
+}
+.settings-page[hidden],
+#app[hidden] {
+  display: none;
+}
+body > #app,
+.account-home,
+.settings-page,
+.organization-page,
+#app .admin-page {
+  width: min(100%, var(--page-width));
+  margin-inline: auto;
+}
+#app .org-page {
+  max-width: none;
+}
+.settings-page,
+.organization-page {
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: var(--page-padding);
+}
+.settings-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--page-gap);
+}
+.settings-page > :first-child,
+.organization-page > div:has([role="tablist"]) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  padding-block: 3px;
+}
+.settings-page #app,
+.organization-page #app {
+  min-height: auto;
+  padding: 0;
+  gap: var(--page-gap);
+  justify-items: stretch;
+}
+.settings-page main {
+  width: 100%;
+}
+.settings-page #app:has(.appearance) main section:not(.appearance) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  border-radius: 0.875rem;
+  padding: 1rem;
+  border: var(--rule);
+}
+.settings-page main dl {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+.settings-page main dt {
+  font-size: 0.875rem;
+  color: var(--subtle);
+}
+.settings-page main dt:not(:first-child) {
+  margin-top: 0.75rem;
+}
+.settings-page main dd {
+  margin: 0;
+  font-weight: 500;
+}
+.settings-page .appearance h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.settings-page .appearance > :last-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding-inline: 0;
+}
+.settings-page .appearance {
+  display: grid;
+  gap: 0.75rem;
+}
+.profile-summary {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+}
+.profile-summary dl {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.org-create input {
+  scroll-margin-top: 6rem;
+}
+@media (max-width: 30rem) {
+  .site-header > a {
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+.account-home {
+  min-height: calc(100svh - 5rem);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 1rem;
+  margin: 0 auto;
+}
+.account-home > div {
+  min-width: 0;
+  max-width: 100%;
+}

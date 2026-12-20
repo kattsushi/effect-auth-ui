@@ -1,0 +1,68 @@
+---
+interface Props {
+  title: string
+  src: string
+  menu?: boolean
+}
+const { title, src, menu } = Astro.props
+---
+
+<preview-frame>
+  <iframe title={title} src={src} class:list={{ menu }}></iframe>
+</preview-frame>
+
+<script>
+  class PreviewFrame extends HTMLElement {
+    #theme?: MutationObserver
+    #size?: ResizeObserver
+    #pending = 0
+
+    connectedCallback() {
+      const frame = this.querySelector("iframe")!
+      const sync = () => {
+        const root = frame.contentDocument?.documentElement
+        if (!root) return
+        const dark = document.documentElement.dataset.theme === "dark"
+        root.classList.toggle("dark", dark)
+        root.style.colorScheme = dark ? "dark" : "light"
+      }
+      this.#theme = new MutationObserver(sync)
+      this.#theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] })
+
+      // Navigation replaces the frame document. Observe its content, not the viewport.
+      const connect = () => {
+        sync()
+        this.#size?.disconnect()
+        cancelAnimationFrame(this.#pending)
+        const body = frame.contentDocument?.body
+        if (!body) return
+        this.#size = new ResizeObserver(() => {
+          cancelAnimationFrame(this.#pending)
+          this.#pending = requestAnimationFrame(() => {
+            const height = Math.ceil(body.getBoundingClientRect().height)
+            if (height && frame.style.height !== height + "px") frame.style.height = height + "px"
+          })
+        })
+        this.#size.observe(body)
+      }
+      frame.onload = connect
+      connect()
+    }
+
+    disconnectedCallback() {
+      cancelAnimationFrame(this.#pending)
+      this.#theme?.disconnect()
+      this.#size?.disconnect()
+      this.querySelector("iframe")!.onload = null
+    }
+  }
+  customElements.define("preview-frame", PreviewFrame)
+</script>
+
+<style>
+  preview-frame { display: block; color-scheme: light; }
+  :global([data-theme="dark"]) preview-frame { color-scheme: dark; }
+  iframe { display: block; width: 100%; border: 0; }
+  /* Floating menus do not contribute to the body’s measured height. */
+  iframe.menu { min-height: 24rem; }
+</style>

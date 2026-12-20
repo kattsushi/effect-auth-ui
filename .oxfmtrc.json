@@ -1,0 +1,9 @@
+{
+  "semi": false,
+  "printWidth": 100,
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/.astro/**",
+    "**/node_modules/**"
+  ]
+}

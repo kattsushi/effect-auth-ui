@@ -1,0 +1,128 @@
+---
+const roadmap = [
+  {
+    status: "To do",
+    items: [
+      "Verify the original UiContext Input registry snapshot",
+      "Confirm redistribution rights for effectcn controls",
+      "Production readiness checks for both examples and the demo",
+      "Release the npm packages, registry, docs and demo",
+    ],
+  },
+  {
+    status: "In progress",
+    items: [
+      "Method and property tables for feature APIs and Qadi (in review)",
+      "Mobile People filters and member actions (in review)",
+      "Standalone launchers and prebuilt demos for UiContext and effectcn (in review)",
+      "SQLite and PostgreSQL storage with Effect SQL (in review)",
+    ],
+  },
+  {
+    status: "Done",
+    items: [
+      "Account registration, sign-in and session management",
+      "Email verification",
+      "Custom profile schema for registration and session claims",
+      "UserButton, UserAvatar and Settings",
+      "Organization creation and workspace switching",
+      "Member management and verified invitations",
+      "Granting and revoking organization ownership",
+      "Role and permission editor with Qadi access checks",
+      "Admin directory search and user details",
+      "Admin access to custom fields and privilege controls",
+      "Admin session revocation",
+      "Provider themes and theme switching",
+      "English and Spanish localization",
+      "Full and granular registry installs for both UI libraries",
+      "Visual and functional audit on desktop and mobile",
+    ],
+  },
+]
+---
+<div id="roadmap" class="board not-content">
+  {roadmap.map(({ status, items }) => (
+    <div>
+      <h2>{status} <span>{items.length}</span></h2>
+      <ul role="list" aria-label={status}>
+        {items.map(item => <li>{item}</li>)}
+      </ul>
+    </div>
+  ))}
+</div>
+<section aria-labelledby="backlog">
+  <h2 id="backlog">Beyond the MVP</h2>
+  <p>These ideas are outside the MVP. None are scheduled for release.</p>
+  <ul>
+    <li>Profile edits, password changes and account deletion</li>
+    <li>Passkeys, OAuth, MFA, magic links, account recovery and switching between sessions</li>
+    <li>Member identities, remote filtering, teams and more organization management tools</li>
+    <li>Admin impersonation and bans, enterprise features and payments</li>
+  </ul>
+</section>
+<style>
+  .board {
+    display: grid;
+    gap: 1rem;
+    align-items: start;
+    overflow-wrap: anywhere;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .board h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0;
+    color: var(--sl-color-white);
+    font-weight: 600;
+    font-size: 1rem;
+    padding-inline: 0.25rem;
+  }
+  .board > div {
+    background: var(--identity-surface);
+    border-radius: 0.75rem;
+    padding: 0.875rem;
+  }
+  .board h2::before {
+    content: "";
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 2px solid var(--sl-color-gray-3);
+    border-radius: 50%;
+  }
+  .board > div:nth-child(2) h2::before {
+    border-color: var(--sl-color-orange);
+    background: linear-gradient(to right, var(--sl-color-orange) 50%, transparent 50%);
+  }
+  .board > div:last-child h2::before {
+    border-color: var(--sl-color-green);
+    background: var(--sl-color-green);
+  }
+  .board h2 span {
+    margin-left: auto;
+    font-size: 0.8125rem;
+    background: var(--identity-selected);
+    border-radius: 1rem;
+    padding: 0.1rem 0.55rem;
+  }
+  .board ul {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0.875rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .board li {
+    padding: 0.75rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 0.5rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-white);
+    font-size: 0.9375rem;
+  }
+  @media (width <= 50rem) {
+    .board {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

@@ -1,0 +1,336 @@
+---
+title: Account
+description: Profile validators, session operations, verification and protected mutations.
+---
+
+import ApiTables from "../../../components/ApiTables.astro"
+
+## fields
+
+Registry · `ui/auth/account/profile.ts`
+
+| Property                   | Type               | Constraints                          |
+| -------------------------- | ------------------ | ------------------------------------ |
+| `registration.displayName` | `Schema.Trimmed`   | 1–80 characters; no outer whitespace |
+| `claims.displayName`       | `Schema.String`    | No registration length check         |
+| `claims.email`             | `AuthSchema.Email` | Decoded email address                |
+
+## Account.validate
+
+`@effect-auth-ui/account/Account`
+
+`validate(schema: Schema.Codec<A, I>)` → `(input: unknown) => boolean`
+
+| Decode result | Return value                      |
+| ------------- | --------------------------------- |
+| Success       | `true`; decoded value discarded   |
+| Failure       | `false`; no parse issues returned |
+
+## makeProfile
+
+Registry · `ui/auth/account/profile.ts` · `AuthContract.make` from `@yielded/auth`
+
+| Overload                                  | Result                                                            |
+| ----------------------------------------- | ----------------------------------------------------------------- |
+| `makeProfile(namespace?: string)`         | Profile with [fields](#fields); namespace defaults to `"account"` |
+| `makeProfile(namespace: string, schemas)` | `Profile<string, R, C>`                                           |
+
+| Property               | Type               | Required            | Constraints                         |
+| ---------------------- | ------------------ | ------------------- | ----------------------------------- |
+| `namespace`            | `string`           | With custom schemas | Shared client and server identifier |
+| `schemas.registration` | `Schema.Struct<R>` | With custom schemas | Accepted registration fields        |
+| `schemas.claims`       | `Schema.Struct<C>` | With custom schemas | Fields disclosed in sessions        |
+
+**Profile members**
+
+| Property                          | Type                                                                      |
+| --------------------------------- | ------------------------------------------------------------------------- |
+| `AuthApi`                         | `ReturnType<typeof AuthContract.make>` specialized to the profile         |
+| `Registration`                    | `Schema.Struct<R>`                                                        |
+| `Claims`                          | `Schema.Struct<C>`                                                        |
+| `RegisterInput`                   | `Schema.Struct` with the [registration fields](#profilevalidregistration) |
+| `RegisterResult`                  | `Schema.TaggedStruct<"RegistrationAccepted", {}>`                         |
+| `validRegistration`, `validLogin` | `(input: unknown) => boolean`                                             |
+
+### profile.validRegistration
+
+`validRegistration(input: unknown)` → `boolean`
+
+Returns `false` on decode failure without exposing credential values.
+
+| Property       | Type                                  | Required | Constraints                                       |
+| -------------- | ------------------------------------- | -------- | ------------------------------------------------- |
+| `requestId`    | `string`                              | Yes      | Nonempty `PasswordCommandId`                      |
+| `email`        | `string`                              | Yes      | Max 320 characters; decodes to `AuthSchema.Email` |
+| `newPassword`  | `string`                              | Yes      | Max 4,096 characters; redacted on decode          |
+| `registration` | `typeof profile.Registration.Encoded` | Yes      | Must match `fields.registration`                  |
+
+### profile.validLogin
+
+`validLogin(input: unknown)` → `boolean`
+
+Checks the password RPC payload, not the credentials.
+
+| Property   | Type     | Required | Constraints                                       |
+| ---------- | -------- | -------- | ------------------------------------------------- |
+| `email`    | `string` | Yes      | Max 320 characters; decodes to `AuthSchema.Email` |
+| `password` | `string` | Yes      | Max 65,536 characters; redacted on decode         |
+
+## AccountClient.registrationFailure
+
+`@effect-auth-ui/account/AccountClient`
+
+`registrationFailure(error: { readonly _tag: string })`
+
+| Error tag             | Result tag           |
+| --------------------- | -------------------- |
+| `NewPasswordRejected` | `PasswordRejected`   |
+| Other                 | `RegistrationFailed` |
+
+## AccountClient.loginFailure
+
+`loginFailure(error: { readonly _tag: string })`
+
+| Error tag                                         | Result tag         |
+| ------------------------------------------------- | ------------------ |
+| `PasswordUnavailable`, `PasswordCheckUnavailable` | `LoginUnavailable` |
+| Other                                             | `InvalidLogin`     |
+
+## AccountClient.signOutOutcome
+
+`signOutOutcome<C>(confirmed: boolean, session)`
+
+| Session                                | Confirmed | Result                                 |
+| -------------------------------------- | --------- | -------------------------------------- |
+| `{ _tag: "Authenticated"; claims: C }` | Either    | `{ _tag: "StillSignedIn"; claims: C }` |
+| `{ _tag: "Anonymous" }`                | `true`    | `{ _tag: "SignedOut" }`                |
+| `{ _tag: "Anonymous" }`                | `false`   | `{ _tag: "SignOutUnconfirmed" }`       |
+
+## makeAccountClient
+
+Registry · `ui/auth/account/client.ts` · `Client.make(profile.AuthApi, options)` from `@yielded/auth`
+
+`makeAccountClient(profile, options)` → `{ operations, layerFetch }`
+
+| Property          | Type                | Required | Constraints                |
+| ----------------- | ------------------- | -------- | -------------------------- |
+| `profile`         | `Profile<Id, R, C>` | Yes      | Defines actions and claims |
+| `options.baseUrl` | `string`            | Yes      | API origin                 |
+
+`D = Client.ClientDefinition<Id, typeof profile.AuthApi.actions>`
+
+| Property     | Type                                     | Error   | Required services    |
+| ------------ | ---------------------------------------- | ------- | -------------------- |
+| `operations` | `Effect` yielding the four methods below | `never` | `Effect.Services<D>` |
+| `layerFetch` | `D["layerFetch"]`                        | —       | —                    |
+
+### Session results
+
+| Effect                            | Result by `_tag`             | Error           | Required services |
+| --------------------------------- | ---------------------------- | --------------- | ----------------- |
+| [`restore`](#operationsrestore)   | `Authenticated`, `Anonymous` | `SessionErrors` | `Decode`          |
+| [`register`](#operationsregister) | Four registration outcomes   | `never`         | `never`           |
+| [`signIn`](#operationssignin)     | Five login outcomes          | `SessionErrors` | `Decode`          |
+| [`signOut`](#operationssignout)   | Three sign-out outcomes      | `SessionErrors` | `Decode`          |
+
+| Name     | Type                                |
+| -------- | ----------------------------------- |
+| `claims` | `typeof profile.Claims.Type`        |
+| `Decode` | `Schema.Struct.DecodingServices<C>` |
+
+**`SessionErrors`** · shared error union
+
+| Source         | Members                                                             |
+| -------------- | ------------------------------------------------------------------- |
+| Access         | `AssuranceRequired`, `AuthenticationRequired`, `HookDenied`         |
+| Operation      | `InvalidOperationInput`, `OperationForbidden`, `OperationHttpError` |
+| Output         | `OperationPrivateOutputUnsupported`                                 |
+| Authentication | `PendingAuthenticationInvalid`, `StaleAuthentication`               |
+| Session        | `SessionConflict`, `SessionInvalid`, `SessionUnavailable`           |
+| Capability     | `SessionCapabilityUnsupported`, `SessionSignOutUnavailable`         |
+| Renewal        | `SessionRenewalTooEarly`, `SessionStepUpInvalid`                    |
+
+### operations.restore
+
+`restore()`
+
+| Result `_tag`   | Condition                   | Additional fields |
+| --------------- | --------------------------- | ----------------- |
+| `Authenticated` | `requireSession` succeeds   | `claims`          |
+| `Anonymous`     | `getSession` returns `null` | None              |
+
+Session check failures stay in the [error channel](#session-results).
+
+### operations.register
+
+`register(input: typeof profile.RegisterInput.Encoded)`
+
+| Result `_tag`          | Condition                                                        |
+| ---------------------- | ---------------------------------------------------------------- |
+| `InvalidRegistration`  | Empty password or failed [validation](#profilevalidregistration) |
+| `RegistrationAccepted` | Request accepted; no sign-in                                     |
+| `PasswordRejected`     | `NewPasswordRejected`                                            |
+| `RegistrationFailed`   | Other request failure                                            |
+
+### operations.signIn
+
+`signIn(input: { email: string; password: string })`
+
+| Result `_tag`          | Condition                                                                |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `Authenticated`        | Session verified or restored; includes `claims`                          |
+| `InvalidLogin`         | Empty password, invalid [payload](#profilevalidlogin) or other rejection |
+| `VerificationRequired` | Pending authentication                                                   |
+| `LoginFailed`          | `OperationHttpError` followed by anonymous [restore](#operationsrestore) |
+| `LoginUnavailable`     | `PasswordUnavailable` or `PasswordCheckUnavailable`                      |
+
+### operations.signOut
+
+`signOut()`
+
+Rechecks the session even when the sign-out request fails.
+
+| Result `_tag`        | Session                   | Invalidation               |
+| -------------------- | ------------------------- | -------------------------- |
+| `StillSignedIn`      | Active; includes `claims` | Any                        |
+| `SignedOut`          | Absent                    | Server confirmed           |
+| `SignOutUnconfirmed` | Absent                    | Client-only or unconfirmed |
+
+## makeAccountServer
+
+Registry · `auth/account/server.ts` · `Auth.make(profile.AuthApi, { sessions, strategies })` from `@yielded/auth`
+
+`makeAccountServer(profile, options)` → `{ account, sessions }`
+
+| Property               | Type                                                                | Required |
+| ---------------------- | ------------------------------------------------------------------- | -------- |
+| `profile.AuthApi`      | `ReturnType<typeof AuthContract.make<string, Schema.Struct<C>, A>>` | Yes      |
+| `profile.Registration` | `Schema.Struct<R>`                                                  | Yes      |
+| `options.reset`        | `Password.PasswordManagementOptions<Schema.Struct<R>>["reset"]`     | Yes      |
+
+| Binding                | Yielded API           | Configuration                                              |
+| ---------------------- | --------------------- | ---------------------------------------------------------- |
+| `sessions`             | `Sessions.stateful()` | Stateful session strategy                                  |
+| `strategies.addresses` | `Email.makeAddresses` | Evidence age ≤ 300,000 ms; immediate invalidation required |
+| `strategies.password`  | `Password.make`       | Registration schema and reset options                      |
+| `account`              | `Auth.make`           | Profile contract, sessions and strategies                  |
+
+### verifyExistingEmail
+
+Registry · `auth/account/server.ts` · merges [ownAddress](#accountserverownaddress) with session evidence.
+
+`verifyExistingEmail(sessions, options)` → `Layer`
+
+| Property         | Type                                                        | Required | Constraints                    |
+| ---------------- | ----------------------------------------------------------- | -------- | ------------------------------ |
+| `sessions`       | `ReturnType<typeof Sessions.make<Claims, Id>>`              | Yes      | Authenticated session source   |
+| `options.policy` | `Sessions.SessionConfiguration["policy"]`                   | Yes      | Applied to `sessions.moduleId` |
+| `options.email`  | `(claims: Claims["Type"]) => AuthSchema.Email \| undefined` | Yes      | Selects the existing address   |
+
+`L = ReturnType<typeof sessions.layer>`
+
+| Layer channel     | Type                                                                                     |
+| ----------------- | ---------------------------------------------------------------------------------------- |
+| Provides          | `Email.EmailAddressPersistence \| Email.EmailActionEvidence`                             |
+| Error             | `Layer.Error<L>`                                                                         |
+| Required services | `Layer.Services<L> \| Email.EmailAddressPersistence \| Sessions.AuthenticationAuthority` |
+
+| Verification error    | Condition                                                                 |
+| --------------------- | ------------------------------------------------------------------------- |
+| `EmailUnavailable`    | Ineligible target, missing revision or supplied source credential ID      |
+| `EmailActionRequired` | Invalid challenge, missing evidence or subject, session or email mismatch |
+
+## AccountServer.ownAddress
+
+Registry · `auth/account/mail.ts`
+
+| Layer channel | Type                                                     |
+| ------------- | -------------------------------------------------------- |
+| Provides      | `Email.EmailAddressPersistence` with restricted `target` |
+| Error         | `never`                                                  |
+| Requires      | `Email.EmailAddressPersistence`                          |
+
+`target` fails with `EmailUnavailable` for an ineligible target, a missing identifier revision or a supplied source credential ID.
+
+### AccountServer.mailLanguage
+
+`mailLanguage(locale?: string)` → `MailLanguage | undefined`
+
+| Input                                                            | Result           |
+| ---------------------------------------------------------------- | ---------------- |
+| `en` or `es`, case-insensitive                                   | `"en"` or `"es"` |
+| Same base with hyphenated subtags of 1–8 alphanumeric characters | Base language    |
+| Missing or unsupported locale                                    | `undefined`      |
+
+### AccountServer.verificationRenderer
+
+`verificationRenderer(messages?: VerificationMessages)` → `Layer<never, never, never>`
+
+Only email address verification codes use these overrides.
+
+| Property      | Type                   | Required | Default           | Constraints                   |
+| ------------- | ---------------------- | -------- | ----------------- | ----------------------------- |
+| `messages`    | `VerificationMessages` | No       | `{}`              | Partial language map          |
+| `messages.en` | `VerificationText`     | No       | Original renderer | Also used for unknown locales |
+| `messages.es` | `VerificationText`     | No       | Built-in Spanish  | Spanish locales               |
+
+| Property  | Type                          | Required | Constraints                             |
+| --------- | ----------------------------- | -------- | --------------------------------------- |
+| `subject` | `string`                      | Yes      | Message subject                         |
+| `prefix`  | `string`                      | Yes      | Text before the code                    |
+| `footer`  | `(minutes: number) => string` | Yes      | Remaining minutes rounded up; minimum 1 |
+
+## MutationHttp
+
+Registry · `auth/account/mutation-http.ts`
+
+| `ProtectedHttp<I>` property | Type                                                |
+| --------------------------- | --------------------------------------------------- |
+| `protect`, `middleware`     | Corresponding members of Yielded `Http.make` result |
+| `layer`                     | `Layer<I, unknown, unknown>`                        |
+
+### MutationHttp.post
+
+`post(http, prefix, onError?)(name, schema, run)` → `HttpRouter.Route<never, Requirements>`
+
+| Property  | Type                                             | Required | Default     | Constraints                  |
+| --------- | ------------------------------------------------ | -------- | ----------- | ---------------------------- |
+| `http`    | `Pick<ReturnType<typeof Http.make>, "protect">`  | Yes      | —           | Protects the mutation        |
+| `prefix`  | `` `/${string}` ``                               | Yes      | —           | Starts with `/`              |
+| `onError` | `(cause: Failure) => ErrorResponse \| undefined` | No       | `undefined` | Handles unmapped errors only |
+
+| Property | Type                                 | Required | Constraints                                     |
+| -------- | ------------------------------------ | -------- | ----------------------------------------------- |
+| `name`   | `string`                             | Yes      | Appended after `/`                              |
+| `schema` | `Schema.Decoder<A>`                  | Yes      | `application/json`; 64 KiB max; no extra fields |
+| `run`    | `(body: A) => Effect<unknown, E, R>` | Yes      | Authenticates and authorizes each request       |
+
+| Name            | Type                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| `Failure`       | `{ _tag: string; reason?: unknown }`                                                         |
+| `E`             | `E extends Failure`                                                                          |
+| `ErrorResponse` | `{ error: string; status: 400 \| 403 \| 404 \| 409 }`                                        |
+| `Provided`      | `AuthCredentialCommandCollector \| AuthRevealCommandCollectorService \| HttpRouter.Provided` |
+| `Requirements`  | `AuthRequest \| Exclude<R, Provided>`                                                        |
+
+| Outcome                  | Status   | JSON body or `error` field |
+| ------------------------ | -------- | -------------------------- |
+| Success                  | 200      | `run` result               |
+| `InvalidRequest`         | 400      | `InvalidRequest`           |
+| `AuthenticationRequired` | 401      | `AuthenticationRequired`   |
+| `HookDenied`             | 403      | `Forbidden`                |
+| `PermissionDenied`       | 403      | `PermissionDenied`         |
+| Custom mapping           | `status` | `error`                    |
+| Unmapped failure         | 503      | `Unavailable`              |
+
+### MutationHttp.transportErrors
+
+`transportErrors: Layer<never, never, never>`
+
+| Scope                                     | Input status     | Output                 |
+| ----------------------------------------- | ---------------- | ---------------------- |
+| Feature routes outside Yielded middleware | 400 or 413       | 400 · `InvalidRequest` |
+| Other feature responses                   | Any other status | Unchanged              |
+| Auth contract                             | —                | Not applied            |
+
+<ApiTables />

@@ -1,0 +1,23 @@
+node_modules/
+.alchemy/
+.pnpm-store/
+dist/
+coverage/
+.astro/
+/apps/*/.cache/
+/packages/*/.cache/
+/apps/playground/.data/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.husky/_/
+.nx/cache/
+.nx/workspace-data/
+
+# Local example databases and shadcn-installed sources.
+/apps/example-*/.data/
+/apps/example-*/src/ui/
+/apps/example-*/src/auth/
+/apps/example-effectcn/src/lib/cn.ts
+/apps/example-effectcn/src/styles/

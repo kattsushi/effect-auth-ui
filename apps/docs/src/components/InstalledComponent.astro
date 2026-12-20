@@ -1,0 +1,134 @@
+---
+import { Code, TabItem, Tabs } from "@astrojs/starlight/components"
+import PreviewFrame from "./PreviewFrame.astro"
+import registry from "../../../../registry.json"
+import { installation, type Control } from "./installation"
+
+interface Props {
+  variant: "uicontext" | "effectcn"
+  view: Control
+}
+const { variant, view } = Astro.props
+const library = variant === "uicontext" ? "UiContext" : "effectcn"
+const base = variant === "uicontext" ? "/components/" : "/effectcn/"
+const file = view === "organization-switcher" ? "organization-selector" : view
+const installed = process.env.EFFECT_AUTH_UI_CONTROLS?.split(",").includes(`${variant}/${file}`)
+const { register, command } = installation(variant, view)
+const item = registry.items.find(({ name }) => name === `${variant}/${view}`)!
+const sources = import.meta.glob<string>(
+  "../../../../registry/ui/effect-auth-ui/{user-avatar,user-button,settings,organization-selector}-{effectcn,uicontext}.ts",
+  { eager: true, query: "?raw", import: "default" },
+)
+const source = sources[`../../../../registry/ui/effect-auth-ui/${file}-${variant}.ts`]
+const examples = {
+  "user-avatar": `import type * as Html from "effect/ui/html/Html"
+import { UserAvatar } from "./ui/auth/user-avatar.ts"
+
+export function avatar<Msg>(h: Html.H<Msg>) {
+  return UserAvatar(h, { name: "Alex Morgan", email: "alex@example.test" })
+}`,
+  "user-button": `import { mountUserButton } from "./ui/auth/user-button.ts"
+
+export function accountMenu(root: HTMLElement, onPick: (id: string) => void) {
+  return mountUserButton(root, {
+    label: "Account",
+    user: { name: "Alex Morgan", email: "alex@example.test", image: "/alex.jpg" },
+    items: [
+      { id: "settings", label: "Settings" },
+      { id: "organizations", label: "Organizations" },
+      { id: "admin", label: "Admin" },
+    ],
+    signOut: "Sign out",
+    onPick,
+  })
+}`,
+  "organization-switcher": `import { mountOrganizationSelector } from "./ui/auth/organization-selector.ts"
+
+export function switcher(root: HTMLElement, onPick: (id: string) => void) {
+  return mountOrganizationSelector(root, {
+    label: "Personal",
+    current: "personal",
+    items: [
+      { id: "personal", label: "Personal" },
+      { id: "org:design", label: "Design team" },
+      { id: "create", label: "Create organization" },
+      { id: "manage", label: "Manage organizations" },
+    ],
+    onPick,
+  })
+}`,
+  settings: `import { mountSettings } from "./ui/auth/settings.ts"
+
+export function sections(root: HTMLElement, current: string) {
+  return mountSettings(root, {
+    label: "Settings",
+    current,
+    items: [
+      { id: "account", label: "Account", href: "/settings/account" },
+      { id: "security", label: "Security", href: "/settings/security" },
+      { id: "organizations", label: "Organizations", href: "/settings/organizations" },
+    ],
+  })
+}`,
+}
+---
+
+<Tabs>
+  <TabItem label="Preview">
+    {installed ? (
+      <>
+        <PreviewFrame title={`${library} ${item.title} preview`} src={`/installed/${variant}/?view=${view}`}
+          menu={view === "user-button" || view === "organization-switcher"} />
+      </>
+    ) : (
+      <p>This build doesn’t include the live {library} preview. Open <strong>Code</strong> for a working example.</p>
+    )}
+  </TabItem>
+  <TabItem label="Code">
+    <Code code={examples[view]} lang="ts" title={`src/${view}.ts`} />
+  </TabItem>
+</Tabs>
+
+<h2 id="installation">Installation</h2>
+<p>Start with the <a href={`${base}getting-started/#configure`}>{library} setup</a>. Register the registries once in your app’s root:</p>
+<Code code={register} lang="sh" />
+<Tabs syncKey="effect-auth-ui-install">
+  <TabItem label="CLI">
+    <Code code={command} lang="sh" />
+  </TabItem>
+  <TabItem label="Manual">
+    <p>Install the dependencies, then copy the source into <code>src/ui/auth/{file}.ts</code>.</p>
+    <Code code={`pnpm dlx shadcn@latest add ${item.registryDependencies?.join(" ")}`} lang="sh" />
+    <Code code={source} lang="ts" title={`${file}.ts`} />
+  </TabItem>
+</Tabs>
+
+<h2 id="usage">Usage</h2>
+{view === "user-avatar" && <p>Use the name and email from the current <a href={`${base}session/`}>Session</a>. For an interactive trigger with a menu, use the <a href={`${base}user-button/`}>User Button</a> instead.</p>}
+{view === "user-button" && <p>Open <strong>Code</strong> for the menu example. Map <code>settings</code> to your <a href={`${base}settings/`}>Settings</a> page and include <code>admin</code> only for authorized users. Protect the destination on the server.</p>}
+{view === "settings" && <p>Use the active route to select a tab. For example, render <a href={`${base}organizations/`}>Organizations</a> beside the tabs when the route matches the organizations entry.</p>}
+{view === "organization-switcher" && <p>Replace the sample workspaces with memberships from the <a href={`${base}organizations-panel/`}>Organizations Panel</a>. Keep Personal available even when the user has no memberships.</p>}
+
+<h2 id="api">API</h2>
+{view === "user-avatar" ? (
+  <p>Call <code>UserAvatar(h, user)</code> inside an Effect UI view. Pass the view’s HTML builder and a user with <code>name</code> and <code>email</code> strings. Set <code>image</code> to an optional profile image URL.</p>
+) : (
+  <>
+    <p><code>{item.title === "OrganizationSwitcher" ? "mountOrganizationSelector" : `mount${item.title}`}(root, options)</code> mounts into an <code>HTMLElement</code>. Call the returned cleanup function before removing or replacing the control.</p>
+    {view === "settings" ? (
+      <p><code>label</code> names the tab list. Use the arrow keys to move between tabs. Each entry in <code>items</code> has a string <code>id</code>, <code>label</code> and <code>href</code>. Set <code>current</code> to the active ID, such as <code>account</code>. Your app supplies the routes and section content. For client-side routing, pass <code>onPick(href)</code> to handle navigation. Give the next sibling an ID to associate the selected panel with your content.</p>
+    ) : (
+      <>
+        <p>Set the trigger’s <code>label</code> and supply <code>items</code> with string <code>id</code> and <code>label</code> fields. Handle the selected ID in <code>onPick(id)</code>.</p>
+        {view === "user-button" && (
+          <p>For a separate appearance control, install the <a href={`${base}theme-switcher/`}>Theme Switcher</a>.</p>
+        )}
+        {view === "user-button" ? (
+          <p>Pass <code>user</code> with a name and email for an avatar-only trigger. Set <code>variant: "full"</code> to show the name and email, as on the example home page. For guests, set <code>guestLabel</code> to display a short caption such as “Account” instead. Set <code>user.image</code> to a profile image URL or omit it for initials. Keep <code>label</code> as the accessible name. A signed-in user gets a <code>sign-out</code> action with the <code>signOut</code> label. Omit <code>user</code> for guests. Your app handles navigation and revokes the session on sign-out.</p>
+        ) : (
+          <p>Use <code>personal</code> or <code>org:&lt;id&gt;</code> for workspaces and <code>create</code> or <code>manage</code> for actions. Set <code>current?: string</code> to the selected item ID, not its label. On an explicit workspace selection, update the session and verify the selection before navigating. A membership page can reflect the organization in its URL. Managing a global directory result never switches the session or impersonates a member.</p>
+        )}
+      </>
+    )}
+  </>
+)}

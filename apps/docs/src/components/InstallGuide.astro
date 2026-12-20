@@ -1,0 +1,37 @@
+---
+import { Code, TabItem, Tabs } from "@astrojs/starlight/components"
+import registry from "../../../../registry.json"
+import { installation } from "./installation"
+
+interface Props {
+  variant: "uicontext" | "effectcn"
+  name: string
+}
+const { variant, name } = Astro.props
+const base = variant === "uicontext" ? "/components/" : "/effectcn/"
+const { register } = installation(variant)
+const item = registry.items.find((entry) => entry.name === name)
+if (!item) throw new Error(`Missing registry item: ${name}`)
+const add = "pnpm dlx shadcn@latest add"
+---
+
+<h2 id="installation">Installation</h2>
+<p>Complete the <a href={`${base}getting-started/`}>{variant === "uicontext" ? "UiContext" : "effectcn"} setup</a>, then register once in your project root:</p>
+<Code code={register} lang="sh" />
+<Tabs syncKey="effect-auth-ui-install">
+  <TabItem label="CLI">
+    <Code code={`${add} @${registry.name}/${name}`} lang="sh" />
+    <slot name="cli" />
+  </TabItem>
+  <TabItem label="Manual">
+    {item.registryDependencies?.length && (
+      <>
+        <p>Install the required controls first:</p>
+        <Code code={`${add} ${item.registryDependencies.join(" ")}`} lang="sh" />
+      </>
+    )}
+    <p>Copy each file’s <code>content</code> from the <a href={`https://effect-auth-ui.dev/r/${name}.json`}>registry item</a> to its target. Paths start at your project root. Merge any changes to shared files.</p>
+    <ul>{item.files.map(({ target }) => <li><code>{target}</code></li>)}</ul>
+    <slot name="manual" />
+  </TabItem>
+</Tabs>

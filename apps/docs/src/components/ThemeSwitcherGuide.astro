@@ -1,0 +1,87 @@
+---
+import { Code, TabItem, Tabs } from "@astrojs/starlight/components"
+import InstallGuide from "./InstallGuide.astro"
+import PreviewFrame from "./PreviewFrame.astro"
+
+interface Props {
+  variant: "uicontext" | "effectcn"
+}
+const { variant } = Astro.props
+const base = variant === "uicontext" ? "/components/" : "/effectcn/"
+const name = `${variant}/theme-switcher`
+const installed = process.env.EFFECT_AUTH_UI_CONTROLS?.split(",").includes(name)
+---
+
+<p>Choose System, Light or Dark with three icon tabs. The switcher tracks the selected tab. Your app decides how to apply the choice.</p>
+
+<Tabs>
+  <TabItem label="Preview">
+    {installed ? (
+      <>
+        <p>Try a theme without changing the docs or saving a preference.</p>
+        <PreviewFrame title="Theme Switcher preview" src={`/installed/${variant}/?view=theme-switcher`} />
+      </>
+    ) : (
+      <p>This build doesn’t include the live preview. Open <strong>Code</strong> for a working example.</p>
+    )}
+  </TabItem>
+  <TabItem label="Code">
+    <Code lang="ts" title="src/appearance.ts" code={`import { mountThemeSwitcher } from "./ui/auth/theme-switcher.ts"
+
+export function appearance(root: HTMLElement) {
+  return mountThemeSwitcher(root, {
+    value: "system",
+    onChange(id) {
+      document.documentElement.style.colorScheme = id === "system" ? "light dark" : id
+    },
+  })
+}`} />
+  </TabItem>
+</Tabs>
+
+<InstallGuide variant={variant} name={name} />
+
+<h2 id="api">API</h2>
+<p><code>mountThemeSwitcher(root, options)</code> mounts a tab list named “Theme” in an empty <code>HTMLElement</code>. Call the returned cleanup function before removing the control.</p>
+<ul>
+  <li><code>value: string</code> sets the initial tab: <code>system</code>, <code>light</code> or <code>dark</code>.</li>
+  <li><code>onChange: (id: string) =&gt; void</code> receives the selected ID. You don’t need to remount the switcher after a selection.</li>
+  <li><code>spanish?: boolean</code> switches the accessible labels from English to Spanish when set to <code>true</code>.</li>
+</ul>
+
+<h2 id="persistence">Remember the choice</h2>
+<p>To save the preference, install <a href={`${base}theme/`}>Theme</a> separately. Call <code>initializeTheme()</code> once at browser startup and pass <code>selectTheme</code> to the switcher.</p>
+<Code lang="ts" title="src/appearance.ts" code={`import { initializeTheme, selectTheme } from "./ui/auth/theme.ts"
+import { mountThemeSwitcher } from "./ui/auth/theme-switcher.ts"
+
+const stopTheme = initializeTheme()
+const root = document.getElementById("appearance")!
+const unmount = mountThemeSwitcher(root, {
+  value: document.documentElement.dataset["preference"] ?? "system",
+  onChange: selectTheme,
+})
+
+export function dispose() {
+  unmount()
+  stopTheme()
+}`} />
+<p>The switcher works without a <a href={`${base}user-button/`}>User Button</a>, an account or an organization.</p>
+
+<h2>Inside User Button</h2>
+<p>Install <a href={`${base}user-button/`}>User Button</a> and <a href={`${base}theme/`}>Theme</a> for this example. Call <code>initializeTheme()</code> once at startup. Supply <code>mountTheme</code> instead of three menu actions. Changing the theme keeps the menu open.</p>
+<Code lang="ts" title="src/account-menu.ts" code={`import { mountUserButton } from "./ui/auth/user-button.ts"
+import { mountThemeSwitcher } from "./ui/auth/theme-switcher.ts"
+import { selectTheme } from "./ui/auth/theme.ts"
+
+export function mountMenu(root: HTMLElement, onPick: (id: string) => void) {
+  return mountUserButton(root, {
+    label: "Account menu",
+    items: [{ id: "login", label: "Sign in" }],
+    signOut: "Sign out",
+    onPick,
+    mountTheme: (element) => mountThemeSwitcher(element, {
+      value: document.documentElement.dataset["preference"] ?? "system",
+      onChange: selectTheme,
+    }),
+  })
+}`} />

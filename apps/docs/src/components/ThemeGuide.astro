@@ -1,0 +1,44 @@
+---
+import { Code } from "@astrojs/starlight/components"
+import PreviewFrame from "./PreviewFrame.astro"
+import InstallGuide from "./InstallGuide.astro"
+
+interface Props {
+  variant: "uicontext" | "effectcn"
+}
+const { variant } = Astro.props
+const installed = process.env.EFFECT_AUTH_UI_CONTROLS?.split(",").includes(`${variant}/theme`)
+const base = variant === "uicontext" ? "/components/" : "/effectcn/"
+---
+
+Choose a preview in the Appearance card. System follows your device’s color scheme. Light and Dark keep the selected scheme even when the device setting changes. {variant === "effectcn"
+  ? "Select a preview or use the arrow keys to move the filled radio indicator to another theme."
+  : "Press Space on a preview to select it. A check mark identifies the active choice, and screen readers announce its button as pressed."}
+
+<p>For a compact row of icon tabs in a menu, use the <a href={`${base}theme-switcher/`}>Theme Switcher</a>.</p>
+
+{installed && <PreviewFrame title="Theme preview" src={`/installed/${variant}/?view=theme`} />}
+
+<InstallGuide variant={variant} name={`${variant}/theme`} />
+
+<h2 id="usage">Usage</h2>
+<p>Call <code>initializeTheme()</code> once at browser startup. Mount the control in an empty element on your <a href={`${base}settings/`}>Settings</a> page.</p>
+<Code lang="ts" title="src/appearance.ts" code={`import { initializeTheme, mountAppearance } from "./ui/auth/theme.ts"
+
+const stopTheme = initializeTheme()
+const container = document.getElementById("appearance")
+const unmount = container && mountAppearance(container, false)
+
+// On application teardown:
+export function dispose() {
+  unmount?.()
+  stopTheme()
+}`} />
+
+<h2 id="api">API</h2>
+<ul>
+  <li><code>initializeTheme(): () =&gt; void</code> initializes the document theme and returns the application cleanup function.</li>
+  <li><code>mountAppearance(container: HTMLElement, spanish: boolean): () =&gt; void</code> renders the choices. Call its cleanup before replacing the control. An optional third argument, <code>onSelect(id)</code>, replaces persistence when the host owns the preference. The preview only changes its own frame.</li>
+  <li><code>themeItems(spanish: boolean)</code> returns menu entries for the <a href={`${base}user-button/`}>User Button</a>. Pass <code>true</code> for Spanish labels or <code>false</code> for English.</li>
+  <li><code>selectTheme(id: string): boolean</code> applies <code>light</code>, <code>dark</code> or <code>system</code>. If it returns false, handle the ID as another menu action.</li>
+</ul>

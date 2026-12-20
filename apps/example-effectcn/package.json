@@ -1,0 +1,67 @@
+{
+  "name": "@effect-auth-ui/example-effectcn",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "author": "Andres Jimenez",
+  "type": "module",
+  "imports": {
+    "#ui/*": "./src/ui/*.ts",
+    "#lib/*": "./src/lib/*.ts"
+  },
+  "scripts": {
+    "build": "vite build",
+    "dev": "pnpm -w build:demo && node src/launch.ts dev",
+    "typecheck": "tsc --noEmit",
+    "serve": "node src/serve.ts",
+    "start": "pnpm -w build:demo && vite build && node src/launch.ts"
+  },
+  "dependencies": {
+    "@effect-auth-ui/account": "workspace:*",
+    "@effect-auth-ui/admin": "workspace:*",
+    "@effect-auth-ui/core": "workspace:*",
+    "@effect-auth-ui/organizations": "workspace:*",
+    "@effect/sql-sqlite-node": "catalog:",
+    "@qadi/core": "0.12.0",
+    "@yielded/auth": "catalog:",
+    "@yielded/auth-persistence": "catalog:",
+    "effect": "catalog:",
+    "tailwind-merge": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/ui-devtools": "catalog:",
+    "@playwright/test": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
+    "@vitejs/plugin-basic-ssl": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:effect",
+    "vite": "catalog:"
+  },
+  "nx": {
+    "name": "example-effectcn",
+    "targets": {
+      "build": {
+        "inputs": [
+          "consumer",
+          "^default"
+        ]
+      },
+      "typecheck": {
+        "inputs": [
+          "consumer",
+          "^default"
+        ]
+      }
+    },
+    "namedInputs": {
+      "consumer": [
+        "default",
+        "{workspaceRoot}/scripts/example-inputs.mjs",
+        {
+          "runtime": "node scripts/example-inputs.mjs example-effectcn"
+        }
+      ]
+    }
+  }
+}

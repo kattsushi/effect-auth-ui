@@ -1,0 +1,125 @@
+---
+import { Code } from "@astrojs/starlight/components"
+import { installation } from "./installation"
+import ui from "../../../example-uicontext/components.json"
+import cn from "../../../example-effectcn/components.json"
+import html from "../../../example-uicontext/index.html?raw"
+import uiShell from "../../../example-uicontext/src/app.ts?raw"
+import cnShell from "../../../example-effectcn/src/app.ts?raw"
+
+interface Props { variant: "uicontext" | "effectcn" }
+const { variant } = Astro.props
+const stylex = variant === "uicontext"
+const { register, command } = installation(variant)
+const config = { ...(stylex ? ui : cn), registries: {} }
+const create = "pnpm dlx stack-effect@latest create identity-demo --catalog official --catalog labs --runtime node --package-manager pnpm --typescript 7 --monorepo nx --target client-effect-ui/web --yes --no-git"
+const compilerOptions = {
+  target: "ES2023", module: "ESNext", moduleResolution: "Bundler",
+  declaration: false, declarationMap: false,
+  strict: true, noEmit: true, noUnusedLocals: true, skipLibCheck: true,
+  exactOptionalPropertyTypes: true, allowImportingTsExtensions: true,
+  types: ["vite/client", "node", "effect/ui/html/HtmlServerViteDocument"],
+  ...(stylex && { paths: { "@/*": ["./src/*"] } }),
+}
+const vite = `import { defineConfig } from "vite"
+import styles from "${stylex ? "@stylexjs/unplugin/vite" : "@tailwindcss/vite"}"
+
+export default defineConfig({
+  resolve: { tsconfigPaths: true, dedupe: ["effect"] },
+  plugins: [styles(${stylex ? "{ lightningcssOptions: { targets: {} } }" : ""})],
+})`
+---
+
+<p>Install Sign In, Sign Up and Session with {stylex ? "UiContext and StyleX" : "effectcn and Tailwind CSS"}.
+  Use Node.js 26 and pnpm. The controls render the views; you’ll connect the server in the next guide.</p>
+<ul>
+  <li>New project? Use <a href="#vite">Vite</a> for a single client.</li>
+  <li>Want a generated workspace? Use <a href="#stack-effect">Stack Effect</a> instead.</li>
+  <li>Already using Effect UI? <a href="#configure">Configure your app</a>.</li>
+</ul>
+
+<h2 id="vite">Start with Vite</h2>
+<p>In an empty parent directory, create a TypeScript app. The shared setup below supplies its entry point and Vite config.</p>
+<Code lang="sh" code={`mkdir identity-demo
+cd identity-demo
+pnpm init
+pnpm pkg set type=module
+mkdir src`} />
+<p>Continue to <a href="#configure">Configure your app</a> without running Stack Effect.</p>
+
+<h2 id="stack-effect">Start with Stack Effect</h2>
+<details>
+<summary>Optional: generate a workspace with the Builder or CLI</summary>
+<p>Stack Effect scaffolds the workspace. Its <strong>Labs</strong> catalog supplies the Effect UI client.
+  Install the account views separately with shadcn. Use the Builder <em>or</em> the CLI, not both.</p>
+<p><strong>Stack Effect 0.28.0:</strong> The generated workspace adds Effect diagnostics to TypeScript.
+  The demo builds and runs, but the workspace type check can exit nonzero on experimental API
+  warnings and suggestions.{stylex && " UiContext also triggers diagnostics in its locale, timer and formatting helpers."}
+  For a clean type check with the current dependencies, use the plain Vite path above.</p>
+<h3>Web Builder</h3>
+<ol>
+  <li>Open the <a href="https://stack-effect.lloydrichards.dev/builder">Recipe builder</a>.
+    Set the name to <code>identity-demo</code>, runtime to Node and package manager to pnpm.</li>
+  <li>In Tooling select TypeScript 7 and Nx. Keep both <strong>official</strong> and <strong>labs</strong> in Catalogs.</li>
+  <li>Choose <strong>Next: Explore targets</strong> → <strong>Effect UI Client</strong> (labs).
+    Enter <code>web</code> as the target name, then <strong>Add Effect UI Client</strong>.</li>
+  <li>Confirm <code>apps/web</code> under Generated repository. Choose <strong>Copy command</strong>.
+    Run it in the parent directory with <code>--dry-run</code> first. Review the plan, then run without
+    that flag. Skip automatic setup scripts until you have inspected the generated files.</li>
+</ol>
+<h3>CLI</h3>
+<p>This equivalent recipe was checked with Stack Effect 0.28.0. Catalogs can change independently.
+  Review the first command’s plan before running the second.</p>
+<Code lang="sh" code={create + " --dry-run"} />
+<Code lang="sh" code={create} />
+<p>See the official <a href="https://stack-effect.lloydrichards.dev/getting-started">getting started guide</a>,
+  <a href="https://stack-effect.lloydrichards.dev/catalog-registry">catalog selection</a> and
+  <a href="https://stack-effect.lloydrichards.dev/reference/cli">CLI reference</a>.</p>
+<h3>After either Stack Effect path</h3>
+<p>Review the workspace first. Run the install at its root, then switch to the client for all remaining steps.</p>
+<Code lang="sh" code={"cd identity-demo\npnpm install\ncd apps/web"} />
+</details>
+
+<h2 id="configure">Configure your app</h2>
+<p>Use the directory containing the client’s <code>package.json</code>. These files target a new app.
+  In an existing app, merge settings rather than replacing your own files.</p>
+<Code lang="sh" code={`pnpm add -E effect@4.2.1 ${stylex ? "@stylexjs/stylex@0.19.2" : "tailwindcss@4.3.5"}
+pnpm add -DE vite@8.4.2 typescript@7.0.2 @types/node@26 ${stylex ? "@stylexjs/unplugin@0.19.2" : "@tailwindcss/vite@4.3.5"}`} />
+{!stylex && (
+  <>
+    <p>Merge this top-level field into <code>package.json</code>. Use package imports, not just
+      TypeScript wildcard paths. See <a href="https://www.effectcn.com/docs/installation">effectcn installation</a>.</p>
+    <Code lang="json" code={JSON.stringify({ imports: { "#ui/*": "./src/ui/*.ts", "#lib/*": "./src/lib/*.ts" } }, null, 2)} />
+    <p>Create <code>src/styles/tailwind.css</code> with the following line if it does not exist. Keep the styles shadcn adds.</p>
+    <Code lang="css" code={'@import "tailwindcss";'} />
+  </>
+)}
+<p>For Stack Effect, keep the generated <code>extends</code> and merge these compiler options.
+  This app imports TypeScript extensions and does not emit library declarations. Keeping declaration
+  generation on can cause TS2883 for the inferred Yielded Auth contract.</p>
+<Code title="tsconfig.json" lang="json" code={JSON.stringify({ compilerOptions, include: ["src", "vite.config.ts"] }, null, 2)} />
+<Code title="components.json" lang="json" code={JSON.stringify(config, null, 2)} />
+<p>Use this Vite configuration for a plain client. For Stack Effect, also keep the server plugin as shown below.</p>
+<Code title="vite.config.ts" lang="ts" code={vite} />
+<Code title="index.html" lang="html" code={html} />
+<details>
+  <summary>Stack Effect only: preserve prerendering</summary>
+  <p>Keep the generated <code>src/server.ts</code>. In the Vite config above, add this import
+    and put the server plugin first in the plugins array. Keep the styles plugin for your chosen library.</p>
+  <Code lang="ts" code={'import * as HtmlServerVite from "effect/ui/html/HtmlServerVite"'} />
+  <Code lang="ts" code={'HtmlServerVite.plugin({ entry: "/src/server.ts" })'} />
+  <p>Replace the starter screen with a loading state. This renders the shell, not the auth server.</p>
+  <Code title="src/app.ts" lang="ts" code={stylex ? uiShell : cnShell} />
+</details>
+
+<h2 id="install">Install the views</h2>
+<p>Register once from the client directory. If the command shows <code>effect-auth-ui.dev</code>,
+  replace that provisional address with your registry host before running it.
+  Use one UI library per app: both write to the same paths.</p>
+<Code lang="sh" code={register} />
+<Code lang="sh" code={command} />
+<p>Look for <code>sign-in.ts</code>, <code>sign-up.ts</code> and <code>session.ts</code> under
+  <code>src/ui/auth/</code>. The shared <code>index.ts</code> exports the three views with their controls.</p>
+<p>Already have an authentication API? Start with the <a href={stylex ? "/components/sign-in/" : "/effectcn/sign-in/"}>Sign In example</a>
+  and handle submission in your app. Otherwise, continue with the local server.</p>
+<p><a href={stylex ? "/components/authentication/" : "/effectcn/authentication/"}>Connect Yielded Auth and run the app →</a></p>

@@ -1,0 +1,141 @@
+# Contributing to Effect Auth UI
+
+For suspected vulnerabilities, follow [the security policy](SECURITY.md) instead
+of opening an issue or pull request.
+
+## Set up a local checkout
+
+Start a branch from `master`. Use Node.js 24.11 or later in the 24.x line,
+or Node.js 26, with pnpm 11.20.0. From the repository root, run:
+
+```sh
+pnpm install --frozen-lockfile --strict-peer-dependencies
+pnpm check
+```
+
+`pnpm check` builds and tests Core, Account, Admin and Organizations via Nx, checks conventions, then runs
+type checks, linting, formatting checks, playground tests and the documentation
+build. It does not run browser tests or build both
+installed examples.
+
+## Effect imports and tests
+
+Import each Effect module by its public path. Use a descriptive namespace and mark
+imports used only for types. Apply the same convention to registry sources, examples
+and code snippets. Use `EffectString` when `String` would shadow the native constructor.
+
+```ts
+import * as Effect from "effect/Effect"
+import type * as Schema from "effect/Schema"
+```
+
+Use `@effect/vitest` for application and package tests. Return the Effect from
+`it.effect` instead of starting a runtime in the test. In Effect 4, `it.effect`
+provides a scope and test clock. Use `Effect.acquireRelease` for scoped fixtures,
+`it.live` for real time, and plain `it` for synchronous checks or HTTP integration
+at a Promise boundary. Keep Playwright for browser journeys and `node:test` for
+standalone infrastructure under `scripts/`.
+
+```ts
+import { expect, it } from "@effect/vitest"
+import * as Effect from "effect/Effect"
+import * as Schema from "effect/Schema"
+
+it.effect("decodes the encoded headcount", () =>
+  Effect.gen(function* () {
+    const count = yield* Schema.decodeEffect(Schema.NumberFromString)("3")
+    expect(count).toBe(3)
+  }),
+)
+```
+
+Run `pnpm check:conventions` for fast feedback on static imports and test runners,
+then `pnpm check` for type checks and execution. The fast check includes new,
+non-ignored files. It does not infer type-only usage; review that when editing imports.
+
+## Check your change
+
+- **Documentation:** run `pnpm docs:dev`. Check the affected links, code samples
+  and keyboard navigation in both UiContext and effectcn guides.
+- **Authentication:** use disposable accounts in the [local playground](apps/playground/README.md).
+  Run `pnpm test:browser` with Chromium available. For sign-in changes, check
+  that a rejected password is cleared, no session is created, and a successful
+  retry survives reload until sign-out.
+- **Components and registry:** follow the [registry guide](registry/README.md)
+  and test the [installed examples](apps/EXAMPLES.md). Verify the installed
+  views rather than substituting the documentation previews.
+
+Add a regression test for behavior changes. Keep credentials out of models,
+messages, logs and screenshots. Do not commit local databases, generated
+registry output or third-party controls downloaded by the installer.
+
+## Reproduce CI and local staging
+
+[CI](.github/workflows/ci.yml) runs on pull requests, pushes to `master` and manual dispatch. On PRs, Nx selects library checks from the merge base; `pnpm check:shared` still covers global lint, formatting, conventions, the playground and docs. Pushes and manual runs run the complete suite. Add a [version plan](docs/releases.md) with migration guidance for consumer changes, including editable adapters. Release preparation consumes these plans and updates the changelog.
+
+GitHub caches the pnpm store by lockfile, not installed dependencies or `.nx/cache`. Nx reuses local deterministic tasks within a runner. Keep live registry installs, audits, browser journeys and release operations uncached. Use `NX_SKIP_NX_CACHE=true` for a fresh database exercise.
+Start from a fresh checkout with Git, Node.js 26 and pnpm 11.20.0. The Ubuntu
+24.04 runner needs network access for packages, audit advisories, published
+UiContext sources and Chromium. Playwright may require sudo for OS libraries.
+
+After the frozen strict-peer install above, run:
+
+```sh
+pnpm peers check
+pnpm audit
+pnpm check
+pnpm exec tsc -p packages/distribution
+node --test scripts/release*.test.mjs scripts/ci.test.mjs
+node --test scripts/registry.test.mjs scripts/*notices*.test.mjs
+EAU_ONLINE_CONSUMERS=1 node --test scripts/optional-packages.test.mjs
+pnpm --filter ./apps/playground exec playwright install --with-deps chromium
+node --test scripts/external-install.test.mjs
+pnpm test:browser
+node --test scripts/alchemy.test.mjs scripts/deploy.test.mjs scripts/prepare-site.test.mjs
+pnpm exec tsc -p tsconfig.alchemy.json
+```
+
+The registry tests check both variants, aliases, destination safeguards, the
+published UiContext fix and pinned Stack Effect inputs. They do not need installed
+examples. The external install test runs both independently installed examples in Chromium; `pnpm test:browser` covers the playground. The separate
+`scripts/verify-offline.sh` exercise needs a warm store and working Git hooks.
+
+Only after all checks pass, the last Bash step compares both build licenses
+with `LICENSE`, checks for nonempty notices and stages shared docs and the
+owned shadcn registry in a fresh temporary directory. It checks the docs
+entry page and registry manifest and rejects installed previews. Run that
+step locally with `GITHUB_OUTPUT` set to a scratch file to inspect `$stage`. No playground build, installed controls or
+Stack Effect catalog is staged. When explicitly enabled, CI retains only the static site as a short-lived Actions artifact. CI never deploys or publishes packages.
+
+## Deployment boundary
+
+The separate [Alchemy workflow](docs/deployment.md) owns deployments and is disabled by default. CI checks one static directory: docs at `site/` and registry JSON at `site/r/`. Nx prepares versions and release notes; it does not choose a deployment target. Never deploy a PR from this verification workflow.
+
+- Eligible pull requests: isolated `pr-<number>` preview. Closing a PR automatically removes only that preview when delivery is enabled. Forks receive verification only.
+- Green `master`: integration stage `main`. This is an environment, not a branch rename.
+- Approved stable release: stage `prod`, from the verified release artifact only. A beta, a manual verification run or a push to `master` cannot promote production.
+
+No provider account, state backend or environment credentials are configured here. The interactive SQL-backed demos are not part of this static handoff.
+
+## Optional remote cache on GitHub Actions
+
+GitHub Actions remains the runner. Nx Cloud is off by default. Only library and shared checks opt in. Installs, audits, release planning, live registry and consumer checks, and browser runs get no cache token. No Nx Agents or self-healing commands are used.
+
+Before enabling [Nx Cloud Hobby](https://nx.dev/pricing):
+
+1. Protect `master` and review which build outputs and terminal logs can be shared. Never cache secrets, private data or unredacted diagnostics. Create a workspace with anonymous access disabled and separate [CI tokens](https://nx.dev/docs/kb/access-tokens). Don't commit a token or add it to `nx.json`.
+2. Create the GitHub environment `nx-cache-writer`, allow only the `master` branch (no tags), and store the **read-write** token there as `NX_CACHE_WRITE`. Never set it as a repository or organization secret. CI uses environments for access control, not deployments.
+3. Use the separate `ci-verification` environment for `NX_CACHE_READ` (**read-only**). Only enable reads if you trust same-repository contributors with the shared outputs and token. This token cannot update the global cache. Leave it unset for local-only PR checks.
+4. Set the repository variable `NX_CLOUD_ENABLED=true` last. A protected `master` push can populate the shared cache. A same-repository PR into `master` can reuse it. Forks, Dependabot PRs, manual runs and checks without the required token stay local.
+
+To verify, compare two fresh runners with unchanged task inputs and confirm a **remote** hit in Nx Cloud, not a local replay in the same job. Monitor monthly credits. To disable remote caching, unset `NX_CLOUD_ENABLED` and start a new run. For token or service failures, disable it before retrying; do not skip verification.
+
+## Submit a focused change
+
+Target `master`. Explain the problem, the change and how you verified it.
+List any skipped checks or known limitations. Include a short reproduction
+for non-sensitive bugs and update the affected guides when behavior changes.
+
+Only contribute work you have the right to share under the [MIT License](LICENSE).
+Identify third-party material, preserve its license notices and review the
+[third-party notices](THIRD_PARTY_NOTICES.md) before including it.

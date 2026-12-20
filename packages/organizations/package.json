@@ -1,0 +1,103 @@
+{
+  "name": "@effect-auth-ui/organizations",
+  "version": "0.1.0-beta.1",
+  "private": true,
+  "description": "Organization membership, invitations and role management for Effect applications.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kattsushi/effect-auth-ui.git",
+    "directory": "packages/organizations"
+  },
+  "files": [
+    "dist/Organizations.js",
+    "dist/Organizations.d.ts",
+    "dist/Operations.js",
+    "dist/Operations.d.ts",
+    "dist/internal.js",
+    "dist/internal.d.ts",
+    "dist/Membership.js",
+    "dist/Membership.d.ts",
+    "dist/Invitations.js",
+    "dist/Invitations.d.ts",
+    "dist/Search.js",
+    "dist/Search.d.ts",
+    "dist/RoleEditor.js",
+    "dist/RoleEditor.d.ts",
+    "dist/guard.js",
+    "dist/guard.d.ts",
+    "dist/access.js",
+    "dist/access.d.ts",
+    "dist/pending.js",
+    "dist/pending.d.ts",
+    "dist/LICENSE"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/Organizations.d.ts",
+      "import": "./dist/Organizations.js"
+    },
+    "./Operations": {
+      "types": "./dist/Operations.d.ts",
+      "import": "./dist/Operations.js"
+    },
+    "./Membership": {
+      "types": "./dist/Membership.d.ts",
+      "import": "./dist/Membership.js"
+    },
+    "./Invitations": {
+      "types": "./dist/Invitations.d.ts",
+      "import": "./dist/Invitations.js"
+    },
+    "./Search": {
+      "types": "./dist/Search.d.ts",
+      "import": "./dist/Search.js"
+    },
+    "./RoleEditor": {
+      "types": "./dist/RoleEditor.d.ts",
+      "import": "./dist/RoleEditor.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/package-license.mjs",
+    "prepack": "pnpm build",
+    "test": "vitest run --config ../vitest.config.mjs --configLoader native test/",
+    "check": "pnpm build && pnpm typecheck && pnpm test",
+    "typecheck": "effect-tsgo tsc@7.0.2 -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@effect-auth-ui/core": "workspace:*",
+    "@effect/sql-sqlite-node": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@types/node": "26.6.12",
+    "@yielded/auth": "0.1.0-beta.50",
+    "effect": "4.2.1",
+    "typescript": "7.0.2",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "@effect-auth-ui/core": "0.1.0-beta.1",
+    "effect": "^4.2.1"
+  },
+  "nx": {
+    "targets": {
+      "check": {
+        "executor": "nx:noop"
+      },
+      "typecheck": {
+        "dependsOn": [
+          "build"
+        ]
+      },
+      "test": {
+        "dependsOn": [
+          "build"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "@effect-auth-ui/docs",
+  "private": true,
+  "license": "MIT",
+  "author": "Andres Jimenez",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "typecheck": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "catalog:",
+    "@astrojs/starlight": "catalog:",
+    "@opsydyn/astro-effect-ui": "catalog:",
+    "@stylexjs/stylex": "catalog:",
+    "astro": "catalog:",
+    "effect": "catalog:",
+    "starlight-sidebar-topics": "catalog:",
+    "starlight-sidebar-topics-dropdown": "catalog:",
+    "starlight-theme-nova": "catalog:"
+  },
+  "devDependencies": {
+    "@astrojs/check": "catalog:",
+    "@stylexjs/unplugin": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  },
+  "nx": {
+    "name": "docs"
+  }
+}

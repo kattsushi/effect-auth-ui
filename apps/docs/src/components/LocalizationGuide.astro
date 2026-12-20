@@ -1,0 +1,35 @@
+---
+import { Code } from "@astrojs/starlight/components"
+import InstallGuide from "./InstallGuide.astro"
+
+interface Props {
+  variant: "uicontext" | "effectcn"
+}
+const { variant } = Astro.props
+const base = variant === "uicontext" ? "/components/" : "/effectcn/"
+---
+
+<p>Choose a locale for formatting and a message catalog for translated text. English is built in. Both component libraries use the same registry items.</p>
+
+<InstallGuide variant={variant} name="localization">
+  <div slot="cli">
+    <p>Add only the Spanish catalogs for the panels you use:</p>
+    <Code lang="sh" code="pnpm dlx shadcn@latest add @effect-auth-ui/account-es @effect-auth-ui/admin-es @effect-auth-ui/organizations-es" />
+  </div>
+  <p slot="manual">For Spanish, also copy the files from <a href="https://effect-auth-ui.dev/r/account-es.json">account-es</a>, <a href="https://effect-auth-ui.dev/r/admin-es.json">admin-es</a> or <a href="https://effect-auth-ui.dev/r/organizations-es.json">organizations-es</a> to their listed targets.</p>
+</InstallGuide>
+
+<h2 id="usage">Usage</h2>
+<p>For example, use the browser’s language preferences when starting an installed <a href={`${base}admin-panel/`}>Admin Panel</a>:</p>
+<Code lang="ts" code={`import { preferred } from "./ui/auth/localization.ts"
+import { mountAdmin } from "./ui/auth/admin-mount.ts"
+import { adminEs } from "./ui/auth/admin-es.ts"
+
+const locale = preferred(navigator.languages)
+mountAdmin(new Intl.Locale(locale).language === "es"
+  ? { locale, messages: adminEs }
+  : { locale })`} />
+<p>For the <a href={`${base}authentication/`}>account panel</a>, pass <code>accountEs</code> from <code>account/account-es.ts</code>. For the <a href={`${base}organizations-panel/`}>Organizations Panel</a>, use <code>organizationEs</code> from <code>organization-es.ts</code>.</p>
+
+<h2 id="api">API</h2>
+<p><code>preferred(languages)</code> returns the first supported English or Spanish tag, preserving the region, or <code>en</code> if none match. It never reads browser settings by itself. In Effect, provide <code>layer(tag)</code> to set the <code>Locale</code> service.</p>

@@ -1,0 +1,72 @@
+---
+import PreviewFrame from "./PreviewFrame.astro"
+import { Code, TabItem, Tabs } from "@astrojs/starlight/components"
+import InstallGuide from "./InstallGuide.astro"
+
+const views = {
+  admin: "Admin",
+  "admin-user-list": "UserList",
+  "admin-user-details": "UserDetails",
+  "admin-sessions": "Sessions",
+}
+interface Props {
+  variant: "uicontext" | "effectcn"
+  view: keyof typeof views | "admin-panel"
+}
+const { variant, view } = Astro.props
+const base = variant === "uicontext" ? "/components/" : "/effectcn/"
+const panel = view === "admin-panel"
+const preview = view === "admin-user-list" && process.env.EFFECT_AUTH_UI_CONTROLS?.split(",").includes(`${variant}/${view}`)
+const component = panel ? undefined : views[view]
+const user = view === "admin-user-details" || view === "admin-sessions"
+const example = panel ? `import { mountAdmin } from "./ui/auth/admin-mount.ts"
+
+mountAdmin()` : `import type * as Html from "effect/ui/html/Html"
+import { ${component}, type ${component}Props } from "./ui/auth/${view}.ts"
+
+export function view<Msg>(
+  h: Html.H<Msg>,
+  props: ${component}Props<Msg>,${user ? `
+  user: Parameters<typeof ${component}>[2],` : ""}
+) {
+  return ${component}(h, props${user ? ", user" : ""})
+}`
+---
+
+{panel && <p>Serve protected <code>/auth/admin</code> routes on the same origin. The panel uses the current session. Provision the first administrator separately; installing the panel does not grant access.</p>}
+{panel && <p>For the full server, resolve <code>@qadi/core</code> and review the global permissions in <code>src/auth/admin/privileges.ts</code>. Pass a live session lookup and an active-account check to <code>adminRoutes</code> in <code>src/auth/admin/routes.ts</code>.</p>}
+{preview && (
+  <Tabs>
+    <TabItem label="Preview">
+      <p>Filter by status or change the sort order before moving to the next page.</p>
+      <PreviewFrame title="User List preview" src={`/installed/${variant}/?view=${view}`} />
+    </TabItem>
+    <TabItem label="Code"><Code code={example} lang="ts" /></TabItem>
+  </Tabs>
+)}
+<InstallGuide variant={variant} name={`${variant}/${view}`} />
+{panel && <p>Need the server routes too? Follow <a href={`${base}admin-installation/#full`}>full Admin installation</a> instead of installing the browser panel alone.</p>}
+
+<h2 id="usage">Usage</h2>
+{panel ? (
+  <p>Call once on a page with <code>&lt;div id="app"&gt;&lt;/div&gt;</code>. The panel shows a loading message while it checks access. If the server returns 401 or 403, a sign-in or permission message replaces the directory. Otherwise, select a user to manage administrator privileges in <strong>Overview</strong> or inspect and revoke access in <strong>Sessions</strong>.</p>
+) : (
+  <p>Pass <code>model</code> and <code>actions</code> as props in an Effect UI view. Set <code>model.busy</code> during requests. For built-in requests use the <a href={`${base}admin-panel/`}>Admin Panel</a> instead.</p>
+)}
+{panel && <p>Bind <code>page: memberPages(sql)</code> from <code>auth/admin/directory.ts</code> for filtered server pages. Search or change a filter to start at the first page. Roles show global administrator assignments, not organization roles. The examples use <code>memberPages(sql, true)</code> with a server-written <code>createdAt</code> column. Earlier accounts keep an unknown date and sort last in either date order. Without the <a href="/reference/admin/#directorypageusers">page capability</a>, search returns at most 25 users without a total.</p>}
+{variant === "effectcn" && panel && <p>Choose <strong>Close</strong> or press <kbd>Escape</kbd> to return to the same search results. Finish or cancel any pending confirmation first.</p>}
+{variant === "effectcn" && view === "admin" && <p>With tabs enabled, supply <code>actions.close</code> to open details in a dialog. Handle it by clearing the selected user and sessions while keeping the search and results.</p>}
+{preview ? (
+  <p>Open <strong>Code</strong> above for the view. To reproduce the directory workflow, start with an empty query, select a result and pass that account to <a href={`${base}admin-user-details/`}>User Details</a>.</p>
+) : (
+  <Code code={example} lang="ts" title={`src/${view}.ts`} />
+)}
+
+<h2 id="api">API</h2>
+{panel && <p>To customize individual panes, start with the <a href={`${base}admin-user-list/`}>User List</a> and follow a selection into <a href={`${base}admin-sessions/`}>User Sessions</a>. Check the <a href="/reference/admin/">Admin API</a> for server requirements.</p>}
+{panel && <p><code>mountAdmin(options?)</code> accepts <code>locale</code> for dates and <code>messages</code> for translated copy. See <a href={`${base}localization/`}>Localization</a>. Use the <a href={`${base}admin-layout/`}>Admin Layout</a> to manage your own state.</p>}
+{view === "admin" && <p>Supply <code>AdminModel</code> and <code>AdminActions</code>. Set <code>selected</code> from the <a href={`${base}admin-user-list/`}>User List</a> to show <a href={`${base}admin-user-details/`}>User Details</a> and <a href={`${base}admin-sessions/`}>User Sessions</a>. Set <code>model.tab</code> to <code>"overview"</code> or <code>"sessions"</code> and update it on <code>actions.tab(value)</code>. Omit that action to show both sections together. On denial, clear user data and set <code>model.denied</code> and <code>model.notice</code> to replace the directory with a message.</p>}
+{view === "admin-user-list" && <p>Update the draft on <code>query(value)</code>, fetch matches on <code>search</code> and replace <code>model.users</code>. Load the selected account by <code>select(subjectId)</code>. For server paging, supply <code>model.paging</code> with the applied query, filters, page, total and date support. Implement <code>browse(filters, page)</code> and <code>reset</code>. Keep <code>paging.applied</code> separate from the draft so changing pages keeps the previous search until the user submits again.</p>}
+{view === "admin-user-details" && <p>Pass an <code>AdminUser</code> from <code>admin-types.ts</code>. Supply the server’s <code>isAdmin</code> flag and only approved label/value pairs in <code>additionalFields</code>. Grant and remove apply to global administrator privileges, not organization roles.</p>}
+{view === "admin-sessions" && <p>Pass the user’s <code>subjectId</code> and <code>email</code>. Supply session timestamps in epoch milliseconds. Set <code>nextCursor</code> when another page is available and append results on <code>more</code>. Revoke one session or all sessions for that user.</p>}
+{!panel && view !== "admin-user-list" && <p>On <code>request(change)</code>, store the proposed change in <code>model.confirm</code>. Clear it on cancel or target change. Submit only on <code>confirm</code> and recheck the target and permissions on the server.</p>}

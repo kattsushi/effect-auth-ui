@@ -1,0 +1,26 @@
+---
+title: Effect Auth UI with effectcn
+description: Install SignIn, SignUp and Session for Effect UI with effectcn.
+---
+
+import RegistryVariants from "../../components/RegistryVariants.astro"
+
+Build a sign-in flow in an Effect UI app with effectcn controls. The shadcn CLI copies TypeScript into your project. You can edit the forms without changing the server that checks passwords and manages sessions.
+
+## Build your first account flow
+
+1. [Set up effectcn and install the views](/effectcn/getting-started/) with Node.js 26 and pnpm. Choose Vite for a new app or keep your existing Effect UI client.
+2. [Connect Yielded Auth](/effectcn/authentication/) to run a local HTTPS app with SQLite. Register a test account, sign in and reload to check the session.
+3. Customize [Sign In](/effectcn/sign-in/), [Sign Up](/effectcn/sign-up/) and [Session](/effectcn/session/). If you already handle authentication, start with just the view you need.
+
+## Where to go next
+
+- **Manage your own account.** Start with [Settings](/effectcn/settings/) and connect the [account menu](/effectcn/user-button/) to your routes.
+- **Manage a workspace.** [Organizations](/effectcn/organizations/) covers switching workspaces, inviting people and editing roles. Permissions apply to the selected organization only.
+- **Manage the whole application.** [Admin](/effectcn/admin/) covers the user directory and session management. Owning an organization does not grant administrator access.
+
+## Install with effectcn
+
+Already configured your app? Use this shortcut instead of repeating the installation guide. For a connected panel or server bindings, compare the [Account installation options](/effectcn/account-installation/).
+
+<RegistryVariants variant="effectcn" />

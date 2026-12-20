@@ -1,0 +1,611 @@
+{
+  "$schema": "../../node_modules/@effect/tsgo/schema.json",
+  "display": "Effect Auth UI",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "moduleDetection": "force",
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "noErrorTruncation": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "types": [],
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "barrelImportPackages": ["effect"],
+        "ignoreEffectErrorsInTscExitCode": false,
+        "ignoreEffectWarningsInTscExitCode": true,
+        "includeSuggestionsInTsc": false,
+        "overrides": [
+          {
+            "include": ["../../registry/server/admin/directory.ts"],
+            "options": { "allowedUnstableApis": ["effect/sql/SqlClient#SqlClient"] }
+          },
+          {
+            "include": [
+              "../../registry/ui/effect-auth-ui/organizations/organization-member-page.ts"
+            ],
+            "options": { "allowedExperimentalApis": ["effect/ui/html/Html#H"] }
+          },
+          {
+            "include": [
+              "../../registry/ui/effect-auth-ui/organizations/organization-invitation-page.ts"
+            ],
+            "options": { "allowedExperimentalApis": ["effect/ui/html/Html#H"] }
+          },
+          {
+            "include": [
+              "../../registry/ui/effect-auth-ui/organizations/organization-role-editor.ts"
+            ],
+            "options": {
+              "allowedExperimentalApis": [
+                "effect/ui/View#toNode",
+                "effect/ui/html/HtmlCommand#focus",
+                "effect/ui/html/Html#ref",
+                "effect/ui/Component#noop",
+                "effect/ui/UiSchema#TaggedEnum",
+                "effect/ui/html/Html#H",
+                "effect/ui/html/Html#component"
+              ]
+            }
+          },
+          {
+            "include": ["../../apps/playground/src/server/organizations.ts"],
+            "options": { "allowedUnstableApis": ["effect/sql/SqlClient#SqlClient"] }
+          },
+          {
+            "include": ["../organizations/src/pending.ts"],
+            "options": {
+              "allowedUnstableApis": [
+                "effect/sql/Statement#Fragment",
+                "effect/sql/SqlClient#SqlClient"
+              ]
+            }
+          },
+          {
+            "include": ["../organizations/test/MembershipIdentity.test.ts"],
+            "options": {
+              "allowedUnstableApis": [
+                "@effect/sql-sqlite-node/SqliteClient#layer",
+                "@effect/vitest#it"
+              ]
+            }
+          },
+          {
+            "include": [
+              "../../registry/ui/effect-auth-ui/organizations/organization-membership.ts"
+            ],
+            "options": {
+              "allowedExperimentalApis": [
+                "effect/ui/Command#Service",
+                "effect/ui/Component#Mountable",
+                "effect/ui/UiSchema#TaggedEnum",
+                "effect/ui/html/BrowserHost#mount",
+                "effect/ui/html/Html#component"
+              ]
+            }
+          },
+          {
+            "include": [
+              "../../registry/ui/effect-auth-ui/organizations/organization-policy-client.ts"
+            ],
+            "options": { "allowedExperimentalApis": ["effect/ui/UiSchema#TaggedEnum"] }
+          },
+          {
+            "include": [
+              "../../registry/ui/effect-auth-ui/organizations/organization-invitations-panel.ts",
+              "../../registry/ui/effect-auth-ui/organizations/organization-role-editor-panel.ts",
+              "../../registry/ui/effect-auth-ui/organizations/organization-search-panel.ts"
+            ],
+            "options": {
+              "allowedExperimentalApis": [
+                "effect/ui/Command#Service",
+                "effect/ui/Component#provide",
+                "effect/ui/UiSchema#TaggedEnum",
+                "effect/ui/html/Html#component"
+              ]
+            }
+          },
+          {
+            "include": [
+              "../../apps/example-uicontext/src/backend/account.ts",
+              "../../apps/example-effectcn/src/backend/account.ts"
+            ],
+            "options": {
+              "allowedUnstableApis": [
+                "effect/sql/SqlClient#SqlClient",
+                "effect/crypto/Kdf#layerWebCrypto"
+              ]
+            }
+          },
+          {
+            "include": [
+              "../../apps/example-uicontext/src/backend/api.ts",
+              "../../apps/example-effectcn/src/backend/api.ts"
+            ],
+            "options": {
+              "allowedUnstableApis": [
+                "effect/sql/SqlClient#SqlClient",
+                "@effect/sql-sqlite-node/SqliteClient#layer",
+                "effect/http/HttpServer#layerServices",
+                "effect/http/HttpRouter#toWebHandler"
+              ]
+            }
+          },
+          {
+            "include": ["../../apps/playground/src/server/server.ts"],
+            "options": {
+              "allowedUnstableApis": [
+                "effect/sql/SqlClient#SqlClient",
+                "@effect/sql-sqlite-node/SqliteClient#layer",
+                "effect/http/HttpServer#layerServices",
+                "effect/http/HttpRouter#toWebHandler",
+                "effect/http/HttpRouter#HttpRouter"
+              ]
+            }
+          },
+          {
+            "include": ["../../registry/server/account/mutation-http.ts"],
+            "options": {
+              "allowedUnstableApis": [
+                "effect/http/HttpServerResponse#jsonUnsafe",
+                "effect/http/HttpServerRequest#HttpServerRequest",
+                "effect/http/HttpServerRequest#MaxBodySize",
+                "effect/ByteSize#kibibytes",
+                "effect/http/HttpRouter#middleware",
+                "effect/http/HttpRouter#route",
+                "effect/http/HttpServerRequest#schemaBodyJson"
+              ]
+            }
+          },
+          {
+            "include": ["../../apps/playground/src/server/admin.ts"],
+            "options": { "allowedUnstableApis": ["effect/sql/SqlClient#SqlClient"] }
+          },
+          {
+            "include": ["../admin/test/Capabilities.test.ts"],
+            "options": {
+              "allowedUnstableApis": [
+                "@effect/vitest#it",
+                "effect/http/HttpServer#layerServices",
+                "effect/http/HttpRouter#toWebHandler"
+              ]
+            }
+          },
+          {
+            "include": [
+              "../../registry/server/admin/http.ts",
+              "../../registry/server/organizations/http-invitations.ts",
+              "../../registry/server/organizations/http-membership.ts",
+              "../../registry/server/organizations/http-role-editor.ts",
+              "../../registry/server/organizations/http-search.ts"
+            ],
+            "options": { "allowedUnstableApis": ["effect/http/HttpRouter#addAll"] }
+          },
+          {
+            "include": [
+              "../core/src/TransactionGuard.ts",
+              "../admin/src/Privileges.ts",
+              "../organizations/src/Operations.ts",
+              "../organizations/src/Membership.ts",
+              "../organizations/src/Invitations.ts"
+            ],
+            "options": { "allowedUnstableApis": ["effect/sql/SqlClient#SqlClient"] }
+          },
+          {
+            "include": ["../organizations/src/guard.ts"],
+            "options": {
+              "allowedUnstableApis": [
+                "effect/sql/SqlClient#SqlClient",
+                "effect/sql/SqlError#SqlError"
+              ]
+            }
+          },
+          {
+            "include": ["../organizations/src/access.ts"],
+            "options": {
+              "allowedUnstableApis": [
+                "effect/sql/SqlClient#SqlClient",
+                "effect/crypto/SecureRandom#SecureRandom",
+                "effect/crypto/SecureRandom#layerWebCrypto"
+              ]
+            }
+          },
+          {
+            "include": ["../organizations/src/RoleEditor.ts"],
+            "options": {
+              "allowedUnstableApis": [
+                "effect/sql/SqlClient#SqlClient",
+                "effect/crypto/Digest#Digest",
+                "effect/crypto/Digest#layerWebCrypto",
+                "effect/crypto/Digest#sha256"
+              ]
+            }
+          },
+          {
+            "include": ["../organizations/test/Http.test.ts"],
+            "options": {
+              "allowedUnstableApis": [
+                "@effect/vitest#it",
+                "effect/http/HttpRouter#toWebHandler",
+                "effect/http/HttpServer#layerServices",
+                "@effect/sql-sqlite-node/SqliteClient#layer"
+              ]
+            }
+          },
+          {
+            "include": [
+              "../admin/test/Qadi.test.ts",
+              "../organizations/test/Authorization.test.ts",
+              "../organizations/test/Qadi.test.ts",
+              "../organizations/test/Capabilities.test.ts",
+              "../organizations/test/Invitations.test.ts",
+              "../organizations/test/RoleEditor.test.ts"
+            ],
+            "options": {
+              "allowedUnstableApis": [
+                "@effect/vitest#it",
+                "effect/sql/SqlClient#SqlClient",
+                "@effect/sql-sqlite-node/SqliteClient#layer"
+              ]
+            }
+          },
+          {
+            "include": [
+              "../../apps/example-uicontext/vite.config.ts",
+              "../../apps/example-effectcn/vite.config.ts"
+            ],
+            "options": {
+              "allowedExperimentalApis": [
+                "effect/ui/html/HtmlServerVite#plugin",
+                "@effect/ui-devtools/node/DevToolsVite#plugin"
+              ]
+            }
+          },
+          {
+            "include": [
+              "../../apps/example-uicontext/src/server.ts",
+              "../../apps/example-effectcn/src/server.ts"
+            ],
+            "options": {
+              "allowedExperimentalApis": ["effect/ui/html/HtmlServerHttp#layerHttp"],
+              "allowedUnstableApis": ["effect/http/FetchHttpClient#layer"]
+            }
+          },
+          {
+            "include": [
+              "../core/test/*.test.ts",
+              "../account/test/*.test.ts",
+              "../admin/test/Admin.test.ts",
+              "../organizations/test/Boundary.test.ts",
+              "../organizations/test/Organizations.test.ts",
+              "../../apps/playground/test/**/*.test.ts"
+            ],
+            "options": { "allowedUnstableApis": ["@effect/vitest#it"] }
+          },
+          {
+            "include": ["../../apps/playground/test/mutation-http.test.ts"],
+            "options": {
+              "allowedUnstableApis": ["@effect/vitest#it", "effect/http/HttpRouter#addAll"]
+            }
+          },
+          {
+            "include": ["../../apps/playground/test/verification.test.ts"],
+            "options": {
+              "allowedUnstableApis": [
+                "@effect/vitest#it",
+                "@effect/sql-sqlite-node/SqliteClient#layer"
+              ]
+            }
+          },
+          {
+            "include": ["../core/test/database.ts"],
+            "options": {
+              "allowedUnstableApis": [
+                "effect/sql/SqlClient#SqlClient",
+                "effect/sql/SqlError#SqlError"
+              ]
+            }
+          },
+          {
+            "include": ["../../apps/playground/src/server/auth.ts"],
+            "options": {
+              "allowedUnstableApis": [
+                "effect/sql/SqlClient#SqlClient",
+                "effect/sql/SqlError#SqlError",
+                "effect/crypto/Kdf#layerWebCrypto",
+                "@effect/sql-sqlite-node/SqliteClient#layer",
+                "effect/http/HttpServer#layerServices",
+                "effect/http/HttpRouter#toWebHandler"
+              ]
+            }
+          },
+          {
+            "include": ["../../registry/ui/effect-auth-ui/account/state.ts"],
+            "options": {
+              "allowedExperimentalApis": [
+                "effect/ui/Command#Service",
+                "effect/ui/UiSchema#TaggedEnum"
+              ]
+            }
+          },
+          {
+            "include": [
+              "../../apps/playground/src/web/**/*.ts",
+              "../../registry/ui/effect-auth-ui/account/account.ts",
+              "../../registry/ui/effect-auth-ui/account/mount.ts"
+            ],
+            "options": {
+              "allowedExperimentalApis": [
+                "effect/ui/Component#noop",
+                "effect/ui/html/BrowserHost#mount",
+                "effect/ui/html/HtmlCommand#focus",
+                "effect/ui/html/Html#component",
+                "effect/ui/html/Html#ref"
+              ]
+            }
+          },
+          {
+            "include": ["../../registry/ui/effect-auth-ui/organizations/organization-panel.ts"],
+            "options": {
+              "allowedExperimentalApis": [
+                "effect/ui/html/Html#H",
+                "effect/ui/html/Html#component",
+                "effect/ui/html/Html#ref",
+                "effect/ui/html/HtmlCommand#focus",
+                "effect/ui/Component#noop"
+              ]
+            }
+          },
+          {
+            "include": ["../../registry/ui/effect-auth-ui/organizations/organization-dialog.ts"],
+            "options": {
+              "allowedExperimentalApis": [
+                "effect/ui/html/Html#H",
+                "effect/ui/html/Html#ref",
+                "effect/ui/View#Content"
+              ]
+            }
+          },
+          {
+            "include": [
+              "../../registry/ui/effect-auth-ui/admin/admin-types.ts",
+              "../../registry/ui/effect-auth-ui/organizations/organization-members.ts",
+              "../../registry/ui/effect-auth-ui/organizations/organization-invitations.ts"
+            ],
+            "options": {
+              "allowedExperimentalApis": ["effect/ui/html/Html#H", "effect/ui/View#Content"]
+            }
+          },
+          {
+            "include": ["../../registry/ui/effect-auth-ui/organizations/organization-create.ts"],
+            "options": {
+              "allowedExperimentalApis": ["effect/ui/html/Html#H", "effect/ui/html/Html#ref"]
+            }
+          },
+          {
+            "include": [
+              "../../registry/ui/effect-auth-ui/admin/admin-client.ts",
+              "../../registry/ui/effect-auth-ui/admin/admin-panel.ts",
+              "../../registry/ui/effect-auth-ui/admin/admin-mount.ts",
+              "../../registry/ui/effect-auth-ui/organizations/organization-state.ts",
+              "../../registry/ui/effect-auth-ui/organizations/organization-mount.ts"
+            ],
+            "options": {
+              "allowedExperimentalApis": [
+                "effect/ui/Command#Service",
+                "effect/ui/UiSchema#TaggedEnum",
+                "effect/ui/html/BrowserHost#mount",
+                "effect/ui/html/Html#component"
+              ]
+            }
+          },
+          {
+            "include": [
+              "../../apps/example-uicontext/src/client.ts",
+              "../../apps/example-effectcn/src/client.ts",
+              "../../apps/example-uicontext/src/layout.ts"
+            ],
+            "options": {
+              "allowedExperimentalApis": [
+                "effect/ui/html/Html#component",
+                "effect/ui/html/BrowserHost#mount"
+              ]
+            }
+          },
+          {
+            "include": ["../../apps/example-effectcn/src/layout.ts"],
+            "options": {
+              "allowedExperimentalApis": [
+                "effect/ui/html/Html#component",
+                "effect/ui/html/BrowserHost#mount",
+                "effect/ui/kit/Tabs#Tabs"
+              ]
+            }
+          },
+          {
+            "include": [
+              "../../registry/ui/effect-auth-ui/user-button-uicontext.ts",
+              "../../registry/ui/effect-auth-ui/user-button-effectcn.ts"
+            ],
+            "options": { "allowedExperimentalApis": ["effect/ui/Mount#make"] }
+          },
+          {
+            "include": [
+              "../../registry/ui/effect-auth-ui/theme-uicontext.ts",
+              "../../registry/ui/effect-auth-ui/theme-effectcn.ts"
+            ],
+            "options": {
+              "allowedExperimentalApis": [
+                "effect/ui/html/Html#component",
+                "effect/ui/html/BrowserHost#mountEffect"
+              ]
+            }
+          },
+          {
+            "include": [
+              "../../apps/example-uicontext/src/app.ts",
+              "../../apps/example-effectcn/src/app.ts"
+            ],
+            "options": {
+              "allowedExperimentalApis": [
+                "effect/ui/Route#union",
+                "effect/ui/Route#make",
+                "effect/ui/Route#redirect",
+                "effect/ui/html/Html#component"
+              ]
+            }
+          },
+          {
+            "include": [
+              "../../registry/ui/effect-auth-ui/account-views.ts",
+              "../../registry/ui/effect-auth-ui/admin/admin-views.ts",
+              "../../registry/ui/effect-auth-ui/admin/admin-buttons.ts",
+              "../../registry/ui/effect-auth-ui/admin/admin-input.ts",
+              "../../registry/ui/effect-auth-ui/admin/admin-tabs.ts",
+              "../../registry/ui/effect-auth-ui/organizations/organization-filter.ts",
+              "../../registry/ui/effect-auth-ui/admin/admin-confirm.ts",
+              "../../registry/ui/effect-auth-ui/admin/admin-sessions.ts",
+              "../../registry/ui/effect-auth-ui/admin/admin-user-details.ts",
+              "../../registry/ui/effect-auth-ui/admin/admin-user-list.ts",
+              "../../registry/ui/effect-auth-ui/organizations/organization-buttons.ts",
+              "../../registry/ui/effect-auth-ui/organizations/organization-input.ts",
+              "../../registry/ui/effect-auth-ui/organizations/organization-switcher.ts",
+              "../../registry/ui/effect-auth-ui/organizations/organization-search.ts",
+              "../../registry/ui/effect-auth-ui/organizations/organization-roles.ts",
+              "../../registry/ui/effect-auth-ui/organizations/organization-inbox.ts",
+              "../../registry/ui/effect-auth-ui/organizations/email-verification.ts",
+              "../../registry/ui/effect-auth-ui/organizations/organizations.ts"
+            ],
+            "options": { "allowedExperimentalApis": ["effect/ui/html/Html#H"] }
+          },
+          {
+            "include": [
+              "../../apps/playground/src/web/account-views.test.ts",
+              "../../apps/playground/src/web/organization-directory.test.ts",
+              "../../apps/playground/src/web/organization-membership.test.ts"
+            ],
+            "options": {
+              "allowedUnstableApis": ["@effect/vitest#it"],
+              "allowedExperimentalApis": [
+                "effect/ui/UiSchema#TaggedEnum",
+                "effect/ui/html/Html#component",
+                "effect/ui/html/testing/HtmlLocator#label",
+                "effect/ui/html/testing/HtmlLocator#role",
+                "effect/ui/html/testing/HtmlScene#make",
+                "effect/ui/testing/Locator#text"
+              ]
+            }
+          },
+          {
+            "include": ["../../apps/playground/src/web/admin-views.test.ts"],
+            "options": {
+              "allowedUnstableApis": ["@effect/vitest#it"],
+              "allowedExperimentalApis": [
+                "effect/ui/testing/Locator#className",
+                "effect/ui/testing/Locator#elements",
+                "effect/ui/testing/Locator#get",
+                "effect/ui/testing/Locator#tag",
+                "effect/ui/testing/Locator#textOf",
+                "effect/ui/UiSchema#TaggedEnum",
+                "effect/ui/html/Html#component",
+                "effect/ui/html/testing/HtmlLocator#label",
+                "effect/ui/html/testing/HtmlLocator#role",
+                "effect/ui/html/testing/HtmlScene#make",
+                "effect/ui/testing/Locator#text"
+              ]
+            }
+          },
+          {
+            "include": ["../../apps/playground/src/web/organization-invitations.test.ts"],
+            "options": {
+              "allowedUnstableApis": ["@effect/vitest#it"],
+              "allowedExperimentalApis": [
+                "effect/ui/testing/Locator#className",
+                "effect/ui/testing/Locator#elements",
+                "effect/ui/testing/Locator#get",
+                "effect/ui/testing/Locator#tag",
+                "effect/ui/testing/Locator#textOf",
+                "effect/ui/UiSchema#TaggedEnum",
+                "effect/ui/html/Html#component",
+                "effect/ui/html/testing/HtmlLocator#label",
+                "effect/ui/html/testing/HtmlLocator#role",
+                "effect/ui/html/testing/HtmlScene#make",
+                "effect/ui/testing/Locator#text",
+                "effect/ui/html/HtmlCommand#Focus"
+              ]
+            }
+          },
+          {
+            "include": ["../../apps/playground/src/web/account.test.ts"],
+            "options": {
+              "allowedUnstableApis": ["@effect/vitest#it"],
+              "allowedExperimentalApis": [
+                "effect/ui/html/HtmlCommand#Focus",
+                "effect/ui/html/testing/HtmlLocator#label",
+                "effect/ui/html/testing/HtmlLocator#role",
+                "effect/ui/html/testing/HtmlScene#make",
+                "effect/ui/testing/Story#make"
+              ]
+            }
+          },
+          {
+            "include": ["../../apps/playground/src/web/organization-members-page.test.ts"],
+            "options": {
+              "allowedExperimentalApis": [
+                "effect/ui/testing/Locator#all",
+                "effect/ui/testing/Locator#className",
+                "effect/ui/testing/Locator#elements",
+                "effect/ui/testing/Locator#get",
+                "effect/ui/testing/Locator#tag",
+                "effect/ui/testing/Locator#textOf",
+                "effect/ui/html/Html#component",
+                "effect/ui/html/testing/HtmlLocator#label",
+                "effect/ui/html/testing/HtmlLocator#role",
+                "effect/ui/html/testing/HtmlScene#make",
+                "effect/ui/testing/Locator#text"
+              ],
+              "allowedUnstableApis": ["@effect/vitest#it"]
+            }
+          },
+          {
+            "include": [
+              "../../apps/playground/src/web/organization-role-editor.test.ts",
+              "../../apps/playground/src/web/organization-connected.test.ts",
+              "../../apps/playground/src/web/organization-policy.test.ts"
+            ],
+            "options": {
+              "allowedExperimentalApis": [
+                "effect/ui/UiSchema#TaggedEnum",
+                "effect/ui/html/Html#component",
+                "effect/ui/html/testing/HtmlLocator#label",
+                "effect/ui/html/testing/HtmlLocator#role",
+                "effect/ui/html/testing/HtmlPlay#make",
+                "effect/ui/html/testing/HtmlScene#make",
+                "effect/ui/testing/Locator#text",
+                "effect/ui/testing/TestHost#layer"
+              ],
+              "allowedUnstableApis": ["@effect/vitest#it"]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "name": "@effect-auth-ui/example-uicontext",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "author": "Andres Jimenez",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "pnpm -w build:demo && node src/launch.ts dev",
+    "typecheck": "tsc --noEmit",
+    "serve": "node src/serve.ts",
+    "start": "pnpm -w build:demo && vite build && node src/launch.ts"
+  },
+  "dependencies": {
+    "@effect-auth-ui/account": "workspace:*",
+    "@effect-auth-ui/admin": "workspace:*",
+    "@effect-auth-ui/core": "workspace:*",
+    "@effect-auth-ui/organizations": "workspace:*",
+    "@effect/sql-sqlite-node": "catalog:",
+    "@qadi/core": "0.12.0",
+    "@stylexjs/stylex": "catalog:",
+    "@yielded/auth": "catalog:",
+    "@yielded/auth-persistence": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/ui-devtools": "catalog:",
+    "@playwright/test": "catalog:",
+    "@stylexjs/unplugin": "catalog:",
+    "@types/node": "catalog:",
+    "@vitejs/plugin-basic-ssl": "catalog:",
+    "typescript": "catalog:effect",
+    "vite": "catalog:"
+  },
+  "nx": {
+    "name": "example-uicontext",
+    "targets": {
+      "build": {
+        "inputs": [
+          "consumer",
+          "^default"
+        ]
+      },
+      "typecheck": {
+        "inputs": [
+          "consumer",
+          "^default"
+        ]
+      }
+    },
+    "namedInputs": {
+      "consumer": [
+        "default",
+        "{workspaceRoot}/scripts/example-inputs.mjs",
+        {
+          "runtime": "node scripts/example-inputs.mjs example-uicontext"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,120 @@
+.org-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 66rem;
+  margin: auto;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.org-page * {
+  min-width: 0;
+  box-sizing: border-box;
+}
+.org-layout {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+}
+.org-layout > * {
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 1rem;
+  padding: 1rem;
+}
+.org-page :is(h1, h2, h3, p) {
+  margin: 0 0 0.8rem;
+  text-align: left;
+}
+.org-page h1 {
+  font-size: 2rem;
+  font-weight: 650;
+}
+.org-page h2 {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+.org-page :is(ul, fieldset) {
+  padding: 0;
+  border: 0;
+  list-style: none;
+  margin: 0;
+}
+.org-page :is(li, form, label, fieldset, .org-confirm) {
+  display: grid;
+  gap: 0.6rem;
+  margin-block: 0.6rem;
+}
+.org-page :is(button, input) {
+  max-width: 100%;
+  height: auto;
+  min-height: 2.5rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 0.5rem;
+}
+.org-page button:not(:disabled) {
+  cursor: pointer;
+}
+.org-page button:disabled {
+  opacity: 0.6;
+}
+.org-page [aria-current="true"] {
+  opacity: 1;
+  outline: 2px solid currentColor;
+}
+.org-page :is(.org-management, .org-search) {
+  grid-column: 1/-1;
+}
+.org-page :is(.org-actions, .org-roles label, .org-roles .org-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+.org-page .org-columns {
+  margin-top: 0.75rem;
+}
+.org-page .org-columns label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  margin: 0;
+}
+.org-page .org-columns input {
+  flex: none;
+}
+.org-page .org-paging > span:first-child {
+  margin-inline-end: auto;
+}
+.org-page input[type="checkbox"] {
+  width: 1.2rem;
+  height: 1.2rem;
+  min-height: 0;
+  appearance: auto;
+}
+.org-page .org-management > .org-roles {
+  border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  margin-block-start: 1.5rem;
+  padding-block-start: 1rem;
+}
+.org-page .org-roles fieldset label {
+  min-height: 2.5rem;
+  margin-block: 0;
+}
+.org-page .org-invitations {
+  margin-block: 1.5rem;
+}
+.org-page .org-invitations form {
+  max-width: 32rem;
+}
+.org-page .org-invitation-list button {
+  justify-self: start;
+}
+.org-page .org-member,
+.org-page .org-invitation-list li {
+  border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  padding-block: 1rem;
+}

@@ -1,0 +1,119 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "analytics": false,
+  "tui": {
+    "enabled": false
+  },
+  "cacheDirectory": ".nx/cache",
+  "namedInputs": {
+    "default": [
+      "{projectRoot}/**/*",
+      "!{projectRoot}/dist/**/*",
+      "!{projectRoot}/.astro/**/*",
+      "!{projectRoot}/.cache/**/*",
+      "shared"
+    ],
+    "shared": [
+      "{workspaceRoot}/LICENSE",
+      "{workspaceRoot}/THIRD_PARTY_NOTICES.md",
+      "{workspaceRoot}/scripts/build-notices.mjs",
+      "{workspaceRoot}/scripts/package-license.mjs",
+      "{workspaceRoot}/packages/vitest.config.mjs",
+      "{workspaceRoot}/licenses/**/*",
+      "{workspaceRoot}/package.json",
+      "{workspaceRoot}/pnpm-lock.yaml",
+      "{workspaceRoot}/pnpm-workspace.yaml",
+      "{workspaceRoot}/nx.json",
+      "{workspaceRoot}/packages/config-typescript/base.json",
+      {
+        "runtime": "node --version"
+      }
+    ],
+    "registry": [
+      "{workspaceRoot}/registry.json",
+      "{workspaceRoot}/registry/**/*"
+    ]
+  },
+  "targetDefaults": {
+    "typecheck": {
+      "cache": true,
+      "inputs": [
+        "default",
+        "^default",
+        "registry"
+      ],
+      "outputs": [],
+      "dependsOn": [
+        "^build"
+      ]
+    },
+    "test": {
+      "cache": true,
+      "inputs": [
+        "default",
+        "^default",
+        "registry",
+        {
+          "env": "EAU_TEST_PG_SOCKET_DIR"
+        },
+        {
+          "env": "EAU_TEST_PG_DRIVER_DIR"
+        }
+      ],
+      "outputs": [],
+      "dependsOn": [
+        "^build"
+      ]
+    },
+    "build": {
+      "cache": true,
+      "inputs": [
+        "default",
+        "^default"
+      ],
+      "outputs": [
+        "{projectRoot}/dist"
+      ],
+      "dependsOn": [
+        "^build"
+      ]
+    },
+    "check": {
+      "dependsOn": [
+        "typecheck",
+        "test"
+      ]
+    }
+  },
+  "defaultBase": "master",
+  "release": {
+    "projects": [
+      "@effect-auth-ui/core",
+      "@effect-auth-ui/account",
+      "@effect-auth-ui/admin",
+      "@effect-auth-ui/organizations"
+    ],
+    "projectsRelationship": "fixed",
+    "versionPlans": true,
+    "version": {
+      "currentVersionResolver": "disk",
+      "preserveLocalDependencyProtocols": true
+    },
+    "changelog": {
+      "workspaceChangelog": {
+        "renderOptions": {
+          "authors": false,
+          "applyUsernameToAuthors": false,
+          "commitReferences": false,
+          "versionTitleDate": false
+        }
+      },
+      "projectChangelogs": false
+    },
+    "git": {
+      "commit": false,
+      "tag": false,
+      "push": false
+    }
+  }
+}

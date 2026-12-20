@@ -1,0 +1,99 @@
+---
+title: Authorization (Qadi)
+description: Native Qadi roles, subjects, permissions and decision types.
+---
+
+import ApiTables from "../../../components/ApiTables.astro"
+
+`@qadi/core` · Server · Upstream API
+
+## Qadi.resolveRoleGraph
+
+`resolveRoleGraph(definitions, options?)` → `Effect<Role[], CircularRoleInheritance | DuplicateRoleDefinition>`
+
+**RoleDefinition** · One entry per role in the target scope.
+
+| Property      | Type                    | Required | Default | Constraints                         |
+| ------------- | ----------------------- | -------- | ------- | ----------------------------------- |
+| `name`        | `string`                | Yes      | —       | Unique in the graph                 |
+| `permissions` | `readonly Permission[]` | No       | `[]`    | Direct grants                       |
+| `inherits`    | `readonly string[]`     | No       | `[]`    | Parent names; transitive, no cycles |
+
+| Option            | Type                                 | Default                                    |
+| ----------------- | ------------------------------------ | ------------------------------------------ |
+| `onUnknownParent` | `(names: readonly string[]) => void` | Log missing parents and ignore those edges |
+
+## Qadi.flattenPermissions
+
+`flattenPermissions(role: Role)` → `ReadonlySet<PermissionKey>`
+
+| Keys                                           | Registry consumer                                                  |
+| ---------------------------------------------- | ------------------------------------------------------------------ |
+| Direct and inherited `resource:action` strings | [organizationPolicy](/reference/organizations/#organizationpolicy) |
+
+## Qadi.fromRoles
+
+`fromRoles(config)` → `AuthSubject`
+
+| Property      | Type                                | Required | Source                                          |
+| ------------- | ----------------------------------- | -------- | ----------------------------------------------- |
+| `id`          | `string`                            | Yes      | Verified session subject                        |
+| `roles`       | `readonly Role[]`                   | Yes      | Assigned roles only, within the requested scope |
+| `permissions` | `readonly Permission[]`             | No       | Direct subject grants                           |
+| `attributes`  | `Readonly<Record<string, unknown>>` | No       | Trusted application attributes                  |
+
+## Qadi.currentSubjectLayer
+
+`currentSubjectLayer(subject: AuthSubject)` → `Layer<CurrentSubject>`
+
+## Qadi.EvaluationServicesNone
+
+| Layer                               | Provides                        | Excludes                                   |
+| ----------------------------------- | ------------------------------- | ------------------------------------------ |
+| `Layer<StandingEvaluationServices>` | Evaluation ID and default ports | [CurrentSubject](#qadicurrentsubjectlayer) |
+
+## Qadi.permission
+
+`permission(resource, action)` → `Permission`
+
+| Parameter  | Type     | Key constraint   |
+| ---------- | -------- | ---------------- |
+| `resource` | `string` | Nonempty, no `:` |
+| `action`   | `string` | Nonempty, no `:` |
+
+`permission` does not validate dynamic strings at runtime. The key `resource:action` does not isolate tenants. The server scopes assignments by organization ID.
+
+## Qadi.hasPermission
+
+`hasPermission(permission: Permission, options?: FieldOptions)` → `Policy`
+
+| Property         | Type                | Required | Default    |
+| ---------------- | ------------------- | -------- | ---------- |
+| `options.fields` | `readonly string[]` | No       | All fields |
+
+## Qadi.check
+
+`check(policy: Policy, options?: EvaluateOptions)`
+
+| Channel  | Type                 | Meaning                          |
+| -------- | -------------------- | -------------------------------- |
+| Success  | `boolean`            | Grant or denial                  |
+| Error    | `EvaluationError`    | Evaluation failed; no decision   |
+| Requires | `EvaluationServices` | Subject, evaluation ID and ports |
+
+| EvaluateOptions property | Type          | Default                      |
+| ------------------------ | ------------- | ---------------------------- |
+| `resource`               | `Resource`    | None                         |
+| `action`                 | `string`      | None                         |
+| `maxDepth`               | `number`      | `64`                         |
+| `concurrency`            | `Concurrency` | Sequential, short-circuiting |
+| `evaluationId`           | `string`      | Fresh ID                     |
+
+| Installed server code                                              | Qadi resource  | Decision input                               |
+| ------------------------------------------------------------------ | -------------- | -------------------------------------------- |
+| [makePrivileges](/reference/admin/#makeprivileges)                 | `Global`       | Active administrator assignment              |
+| [organizationPolicy](/reference/organizations/#organizationpolicy) | `Organization` | Roles assigned in the requested organization |
+
+**Separate Core contracts** · [service.check](/reference/core/#servicecheck) · [requirePermission](/reference/core/#authorizationrequirepermission)
+
+<ApiTables />

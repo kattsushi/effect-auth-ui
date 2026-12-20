@@ -1,0 +1,12 @@
+---
+import NovaThemeSelect from "starlight-theme-nova/components/ThemeSelect.astro"
+---
+
+<NovaThemeSelect />
+
+<script>
+  // Nova renders separate controls in the header and the mobile sidebar.
+  for (const toggle of document.querySelectorAll("astro-theme-toggle")) {
+    toggle.setAttribute("aria-label", "Toggle color theme")
+  }
+</script>

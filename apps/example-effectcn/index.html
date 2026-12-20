@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Account</title>
+    <script>
+      // Apply the saved scheme before the server-rendered loading state paints.
+      {
+        const root = document.documentElement
+        try {
+          const saved = localStorage.getItem("theme")
+          if (saved === "dark" || saved === "light") root.dataset.preference = saved
+        } catch {
+          // Storage may be disabled.
+        }
+        const system = matchMedia("(prefers-color-scheme: dark)")
+        const scheme = root.dataset.preference ?? (system.matches ? "dark" : "light")
+        root.style.colorScheme = scheme
+        root.classList.toggle("dark", scheme === "dark")
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app">
+      <!--app-html-->
+    </div>
+    <script type="module" src="/src/client.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,229 @@
+---
+import { Code } from "@astrojs/starlight/components"
+import accountClient from "../../../../packages/account/src/AccountClient.ts?raw"
+import accountServer from "../../../../registry/server/account/mail.ts?raw"
+import profile from "../../../../packages/account/src/Account.ts?raw"
+import transactionGuard from "../../../../packages/core/src/TransactionGuard.ts?raw"
+import serverSource from "../../../../registry/server/account/server.ts?raw"
+import profileSource from "../../../../registry/ui/effect-auth-ui/account/profile.ts?raw"
+import model from "../../../../registry/ui/effect-auth-ui/account/state.ts?raw"
+import account from "../../../../registry/ui/effect-auth-ui/account/account.ts?raw"
+import localization from "../../../../registry/ui/effect-auth-ui/localization.ts?raw"
+import accountEs from "../../../../registry/ui/effect-auth-ui/account/account-es.ts?raw"
+import client from "../../../../registry/ui/effect-auth-ui/account/client.ts?raw"
+import mount from "../../../../registry/ui/effect-auth-ui/account/mount.ts?raw"
+import uiCss from "../../../example-uicontext/src/account.css?raw"
+import cnCss from "../../../example-effectcn/src/account.css?raw"
+import auth from "../../../playground/src/server/auth.ts?raw"
+import preview from "../../../playground/src/preview.ts?raw"
+
+interface Props { variant: "uicontext" | "effectcn" }
+const stylex = Astro.props.variant === "uicontext"
+const base = stylex ? "/components/" : "/effectcn/"
+const setup = `${base}getting-started/`
+const imports = `${stylex ? "" : 'import "./styles/tailwind.css"\n'}import "./web/example.css"
+import { mountAccount } from "./ui/auth/account/mount.ts"`
+const entry = `${imports}
+
+mountAccount()`
+const translatedEntry = `${imports}
+import * as Effect from "effect/Effect"
+import * as Localization from "./web/localization.ts"
+import { accountEs } from "./web/account-es.ts"
+
+const mount = Effect.gen(function* () {
+  const locale = yield* Localization.Locale
+  const settings = locale.language === "es" ? {
+    locale: locale.toString(),
+    messages: {
+      ...accountEs,
+      signIn: { ...accountEs.signIn, submit: "Entrar" },
+    },
+  } : {}
+  mountAccount(settings)
+})
+
+Effect.runFork(mount.pipe(Effect.provide(Localization.layer(document.documentElement.lang || "en"))))`
+const start = `import { fileURLToPath } from "node:url"
+import { createAuthHandler } from "./server/auth.ts"
+import { serve } from "./preview.ts"
+
+const directory = new URL("../.data/", import.meta.url)
+const auth = createAuthHandler({
+  filename: fileURLToPath(new URL("accounts.sqlite", directory)),
+  origin: "https://127.0.0.1:4173",
+})
+const server = await serve(4173, auth.fetch)
+server.printUrls()
+const stop = () => { void server.close().finally(auth.close) }
+process.once("SIGINT", stop)
+process.once("SIGTERM", stop)`
+// Use local Account and Core sources until the packages are published.
+function replaceSource(source: string, from: string, to: string) {
+  if (!source.includes(from)) throw new Error("Standalone example no longer matches: " + from)
+  return source.replace(from, to)
+}
+const randomImport = 'import * as SecureRandom from "effect/crypto/SecureRandom"'
+const localClient = replaceSource(client, '"@effect-auth-ui/account/AccountClient"', '"../../../contract/core/AccountClient.ts"')
+const browserClient = randomImport + "\n" + replaceSource(localClient, "crypto.randomUUID()", `yield* SecureRandom.SecureRandom.use((random) => random.uuidV4()).pipe(
+              Effect.provide(SecureRandom.layerWebCrypto),
+            )`)
+const accountServerImport = '"../../../../registry/server/account/mail.ts"'
+const bindings = serverSource
+const localAuth = replaceSource(
+  replaceSource(auth, '"@effect-auth-ui/core/TransactionGuard"', '"./TransactionGuard.ts"'),
+  '"../../../../registry/server/account/server.ts"',
+  '"../auth/account/server.ts"',
+)
+const server = replaceSource(
+  replaceSource(
+    replaceSource(localAuth, accountServerImport, '"../auth/account/mail.ts"'),
+    'import { randomBytes, randomUUID } from "node:crypto"',
+    'import { randomBytes } from "node:crypto"\n' + randomImport,
+  ),
+  `Effect.map(Clock.currentTimeMillis, (createdAt) => ({
+            id: randomUUID(),
+            createdAt,
+            revision: randomUUID(),`,
+  `SecureRandom.SecureRandom.use((random) =>
+            Effect.gen(function* () {
+              return {
+                id: yield* random.uuidV4(),
+                createdAt: yield* Clock.currentTimeMillis,
+                revision: yield* random.uuidV4(),`,
+)
+const handler = replaceSource(server, `            status: "active",
+            email: identifier.value,
+            displayName: registration.displayName,
+          })),`, `                status: "active",
+                email: identifier.value,
+                displayName: registration.displayName,
+              }
+            }),
+          ).pipe(Effect.provide(SecureRandom.layerWebCrypto)),`)
+const browser = [
+  ["src/ui/auth/account/client.ts", browserClient],
+  ["src/ui/auth/account/account.ts", account],
+  ["src/ui/auth/account/mount.ts", mount],
+  ["src/web/example.css", stylex ? uiCss : cnCss],
+] as const
+---
+
+<p>This walkthrough uses the <a href={setup + "#install"}>three standalone views</a>, not the panel packages.
+  Stay in the client directory (<code>apps/web</code> for Stack Effect). Expand each file group and create the files
+  at the paths shown. Skip the optional translation examples until you can sign in.</p>
+<p>Your UI library supplies the controls. <code>mountAccount()</code> renders them in <code>#app</code>
+  and sends requests to the same origin. The server uses the shared profile to validate those requests
+  and stores sessions in SQLite.</p>
+<p><strong>Local demo only.</strong> Use fictional data. This example does not verify email ownership,
+  deliver recovery messages or provide production password screening. Keep the database private.</p>
+
+<h2>1. Install the client and server dependencies</h2>
+<Code lang="sh" code={`pnpm add -E @yielded/auth@0.1.0-beta.50 @yielded/auth-persistence@0.1.0-beta.50 @effect/sql-sqlite-node@4.2.1
+pnpm add -DE @vitejs/plugin-basic-ssl@2.3.0`} />
+<p>Add <code>.data/</code> and <code>.cache/</code> to the app’s <code>.gitignore</code>.
+  Create a private <code>.data</code> directory in the client root before starting the server.
+  It stores accounts and sessions in <code>.data/accounts.sqlite</code>. On macOS or Linux:</p>
+<Code lang="sh" code="mkdir -p -m 700 .data" />
+
+<h2>2. Share the contract and account state</h2>
+<p>The <a href="https://yielded.dev/auth/guide/effect/">Yielded Auth contract</a> defines registration,
+  claims and password sign-in. The standalone profile below uses the default display name.
+  Registration fields do not automatically become session claims. The model tracks the current page and pending requests, never the password.</p>
+<details><summary>Contract, state and locale · 6 files</summary>
+  <Code title="src/contract/core/AccountClient.ts" lang="ts" code={accountClient} />
+  <Code title="src/contract/core/Account.ts" lang="ts" code={profile} />
+  <Code title="src/ui/auth/account/profile.ts" lang="ts" code={replaceSource(profileSource, '"@effect-auth-ui/account/Account"', '"../../../contract/core/Account.ts"')} />
+  <Code title="src/contract/account.ts" lang="ts" code={`import { makeProfile } from "../ui/auth/account/profile.ts"
+
+export const profile = makeProfile()
+export const { AuthApi, Claims, Registration } = profile`} />
+  <Code title="src/ui/auth/account/state.ts" lang="ts" code={model} />
+  <Code title="src/web/localization.ts" lang="ts" code={localization} />
+</details>
+
+<h2>3. Mount the installed views</h2>
+<p>Commands read and clear the password at submission. The <a href="https://yielded.dev/auth/guide/http-and-client/">HTTP client</a>
+  uses the page origin. The browser’s <code>client.ts</code> calls <code>Client.make</code> with the same default
+  profile as the server. On reload, the host asks the server to restore the session before showing account details.</p>
+<details><summary>Browser host and layout · 4 files</summary>
+  {browser.map(([path, code]) => <Code title={path} lang={path.endsWith(".css") ? "css" : "ts"} code={code} />)}
+</details>
+<p>Use the <code>#app</code> element in the setup guide’s HTML. For Stack Effect replace the generated client entry.
+  Both CLI and manual installs expose the same named exports.</p>
+<Code title="src/client.ts" lang="ts" code={entry} />
+
+<details>
+  <summary>Optional: mount in Spanish with an Effect Layer</summary>
+  <p>Set <code>lang="es-AR"</code> on the root <code>html</code> element in your application.
+    Translate its title and loading text too. Copy the catalog below, then replace the client entry. The shared locale file is in step 2.
+    The application supplies a valid language tag, not the browser preference.</p>
+  <p>With the connected Account item installed, you can also add the catalog with
+    <code>pnpm dlx shadcn@latest add @effect-auth-ui/account-es</code> and import it from
+    <code>./ui/auth/account/account-es.ts</code> instead of copying this file.</p>
+  <Code title="src/web/account-es.ts" lang="ts" code={replaceSource(accountEs, '"./account.ts"', '"../ui/auth/account/account.ts"')} />
+  <Code title="src/client.ts · Spanish alternative" lang="ts" code={translatedEntry} />
+  <p>Check for <strong>Iniciar sesión</strong> and the custom <strong>Entrar</strong> button.
+    The same settings control the views and request feedback. Spread the nested messages before
+    changing a label to retain the other Spanish strings. Missing keys fall back to English.</p>
+  <p>Reload after changing the document language. The locale is resolved once per mount.
+    For an English-only app, keep the original entry and omit the Spanish catalog.</p>
+</details>
+
+<h2>4. Serve the app and API together</h2>
+<p>Keep these files out of the browser imports. The server handles password hashing, session checks
+  and revocation. The HTTPS adapter serves the built app and forwards requests under <code>/auth/</code>.
+  Use the default loopback mode, not the optional example-app presets.</p>
+<p>The registry’s <code>server.ts</code> composes Yielded Auth with your profile. The local
+  <code>auth.ts</code> supplies SQLite storage and the password policy.</p>
+<details><summary>Account bindings, SQLite handler and HTTPS adapter · 5 files</summary>
+  <Code title="src/auth/account/mail.ts" lang="ts" code={accountServer} />
+  <Code title="src/server/TransactionGuard.ts" lang="ts" code={transactionGuard} />
+  <Code title="src/auth/account/server.ts" lang="ts" code={bindings} />
+  <Code title="src/server/auth.ts" lang="ts" code={handler} />
+  <Code title="src/preview.ts" lang="ts" code={preview} />
+</details>
+<Code title="src/start.ts" lang="ts" code={start} />
+<details>
+  <summary>Optional: detect a preferred language</summary>
+  <p>Use the Spanish-capable entry in step 3. For server selection, replace the call to
+    <code>serve</code> in <code>src/start.ts</code> with the line below. Keep the template’s
+    <code>&lt;html lang="en"&gt;</code> as the fallback. The local preview reads
+    <code>Accept-Language</code> per request and sets the document language before mounting.</p>
+  <Code lang="ts" code={'const server = await serve(4173, auth.fetch, undefined, "auto")'} />
+  <p>For browser-only selection use <code>"browser"</code> instead. In either mode replace
+    the final <code>Effect.runFork</code> line in the Spanish entry with:</p>
+  <Code lang="ts" code={`const root = document.documentElement
+if (root.hasAttribute("data-browser-locale")) {
+  root.lang = Localization.preferred(navigator.languages)
+}
+Effect.runFork(mount.pipe(Effect.provide(Localization.layer(root.lang || "en"))))`} />
+  <p>The browser reads its preferences only when explicitly requested or when the server
+    received no language header in automatic mode. To force a language, pass a tag such as
+    <code>"es-AR"</code> instead of a mode. Localize any custom title and loading text in your own template.</p>
+</details>
+
+<h2>5. Verify the session</h2>
+<p>Use Node.js 26. The usual Vite dev server does not start the authentication API.
+  Check types separately from the production build. For Stack Effect, review the
+  <a href={setup + "#stack-effect"}>workspace diagnostics</a> before running the demo.</p>
+<Code lang="sh" code="pnpm exec tsc --noEmit" />
+<Code lang="sh" code={"pnpm exec vite build && node src/start.ts"} />
+<ol>
+  <li>Open <code>https://127.0.0.1:4173</code> on this machine. The demo uses a self-signed certificate.</li>
+  <li>Create an account with a fictional email and a unique test password of at least 15 characters.
+    Registration returns you to sign-in without creating a session.</li>
+  <li>Try a wrong password. You should stay signed out and the password field should clear.</li>
+  <li>Sign in correctly and reload. The dashboard should remain visible. Sign out and reload again to verify revocation.</li>
+</ol>
+<p>Stop the server with Ctrl+C. Rebuild after editing client files. For production, enforce authorization
+  on the server for every protected operation, not just by hiding the dashboard.</p>
+
+<h2 id="next">Customize the signed-in experience</h2>
+<ul>
+  <li>Change the <a href={`${base}sign-in/`}>Sign In</a> labels or the details shown in
+    <a href={`${base}session/`}>Session</a>. For translated feedback, see <a href={`${base}localization/`}>Localization</a>.</li>
+  <li>Before adding fields, check the <a href="/reference/account/">Account API</a> for the difference between registration data and session claims.</li>
+  <li>For shared workspaces, add <a href={`${base}organizations/`}>Organizations</a>.
+    For a global user directory, use <a href={`${base}admin/`}>Admin</a>. Each requires its own protected server routes.</li>
+</ul>

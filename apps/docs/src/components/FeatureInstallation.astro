@@ -1,0 +1,149 @@
+---
+import { Code } from "@astrojs/starlight/components"
+import registry from "../../../../registry.json"
+
+interface Props {
+  feature: "account" | "organizations" | "admin"
+  variant: "uicontext" | "effectcn"
+}
+const { feature, variant } = Astro.props
+const base = variant === "uicontext" ? "/components/" : "/effectcn/"
+const panel = feature === "account" ? "authentication" : `${feature}-panel`
+const [mount, entry, tryAction] = {
+  account: ["mountAccount", "account/mount", "Sign out from the session panel"],
+  organizations: ["mountOrganizations", "organization-mount", "Create an organization"],
+  admin: ["mountAdmin", "admin-mount", "Save a change to a test user’s administrator access"],
+}[feature]
+const full = `${variant}/${feature}-full`
+const binding = feature === "admin" ? "adminRoutes" : "organizationRoutes"
+const inputs = feature === "admin" ? "{ requireSession, isActive, users, sessions }" : "options"
+// Follow our registry entries only. Provider registries manage their own controls.
+const packages = new Set<string>()
+const visited = new Set<string>()
+function collect(name: string) {
+  if (visited.has(name)) return
+  visited.add(name)
+  const item = registry.items.find((item) => item.name === name)
+  if (!item) throw new Error(`Unknown registry item: ${name}`)
+  for (const spec of item.dependencies ?? []) packages.add(spec)
+  const prefix = `@${registry.name}/`
+  for (const child of item.registryDependencies ?? []) {
+    if (child.startsWith(prefix)) collect(child.slice(prefix.length))
+  }
+}
+collect(full)
+const add = (...items: string[]) =>
+  `pnpm dlx shadcn@latest add ${items.map((item) => `@${registry.name}/${item}`).join(" ")}`
+---
+
+<p>First <a href={`${base}getting-started/#configure`}>configure your client</a> and
+  <a href={`${base}getting-started/#install`}>register the registry</a> once. Choose one option below, not every command.
+  Connected panels and server bindings require local copies of the unpublished preview packages.</p>
+{feature === "account" ? (
+  <p>Don’t have those packages? Follow <a href={`${base}authentication/`}>Connect Yielded Auth</a> to run a local demo with standalone views instead.</p>
+) : (
+  <p>Start with a <a href={`${base}session/`}>signed-in user</a>. The server must verify the session and authorize each request independently of which controls you show.</p>
+)}
+
+<h2 id="full">Full installation</h2>
+<p>Install the connected panel and server bindings together. Your app still needs to run the server and configure storage.</p>
+<Code code={add(full)} lang="sh" />
+<p>One command installs the npm <code>dependencies</code> below and copies the editable files from
+  <code>registryDependencies</code>. You don’t need to add these packages separately.
+  Your UI provider may install additional controls and styles.</p>
+<ul>{[...packages].sort().map((spec) => <li><code>{spec}</code></li>)}</ul>
+<p>Adding to an existing app? Append <code>--dry-run</code> first. Decline overwrites, then compare shared files with your edits.
+  Keep one Account profile and one notification host. Files under <code>src/auth/</code> are server-only.</p>
+<h3 id="server">Connect the server</h3>
+{feature === "account" && (
+  <>
+    <p>Share the profile from <code>src/ui/auth/account/profile.ts</code> between <code>makeAccountClient</code> and
+      <code>makeAccountServer</code> in <code>src/auth/account/server.ts</code>. Create Yielded’s <code>Http.make(account, {`{ origin }`})</code> once.
+      Provide its layer, persistence and delivery services. Check registration, sign-in and sign-out before adding another feature.</p>
+    <p>Keep that HTTP instance. Add <a href={`${base}organizations-installation/#granular`}>membership only</a> or
+      <a href={`${base}admin-installation/`}>Admin</a> when needed. Neither requires reinstalling Account.</p>
+  </>
+)}
+{feature === "organizations" && (
+  <p>Run <code>initializeOrganizations</code> during schema setup. In <code>src/auth/organizations/routes.ts</code>,
+    <code>organizationRoutes(http, options)</code> returns a Layer. Replace individual membership routes with it, don’t mount both.
+    Supply live session and active-user checks, verified email, notification delivery and role actions.
+    Qadi evaluates membership permissions in <code>src/auth/organizations/membership.ts</code>. Admin is optional.</p>
+)}
+{feature === "admin" && (
+  <p>Run <code>initializePrivileges</code> during schema setup and provision the first administrator separately.
+    Import <code>adminRoutes</code> from <code>src/auth/admin/routes.ts</code>. Supply the live session, active-user check,
+    directory and Yielded session services. Qadi checks global permissions in <code>src/auth/admin/privileges.ts</code>.
+    This does not grant organization permissions.</p>
+)}
+
+{feature !== "account" && (
+  <>
+    <p>Start with <code>http.routes()</code> as <code>existingRoutes</code>, or use your current combined routes if you already added another feature.
+      Merge before providing the existing Yielded and SQL services. Keep your origin and listener.</p>
+    <Code lang="ts" title="src/server.ts · add to your existing setup" code={`import * as Layer from "effect/Layer"
+import { ${binding} } from "./auth/${feature}/routes.ts"
+
+const routes = Layer.merge(existingRoutes, ${binding}(http, ${inputs}))`} />
+  </>
+)}
+
+<h2 id="granular">Granular installation</h2>
+<p>If your server already implements the complete API, install just the panel:</p>
+<Code code={add(`${variant}/${feature}-panel`)} lang="sh" />
+
+<h3 id="notifications">Mount notifications once</h3>
+<p>The full install and the connected panel above include {variant === "effectcn" ? <><code>@effectcn/toast</code> and its effectcn adapter</> : <><a href="https://uicontext.com/r/toast.json">UiContext Toast</a> and its UiContext adapter</>}. You don’t need a second UI library. Standalone views don’t install a notification host.</p>
+<p>Place the host next to the panel so a route change can replace the panel without removing the notifications. Keep this setup in your app shell, not inside each tab.</p>
+<Code lang="html" code={'<div id="app"></div>\n<div id="auth-toasts"></div>'} />
+<Code lang="ts" title="src/client.ts" code={`import { mountToasts, notify } from "./ui/auth/toasts.ts"
+import { ${mount} } from "./ui/auth/${entry}.ts"
+
+const stop = mountToasts(document.querySelector<HTMLElement>("#auth-toasts")!, "en")
+${mount}({ onNotice: notify })
+window.addEventListener("pagehide", stop, { once: true })`} />
+<p>{tryAction} to check that one notification appears. Without <code>onNotice</code>, the message stays in the panel. Form errors remain next to the controls.</p>
+{variant === "uicontext" && <p>If TypeScript reports TS6133 under <code>src/ui/uicontext/components/</code>, remove only the unused import:
+  <code>localeSource</code> in <code>Toast.ts</code> or <code>type AvatarPresence</code> in <code>Avatar.ts</code> when installed with Settings or Avatar.
+  Keep <code>labels</code>, the separate AvatarPresence re-export and strict compiler settings. Rerun typecheck.</p>}
+
+<p>If you already have a UI, install just the server bindings:</p>
+<Code code={add(`${feature}-server`)} lang="sh" />
+
+{feature === "account" && (
+  <>
+    <p>For a standalone <a href={`${base}sign-in/`}>Sign In</a> form, handle submission and session state yourself:</p>
+    <Code code={add(`${variant}/sign-in`)} lang="sh" />
+    <p>Install <a href={`${base}sign-up/`}>Sign Up</a> or <a href={`${base}session/`}>Session</a> separately when you only need one of those views.</p>
+    <Code code={add(`${variant}/sign-up`)} lang="sh" />
+    <Code code={add(`${variant}/session`)} lang="sh" />
+  </>
+)}
+{feature === "organizations" && (
+  <>
+    <p>For memberships without invitations or role editing, pair the membership panel with its server bindings:</p>
+    <Code code={add(`${variant}/organization-membership-panel`, "organization-membership-server")} lang="sh" />
+    <p>Each optional panel and server pair below pulls in membership. Choose only the capabilities you need.</p>
+    <Code title="Invitations" code={add(`${variant}/organization-invitations-panel`, "organization-invitations-server")} lang="sh" />
+    <Code title="Role editor" code={add(`${variant}/organization-role-editor-panel`, "organization-role-editor-server")} lang="sh" />
+    <Code title="Directory search" code={add(`${variant}/organization-search-panel`, "organization-search-server")} lang="sh" />
+    <p>Mount <code>mountOrganizationMembership()</code> for a signed-in user. If you already manage memberships, use the <a href={`${base}organization-switcher/`}>Organization Switcher</a> alone.</p>
+  </>
+)}
+{feature === "admin" && (
+  <>
+    <p>For a directory without session or privilege controls, pair the controlled <a href={`${base}admin-user-list/`}>User List</a> with directory bindings:</p>
+    <Code code={add(`${variant}/admin-user-list`, "admin-directory-server")} lang="sh" />
+    <p>Authorize searches on your server and pass results to the list. If you already provide the selected user, add session management or privilege changes separately:</p>
+    <Code title="User sessions" code={add(`${variant}/admin-sessions`, "admin-sessions-server")} lang="sh" />
+    <Code title="User details and privileges" code={add(`${variant}/admin-user-details`, "admin-privileges-server")} lang="sh" />
+    <p>These views are controlled: your app supplies their data and actions. The connected Admin Panel requires the complete API.</p>
+  </>
+)}
+
+<h2 id="next">Connect the client</h2>
+<p>{feature === "account" ? (
+  <>For the standalone flow, <a href={`${base}${panel}/`}>mount the views and verify a session</a>.</>
+) : (
+  <>With the complete routes available, <a href={`${base}${panel}/`}>mount the panel</a> on a signed-in page.</>
+)} Check the <a href={`/reference/${feature}/`}>{feature} API</a> for the server contract.</p>

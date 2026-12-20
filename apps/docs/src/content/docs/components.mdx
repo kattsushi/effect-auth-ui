@@ -1,0 +1,26 @@
+---
+title: Effect Auth UI with UiContext
+description: Install SignIn, SignUp and Session for Effect UI with UiContext.
+---
+
+import RegistryVariants from "../../components/RegistryVariants.astro"
+
+Build a sign-in flow in an Effect UI app with UiContext controls. The shadcn CLI copies TypeScript into your project. You can edit the forms without changing the server that checks passwords and manages sessions.
+
+## Build your first account flow
+
+1. [Set up UiContext and install the views](/components/getting-started/) with Node.js 26 and pnpm. Choose Vite for a new app or keep your existing Effect UI client.
+2. [Connect Yielded Auth](/components/authentication/) to run a local HTTPS app with SQLite. Register a test account, sign in and reload to check the session.
+3. Customize [Sign In](/components/sign-in/), [Sign Up](/components/sign-up/) and [Session](/components/session/). If you already handle authentication, start with just the view you need.
+
+## Where to go next
+
+- **Manage your own account.** Start with [Settings](/components/settings/) and connect the [account menu](/components/user-button/) to your routes.
+- **Manage a workspace.** [Organizations](/components/organizations/) covers switching workspaces, inviting people and editing roles. Permissions apply to the selected organization only.
+- **Manage the whole application.** [Admin](/components/admin/) covers the user directory and session management. Owning an organization does not grant administrator access.
+
+## Install with UiContext
+
+Already configured your app? Use this shortcut instead of repeating the installation guide. For a connected panel or server bindings, compare the [Account installation options](/components/account-installation/).
+
+<RegistryVariants variant="uicontext" />

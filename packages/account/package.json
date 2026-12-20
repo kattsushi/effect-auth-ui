@@ -1,0 +1,69 @@
+{
+  "name": "@effect-auth-ui/account",
+  "version": "0.1.0-beta.1",
+  "private": true,
+  "description": "Profile validation and account outcomes for Effect applications.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kattsushi/effect-auth-ui.git",
+    "directory": "packages/account"
+  },
+  "files": [
+    "dist/Account.js",
+    "dist/Account.d.ts",
+    "dist/AccountClient.js",
+    "dist/AccountClient.d.ts",
+    "dist/LICENSE"
+  ],
+  "type": "module",
+  "exports": {
+    "./Account": {
+      "types": "./dist/Account.d.ts",
+      "import": "./dist/Account.js"
+    },
+    "./AccountClient": {
+      "types": "./dist/AccountClient.d.ts",
+      "import": "./dist/AccountClient.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/package-license.mjs",
+    "prepack": "pnpm build",
+    "test": "vitest run --config ../vitest.config.mjs --configLoader native test/",
+    "check": "pnpm build && pnpm typecheck && pnpm test",
+    "typecheck": "effect-tsgo tsc@7.0.2 -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@effect-auth-ui/core": "workspace:*",
+    "@effect/vitest": "catalog:",
+    "@types/node": "26.6.12",
+    "@yielded/auth": "0.1.0-beta.50",
+    "effect": "4.2.1",
+    "typescript": "7.0.2",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "effect": "^4.2.1"
+  },
+  "nx": {
+    "targets": {
+      "check": {
+        "executor": "nx:noop"
+      },
+      "typecheck": {
+        "dependsOn": [
+          "build"
+        ]
+      },
+      "test": {
+        "dependsOn": [
+          "build"
+        ]
+      }
+    }
+  }
+}

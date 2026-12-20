@@ -1,0 +1,16 @@
+{
+  "name": "@effect-auth-ui/distribution",
+  "private": true,
+  "license": "MIT",
+  "author": "Andres Jimenez",
+  "executors": "./executors.json",
+  "type": "module",
+  "devDependencies": {
+    "@effect/platform-node": "4.2.0",
+    "@stack-effect/author": "0.12.1",
+    "@types/node": "catalog:",
+    "effect": "4.2.0",
+    "shadcn": "4.24.1",
+    "stack-effect": "0.30.0"
+  }
+}

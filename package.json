@@ -1,0 +1,56 @@
+{
+  "name": "effect-auth-ui",
+  "private": true,
+  "license": "MIT",
+  "author": "Andres Jimenez",
+  "type": "module",
+  "packageManager": "pnpm@11.20.0",
+  "engines": {
+    "node": "^24.11.0 || >=26.0.0"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "lint": "effect-tsgo oxlint --type-aware apps/playground apps/docs/src packages/core/src packages/core/test packages/account/src packages/account/test packages/admin/src packages/admin/test packages/organizations/src packages/organizations/test registry/server registry/ui/effect-auth-ui/localization.ts registry/ui/effect-auth-ui/account-views.ts registry/ui/effect-auth-ui/account registry/ui/effect-auth-ui/admin registry/ui/effect-auth-ui/organizations",
+    "format": "oxfmt --write apps packages/core packages/account packages/admin packages/organizations registry/server registry/ui/effect-auth-ui/localization.ts registry/ui/effect-auth-ui/account-views.ts registry/ui/effect-auth-ui/account registry/ui/effect-auth-ui/admin registry/ui/effect-auth-ui/organizations",
+    "format:check": "oxfmt --check apps packages/core packages/account packages/admin packages/organizations registry/server registry/ui/effect-auth-ui/localization.ts registry/ui/effect-auth-ui/account-views.ts registry/ui/effect-auth-ui/account registry/ui/effect-auth-ui/admin registry/ui/effect-auth-ui/organizations",
+    "typecheck": "nx run-many -t typecheck --projects=docs,playground",
+    "test": "node --test scripts/bootstrap-admin.test.mjs scripts/nx-cache.test.mjs && nx run playground:test",
+    "docs:dev": "pnpm --filter ./apps/docs dev",
+    "registry:build": "nx run @effect-auth-ui/distribution:registry-build --",
+    "docs:build": "nx run docs:build",
+    "check:conventions": "node scripts/check-effect-conventions.mjs",
+    "check": "nx run-many -t check --projects=@effect-auth-ui/core,@effect-auth-ui/admin,@effect-auth-ui/account,@effect-auth-ui/organizations && pnpm check:shared",
+    "build:admin": "nx run-many -t build --projects=@effect-auth-ui/core,@effect-auth-ui/admin,@effect-auth-ui/account",
+    "build:demo": "nx run-many -t build --projects=@effect-auth-ui/core,@effect-auth-ui/admin,@effect-auth-ui/account,@effect-auth-ui/organizations",
+    "playground": "nx run playground:build && pnpm --filter ./apps/playground preview",
+    "test:browser": "nx run playground:build && pnpm --filter ./apps/playground e2e",
+    "release:preview": "node scripts/release.mjs",
+    "release:prepare": "node scripts/release.mjs --prepare",
+    "check:shared": "pnpm check:conventions && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm docs:build"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "catalog:",
+    "husky": "catalog:",
+    "lint-staged": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "typescript": "catalog:",
+    "nx": "catalog:",
+    "@nx/js": "24.1.1",
+    "@alchemy.run/cloudflare": "2.0.0-beta.87",
+    "@effect/platform-node": "4.2.1",
+    "alchemy": "2.0.0-beta.87",
+    "effect": "catalog:",
+    "redis": "6.4.0",
+    "@cloudflare/workers-types": "5.20261217.1",
+    "@types/node": "catalog:"
+  },
+  "lint-staged": {
+    "{apps/**/*.{ts,mjs},registry/server/**/*.ts,registry/ui/effect-auth-ui/{localization.ts,account-views.ts,account/*.ts,admin/*.ts,organizations/*.ts}}": [
+      "effect-tsgo oxlint --type-aware",
+      "oxfmt --write"
+    ],
+    "apps/**/*.{json,md,mdx}": "oxfmt --write"
+  }
+}

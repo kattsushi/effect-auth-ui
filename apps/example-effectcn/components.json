@@ -1,0 +1,21 @@
+{
+  "style": "base-nova",
+  "tsx": true,
+  "rsc": false,
+  "tailwind": {
+    "config": "",
+    "css": "src/styles/tailwind.css",
+    "baseColor": "neutral",
+    "cssVariables": true
+  },
+  "aliases": {
+    "components": "#ui",
+    "ui": "#ui",
+    "lib": "#lib",
+    "utils": "#lib/cn"
+  },
+  "registries": {
+    "@effect-auth-ui": "http://127.0.0.1:4350/{name}.json",
+    "@effectcn": "https://www.effectcn.com/r/{name}.json"
+  }
+}

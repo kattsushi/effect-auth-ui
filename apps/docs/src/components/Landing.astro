@@ -1,0 +1,107 @@
+---
+import NovaHero from "starlight-theme-nova/components/Hero.astro"
+import ComponentPreview from "./ComponentPreview.astro"
+import { fixtures } from "./account-preview"
+import { installation } from "./installation"
+import "./landing.css"
+
+const { entry } = Astro.locals.starlightRoute
+const libraries = [
+  { id: "uicontext", label: "UiContext", styles: "StyleX", path: "/components/" },
+  { id: "effectcn", label: "effectcn", styles: "Tailwind CSS", path: "/effectcn/" },
+] as const
+const views = [
+  { id: "sign-in", title: "Sign in", text: "Sign in with email and password.", icon: "M14 4h6v16h-6M3 12h12m-5-5 5 5-5 5" },
+  { id: "sign-up", title: "Sign up", text: "Create an account with a name, email and password.", icon: "M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 20a7 7 0 0 1 14 0m3-14v6m-3-3h6" },
+  { id: "session", title: "Session", text: "Show the current user and let them sign out.", icon: "M3 4h18v16H3zM11 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0M6 16q3-4 6 0m2-6h4m-4 4h3" },
+] as const
+const features = [
+  ["account", "Account", "Register with email and password, sign in, verify an email address and sign out. Add a user menu with an avatar and links to settings.", "Alex Morgan", "alex@example.test", ""],
+  ["organizations", "Organizations", "Create and switch workspaces, manage owners and require email verification to accept invitations. Assign multiple roles and edit the permissions each role grants.", "Design team", "5 members", ""],
+  ["admin", "Admin", "Search users, inspect custom profile fields and revoke individual sessions. Grant or remove administrator access.", "Manage users", "Administrator", "M12 2 3 6v6q1 6 9 10 8-4 9-10V6zM8 12l3 3 5-6"],
+] as const
+---
+{Astro.url.pathname !== "/" ? <NovaHero /> : (
+  <identity-home data-states={JSON.stringify([fixtures.login, fixtures.register, fixtures.session].map(({ props }) => props.initial))}>
+    <div class="intro">
+      <div>
+        <h1 id="_top">{entry.data.hero?.title}</h1>
+        <p class="lead">Install editable Effect UI components with shadcn. Choose UiContext or effectcn and see how the examples handle sessions with <code>@yielded/auth</code>.</p>
+        <div class="actions">
+          <a class="start" href="/components/getting-started/">Get started →</a>
+          <a href="#preview" data-demo>Live demo</a>
+        </div>
+        <fieldset>
+          <legend>Choose your UI library</legend>
+          {libraries.map(({ id, label, styles, path }) => (
+            <label>
+              <input type="radio" name="library" value={id} checked={id === "uicontext"} data-path={path} data-label={label} />
+              <strong>{label}</strong><small>{styles}</small>
+            </label>
+          ))}
+        </fieldset>
+        <div class="line">
+          <span>Install <strong data-name>Sign in</strong></span>
+          <a data-setup href="/components/#install-with-uicontext">Registry setup →</a>
+        </div>
+        <div class="command">
+          <code aria-live="polite">{installation("uicontext", "sign-in").command}</code>
+          <button type="button" aria-label="Copy install command">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg>
+          </button>
+        </div>
+        <small role="status"></small>
+      </div>
+      <section id="preview" aria-label="Account example" tabindex="-1" data-pagefind-ignore>
+        <ComponentPreview variant="uicontext" landing />
+      </section>
+    </div>
+    <section class="three foundations" aria-label="Technology behind the examples">
+      <div><h2><a href="https://effect.website/docs/v4/api/effect/ui/html/BrowserHost">Effect UI</a></h2><p>Typed views and messages from <code>effect/ui</code>.</p></div>
+      <div><h2><a href="https://yielded.dev/auth/guide/effect/">Yielded Auth</a></h2><p>One <code>@yielded/auth</code> contract for the browser and server.</p></div>
+      <div><h2><a href="https://github.com/Effect-TS/auth">Effect Auth</a> <small>Related work</small></h2><p>We follow the JOSE and OAuth proposals in <code>Effect-TS/auth</code>.</p></div>
+    </section>
+    <section id="components">
+      <div class="line"><h2>Authentication</h2><span>Guides for <strong data-library>UiContext</strong></span></div>
+      <div class="three">
+        {views.map(({ id, title, text, icon }) => (
+          <article data-id={id} data-title={title} data-uicontext={installation("uicontext", id).command} data-effectcn={installation("effectcn", id).command}>
+            <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon}/></svg>{title}</h3>
+            <p>{text}</p>
+            <div class="line">
+              <button type="button" aria-label={"Preview " + title}>Preview</button>
+              <a href={"/components/" + id + "/"} aria-label={"Open " + title + " guide"}>Open guide →</a>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+    <section id="features">
+      <h2>What’s in the MVP</h2>
+      <p>Install a complete feature, connect a panel to your own API or pick individual components.</p>
+      <div class="three">
+        {features.map(([slug, title, text, name, detail, icon]) => (
+          <div>
+            <div class="sketch" aria-hidden="true">
+              {icon ? <svg viewBox="0 0 24 24"><path d={icon}/></svg> : (
+                <span>{(slug === "organizations" ? ["AM", "JL", "+3"] : ["AM"]).map(initials => <b>{initials}</b>)}</span>
+              )}
+              <div><strong>{name}</strong><small>{detail}</small></div>
+            </div>
+            <h3><a data-guide={slug} href={`/components/${slug}/`}>{title} →</a></h3>
+            <p>{text}</p>
+          </div>
+        ))}
+      </div>
+      <p>Use <a data-guide="theme" href="/components/theme/">Appearance</a> or the compact <a data-guide="theme-switcher" href="/components/theme-switcher/">Theme Switcher</a> for light, dark and system modes. <a data-guide="localization" href="/components/localization/">Customize the English and Spanish messages</a> for your app.</p>
+    </section>
+    <details>
+      <summary>How it works &amp; references</summary>
+      <p>Effect UI views emit messages. The host handles credentials and talks to the server through a <a href="https://yielded.dev/auth/guide/http-and-client/">Yielded Auth client</a>. The server verifies sessions.</p>
+      <p>For the editable source, open a guide and choose Manual under installation. This independent project uses Yielded Auth, not the separate <a href="https://github.com/Effect-TS/auth">Effect Auth</a> project.</p>
+    </details>
+  </identity-home>
+)}
+<script>
+  import "./landing"
+</script>

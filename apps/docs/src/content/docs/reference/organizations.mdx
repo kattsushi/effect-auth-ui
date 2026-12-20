@@ -1,0 +1,465 @@
+---
+title: Organizations
+description: Memberships, invitations, role policies, global search and HTTP exports.
+---
+
+import ApiTables from "../../../components/ApiTables.astro"
+
+## Organization types
+
+`@effect-auth-ui/organizations`
+
+`CreateInput` contains `name` and optional `slug`; `Organization` adds `organizationId`.
+
+| Property         | Type             | Required    | Constraints                                 |
+| ---------------- | ---------------- | ----------- | ------------------------------------------- |
+| `name`           | `string`         | Yes         | 1–120 characters after trimming on creation |
+| `slug`           | `string`         | No          | 1–63 characters; `[a-z0-9]+(-[a-z0-9]+)*`   |
+| `organizationId` | `OrganizationId` | Output only | Nonempty string                             |
+
+**`Membership`**
+
+| Property                  | Type        | Constraints                                                                     |
+| ------------------------- | ----------- | ------------------------------------------------------------------------------- |
+| `subjectId`               | `SubjectId` | Member identity                                                                 |
+| `roles`                   | `Roles`     | Unique `readonly RoleId[]`; may be empty                                        |
+| `isOwner`                 | `boolean`   | Independent of role assignments                                                 |
+| `name`, `email`, `avatar` | `string`    | Optional fields from the authorized member projection; fall back to `subjectId` |
+
+**`InviteInput` and `Invitation`**
+
+| Property           | Type               | Present in                               |
+| ------------------ | ------------------ | ---------------------------------------- |
+| `email`            | `string`           | Encoded `InviteInput`                    |
+| `email`            | `AuthSchema.Email` | Decoded `Invitation`                     |
+| `roles`            | `Roles`            | Both                                     |
+| `invitationId`     | `string`           | `Invitation`; nonempty                   |
+| `organizationId`   | `OrganizationId`   | `Invitation`                             |
+| `organizationName` | `string`           | `Invitation`; 1–120 characters           |
+| `expiresAt`        | `number`           | `Invitation`; integer epoch milliseconds |
+
+**`Organizations.Options`**
+
+| Property                        | Type                | Required | Default  | Constraints                                         |
+| ------------------------------- | ------------------- | -------- | -------- | --------------------------------------------------- |
+| `allowCreation`                 | `boolean \| Policy` | No       | `true`   | Checked against the creator                         |
+| `organizationLimit`             | `number`            | No       | No limit | Positive integer per creator                        |
+| `membershipLimit`               | `number`            | No       | No limit | Positive integer per organization, including owners |
+| `keepCurrentActiveOrganization` | `boolean`           | No       | `true`   | `false` selects the new organization                |
+| `allowLocalAdminManagement`     | `boolean`           | No       | `true`   | Allows local `members.manage` checks                |
+| `allowSlug`                     | `boolean`           | No       | `false`  | Disabled slugs yield `InvalidInput`                 |
+
+`Policy` here means `(subjectId: SubjectId) => Effect<boolean, AuthorizationUnavailable>`.
+Unknown option keys yield `InvalidOptions`.
+
+### Effect contracts
+
+`Identity` denotes the first three fields of `Membership.Options<E, R, ActiveError>`; `Base` denotes all six.
+
+| Property              | Type                                                           | Required | Default                      |
+| --------------------- | -------------------------------------------------------------- | -------- | ---------------------------- |
+| `requireSession`      | `Effect<{ subjectId: SubjectId; sessionId: SessionId }, E, R>` | Yes      | —                            |
+| `isActive`            | `(id: SubjectId) => Effect<boolean, ActiveError>`              | Yes      | —                            |
+| `globalAuthorization` | `Layer<Authorization.Service>`                                 | No       | No global grants             |
+| `resolveRoles`        | [Membership.ResolveRoles](#membershipresolveroles)             | Yes      | —                            |
+| `loadRoles`           | [Loader signature](#editorloadroles)                           | No       | `admin` and `member` presets |
+| `options`             | `Organizations.Options`                                        | No       | `{}`                         |
+
+The following names abbreviate signatures on this page, not package exports.
+
+| Shorthand       | Type                                                                                     |
+| --------------- | ---------------------------------------------------------------------------------------- |
+| `Factory<A>`    | `Effect<A, Organizations.Error, SqlClient>`                                              |
+| `Local<A>`      | `Effect<A, E \| Organizations.Error, R>`                                                 |
+| `Checked<A>`    | `Effect<A, E \| Organizations.Error \| PermissionDenied \| AuthorizationUnavailable, R>` |
+| `VerifiedEmail` | `(id: SubjectId) => Effect<string \| null, EmailError>`                                  |
+
+**`Organizations.Error`** · `_tag: "OrganizationError"`
+
+| `reason`            | Condition                                          | POST status                                             |
+| ------------------- | -------------------------------------------------- | ------------------------------------------------------- |
+| `InvalidOptions`    | Invalid configuration or disabled editor           | [Default mapping](/reference/account/#mutationhttppost) |
+| `InvalidInput`      | Invalid fields, role graph or query                | `400`                                                   |
+| `CreationDisabled`  | Creation policy denies the actor                   | `403` (`Forbidden`)                                     |
+| `InactiveSubject`   | Inactive actor, target or inviter                  | `403` (`Forbidden`)                                     |
+| `NotFound`          | Missing resource or unmatched invitation           | `404`                                                   |
+| `Conflict`          | Stale revision, changed impact or role in use      | `409`                                                   |
+| `OrganizationLimit` | Creator at capacity                                | `409`                                                   |
+| `MembershipLimit`   | Organization at capacity                           | `409`                                                   |
+| `InvitationPending` | Pending invite for the same organization and email | `409`                                                   |
+| `AlreadyMember`     | Recipient already belongs to the organization      | `409`                                                   |
+| `SlugTaken`         | Duplicate slug                                     | `409`                                                   |
+| `LastOwner`         | No other active owner                              | `409`                                                   |
+| `Unavailable`       | Storage or identity lookup failed                  | [Default mapping](/reference/account/#mutationhttppost) |
+
+## SQL setup
+
+**Initialization** · Each export is an `Effect<void, SqlError, SqlClient>` value.
+
+| Export                                                     | Storage                                                      |
+| ---------------------------------------------------------- | ------------------------------------------------------------ |
+| `Membership.initialize`                                    | Organizations, members, roles and session selections         |
+| `Invitations.initialize`                                   | Pending invitations and history; initialize membership first |
+| `Operations.initialize`                                    | Membership and invitations in one transaction                |
+| `RoleEditor.initialize`, `Operations.initializeRoleEditor` | Editable role definitions                                    |
+
+## Operations.make
+
+`@effect-auth-ui/organizations/Operations`
+
+`make(input: Base & { verifiedEmail?: VerifiedEmail; roleEditor?: RoleEditor.Config })` → `Factory<Combined>`
+
+`Combined` denotes the current result fields, not an exported type.
+
+| Source                          | Returned fields                                           |
+| ------------------------------- | --------------------------------------------------------- |
+| [Membership](#membershipmake)   | All methods and `authorization`                           |
+| [Invitations](#invitationsmake) | All invitation methods                                    |
+| [Search](#searchmake)           | `search`                                                  |
+| [RoleEditor](#roleeditormake)   | `roleCatalog`, `previewRole`, `applyRole`; no `loadRoles` |
+
+## Membership.ResolveRoles
+
+`@effect-auth-ui/organizations/Membership`
+
+`resolveRoles(definitions: ReadonlyArray<Organizations.RoleDefinition>)` → `Effect<Resolved, AuthorizationUnavailable>`
+
+| Property of `Resolved` | Type                                                                                                                                     | Meaning                                                            |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `effective`            | `ReadonlyMap<string, ReadonlyArray<string>>`                                                                                             | Role ID to direct and inherited actions                            |
+| `check`                | `(subject: SubjectId, permission: Authorization.Permission, assigned: Organizations.Roles) => Effect<boolean, AuthorizationUnavailable>` | Evaluates this subject's assignments in the requested organization |
+
+### organizationPolicy
+
+Registry · `auth/organizations/membership.ts` · `@qadi/core`
+
+| Binding                                               | Source                                                                                                                                 |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `organizationPolicy.resolveRoles`                     | [Qadi.resolveRoleGraph](/reference/authorization/#qadiresolverolegraph) maps IDs to role names and actions to organization permissions |
+| `effective`                                           | [Qadi.flattenPermissions](/reference/authorization/#qadiflattenpermissions) keys without the `Organization:` prefix                    |
+| `check`                                               | [Qadi.check](/reference/authorization/#qadicheck) with assigned roles only; evaluation errors become `AuthorizationUnavailable`        |
+| `makeMembership`, `makeInvitations`, `makeRoleEditor` | Registry factories supply `resolveRoles` to the corresponding package factories                                                        |
+
+## Membership.make
+
+`@effect-auth-ui/organizations/Membership`
+
+`make(input: Base)` → `Factory<MembershipService>`
+
+`MembershipService` denotes the methods below plus `authorization: Layer<Authorization.Service, never, R>`.
+
+| Authority                                      | Assignable roles       | Restrictions                            |
+| ---------------------------------------------- | ---------------------- | --------------------------------------- |
+| Owner or global `organizations.members.manage` | All defined roles      | Must retain an active owner             |
+| Local `members.manage`                         | Actor's assigned roles | Cannot modify owners or grant ownership |
+
+### membership.create
+
+`create(input: CreateInput)` → `Effect<Organization, E | Organizations.Error | AuthorizationUnavailable, R>`
+
+Creates the organization with the actor as owner.
+
+### membership.listMine
+
+`listMine()` → `Local<Organization[]>`
+
+Lists only organizations the actor belongs to.
+
+### membership.select
+
+`select(id: OrganizationId | null)` → `Local<undefined>`
+
+Selects a membership for this session or clears the selection with `null`.
+
+### membership.current
+
+`current()` → `Local<Organization | null>`
+
+Returns `null` if no organization matches the session selection.
+
+### membership.listMembers
+
+`listMembers(id: OrganizationId)` → `Checked<readonly Membership[]>`
+
+An unknown stored role yields `AuthorizationUnavailable`.
+
+| Optional input to `Membership.make` | Type                                                                                                 | Boundary                                                                 |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `memberIdentities`                  | `({ actor, organizationId, subjectIds }) => Effect<ReadonlyMap<SubjectId, MemberIdentity>, unknown>` | Called after manager authorization, with IDs from this organization only |
+
+### membership.listRoles
+
+`listRoles(id: OrganizationId)` → `Checked<Roles>`
+
+Returns assignable role IDs, not definitions.
+
+### membership.changeRoles
+
+`changeRoles(id: OrganizationId, target: SubjectId, roles: Roles)` → `Checked<undefined>`
+
+Replaces assignments without changing ownership.
+
+### membership.setOwner
+
+`setOwner(id: OrganizationId, target: SubjectId, isOwner: boolean)` → `Checked<undefined>`
+
+Demoting the only active owner fails with `LastOwner`.
+
+### membership.removeMember
+
+`removeMember(id: OrganizationId, target: SubjectId)` → `Checked<undefined>`
+
+Removes the membership, assignments and selections unless blocked by `LastOwner`.
+
+## Invitations.make
+
+`@effect-auth-ui/organizations/Invitations`
+
+`make(input: Base & { verifiedEmail?: VerifiedEmail })` → `Factory<InvitationService>`
+
+`InvitationService` denotes the five methods below.
+
+| `verifiedEmail` result            | `listMyInvitations` | `acceptInvitation`                     |
+| --------------------------------- | ------------------- | -------------------------------------- |
+| Address                           | Pending matches     | Requires a matching pending invitation |
+| `null`                            | `[]`                | `NotFound`                             |
+| Missing callback or failed lookup | `Unavailable`       | `Unavailable`                          |
+
+### invitations.invite
+
+`invite(id: OrganizationId, input: InviteInput)` → `Checked<Invitation>`
+
+Stores a seven-day invitation without sending mail.
+
+### invitations.listInvitations
+
+`listInvitations(id: OrganizationId)` → `Checked<Invitation[]>`
+
+Lists pending invitations for the organization.
+
+### invitations.listMyInvitations
+
+`listMyInvitations()` → `Local<Invitation[]>`
+
+Lists pending invitations for the actor's verified address.
+
+### invitations.revokeInvitation
+
+`revokeInvitation(id: OrganizationId, invitationId: string)` → `Checked<undefined>`
+
+Archives a pending invitation as `revoked` or returns `NotFound` if missing or expired.
+
+### invitations.invitationHistory
+
+`invitationHistory(id: OrganizationId)` → `Checked<readonly (Invitation & { status: InvitationStatus })[]>`
+
+`InvitationStatus` denotes the inline union below, not a package export.
+
+| Field    | Type                                                              | Constraint                                |
+| -------- | ----------------------------------------------------------------- | ----------------------------------------- |
+| `status` | `"pending" \| "accepted" \| "rejected" \| "revoked" \| "expired"` | Manager only; separate from mail delivery |
+
+### invitations.resendInvitation
+
+`resendInvitation(id: OrganizationId, invitationId: string)` → `Checked<Invitation>`
+
+Rechecks manager and inviter rights. The HTTP route notifies once after commit and returns `{ notification }`. No new ID or extension.
+
+### invitations.rejectInvitation
+
+`rejectInvitation(invitationId: string)` → `Local<undefined>`
+
+Verified recipient only. Missing, expired, consumed or mismatched invitations return `NotFound`. No membership is created.
+
+### invitations.acceptInvitation
+
+`acceptInvitation(invitationId: string)` → `Checked<undefined>`
+
+Rechecks the inviter and assignments before adding a non-owner.
+
+## Search.make
+
+`@effect-auth-ui/organizations/Search`
+
+`make(input: Identity)` → `Effect<{ search: (query: string) => Checked<Organization[]> }, never, SqlClient>`
+
+### search.search
+
+`search(query: string)` → `Checked<Organization[]>`
+
+| Check      | Contract                                                                            |
+| ---------- | ----------------------------------------------------------------------------------- |
+| Permission | Global `organizations.search`; missing layer yields `PermissionDenied` at call time |
+| `query`    | Trimmed length 1–120, no NUL; otherwise `InvalidInput`                              |
+| Matches    | Exact ID first, then case-insensitive name substrings                               |
+| Results    | At most 25, ordered within each group by name then ID                               |
+
+## RoleEditor.make
+
+`@effect-auth-ui/organizations/RoleEditor`
+
+`make(input: Base & { roleEditor?: RoleEditor.Config })` → `Factory<Editor>`
+
+`Editor` denotes the four methods below.
+
+| Property             | Type                | Required        | Constraints                                             |
+| -------------------- | ------------------- | --------------- | ------------------------------------------------------- |
+| `roleEditor`         | `RoleEditor.Config` | No              | Mutually exclusive with `loadRoles`                     |
+| `roleEditor.actions` | `readonly string[]` | When configured | Allowlist for custom roles, including inherited actions |
+
+| Operation               | Requirement                                  |
+| ----------------------- | -------------------------------------------- |
+| Construction            | Both options together yield `InvalidOptions` |
+| Catalog, preview, apply | Missing `roleEditor` yields `InvalidOptions` |
+| Definition access       | Owner or global `organizations.roles.manage` |
+
+**`RoleDefinition`**
+
+| Property   | Type                | Constraints                                                    |
+| ---------- | ------------------- | -------------------------------------------------------------- |
+| `id`       | `RoleId`            | Trimmed, 1–100 characters; `owner` reserved regardless of case |
+| `actions`  | `readonly string[]` | Unique, nonempty, trimmed strings                              |
+| `inherits` | `Roles`             | Unique parent role IDs                                         |
+
+Role IDs and actions exclude colons and control characters.
+
+| `RoleChange.kind` | Payload                | Constraints                             |
+| ----------------- | ---------------------- | --------------------------------------- |
+| `"create"`        | `role: RoleDefinition` | New ID                                  |
+| `"update"`        | `role: RoleDefinition` | Existing custom role                    |
+| `"delete"`        | `id: RoleId`           | Existing custom role without dependents |
+
+### editor.roleCatalog
+
+`roleCatalog(id: string)` → `Checked<RoleCatalog>`
+
+| Property            | Type                                                                                | Meaning                          |
+| ------------------- | ----------------------------------------------------------------------------------- | -------------------------------- |
+| `actions`           | `readonly string[]`                                                                 | Configured allowlist             |
+| `roles`             | `readonly (RoleDefinition & { editable: boolean; effective: readonly string[] })[]` | Presets and custom definitions   |
+| `roles[].editable`  | `boolean`                                                                           | `false` for `admin` and `member` |
+| `roles[].effective` | `readonly string[]`                                                                 | Direct and inherited actions     |
+| `revision`          | `string`                                                                            | Nonempty policy revision         |
+
+### editor.previewRole
+
+`previewRole(id: string, change: RoleChange, revision: string)` → `Checked<RoleImpact>`
+
+A stale revision or a create/delete affecting members or pending invitations yields `Conflict`.
+
+| Property       | Type     | Meaning                                                 |
+| -------------- | -------- | ------------------------------------------------------- |
+| `members`      | `number` | Affected member count                                   |
+| `invitations`  | `number` | Affected pending invitation count                       |
+| `roles`        | `Roles`  | Affected IDs                                            |
+| `confirmation` | `string` | Nonempty confirmation for this actor, change and impact |
+
+### editor.applyRole
+
+`applyRole(id: string, change: RoleChange, revision: string, confirmation: string)` → `Checked<undefined>`
+
+Updates definitions and deletes affected invitations only if revision and confirmation still match.
+
+### editor.loadRoles
+
+`loadRoles(id: OrganizationId)` → `Effect<ReadonlyArray<Organizations.RoleDefinition>, AuthorizationUnavailable>`
+
+Returns role definitions for the [resolver](#membershipresolveroles), not member assignments.
+
+## InvitationMail
+
+Registry · `auth/organizations/invitation-mail.ts`
+
+**`InvitationMail.Options`**
+
+| Property          | Type                                                                                               | Required | Default                     |
+| ----------------- | -------------------------------------------------------------------------------------------------- | -------- | --------------------------- |
+| `defaultLocale`   | `string`                                                                                           | No       | English fallback            |
+| `recipientLocale` | `(email: AuthSchema.Email) => Effect<string \| undefined, { readonly _tag: string }>`              | No       | Use `defaultLocale`         |
+| `messages`        | `Partial<Record<AccountServer.MailLanguage, { subject: string; text: (name: string) => string }>>` | No       | Built-in `en` and `es` copy |
+
+### InvitationMail.message
+
+`message(to: AuthSchema.Email, organizationName: string, options?: InvitationMail.Options)` → `Effect<EmailDelivery.EmailMessage>`
+
+Failed or unsupported recipient locales fall back to `defaultLocale`, then English.
+
+### InvitationMail.notify
+
+`notify(delivery: EmailDelivery.EmailDelivery["Service"], options?: InvitationMail.Options)` → `(invitation: Pick<Invitation, "email" | "organizationName">) => Effect<"accepted" | "rejected" | "unknown">`
+
+| Send result        | Callback result                 |
+| ------------------ | ------------------------------- |
+| Success            | `"accepted"`                    |
+| `EmailNotAccepted` | `"rejected"`                    |
+| Other failure      | `"unknown"`; no automatic retry |
+
+## HTTP layers
+
+| Parameter or result       | Type                                                                        |
+| ------------------------- | --------------------------------------------------------------------------- |
+| `http`                    | [Account](/reference/account/#mutationhttp) `MutationHttp.ProtectedHttp<I>` |
+| `Routes` (page shorthand) | `Layer<never, OperationHttpConfigurationError, Requirements>`               |
+| `Requirements` per module | `Layer.Services<ReturnType<typeof Module.routes<I, R>>>`                    |
+
+All routes use `POST` under `/auth/organizations` with [Account error mappings](/reference/account/#mutationhttppost).
+
+### Http.routes
+
+Registry · `auth/organizations/http.ts`
+
+`routes(http, options)` → `Routes`
+
+`options` intersects all four feature `Options<R>` types; membership and invitations always mount.
+
+| Property       | Type      | Required | Default | Routes           |
+| -------------- | --------- | -------- | ------- | ---------------- |
+| `globalSearch` | `boolean` | No       | Off     | `HttpSearch`     |
+| `roleEditor`   | `boolean` | No       | Off     | `HttpRoleEditor` |
+
+### HttpMembership.routes
+
+Registry · `auth/organizations/http-membership.ts`
+
+`routes(http, options: HttpMembership.Options<R>)` → `Routes`
+
+| Property        | Type                           | Required                                       |
+| --------------- | ------------------------------ | ---------------------------------------------- |
+| `organizations` | `HttpMembership.Operations<R>` | All nine [membership methods](#membershipmake) |
+
+### HttpInvitations.routes
+
+Registry · `auth/organizations/http-invitations.ts`
+
+`routes(http, options: HttpInvitations.Options<R>)` → `Routes`
+
+`Op<A>` abbreviates `Effect<A, { readonly _tag: string }, R>`; `Delivery` denotes the [notification outcomes](#invitationmailnotify).
+
+| Property                  | Type                                                     | Required                                                                                     |
+| ------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `organizations`           | `HttpInvitations.Operations<R>`                          | Five base [methods](#invitationsmake); history, resend and reject routes mount when supplied |
+| `identity.requireSession` | `Op<{ readonly subjectId: SubjectId }>`                  | Yes                                                                                          |
+| `identity.verifiedEmail`  | `(id: SubjectId) => Op<string \| null>`                  | Yes                                                                                          |
+| `notify`                  | `(invitation: Invitation) => Effect<Delivery, never, R>` | Yes, after commit                                                                            |
+
+### HttpSearch.routes
+
+Registry · `auth/organizations/http-search.ts`
+
+`routes(http, options: HttpSearch.Options<R>)` → `Routes`
+
+| Property        | Type                       | Required                |
+| --------------- | -------------------------- | ----------------------- |
+| `organizations` | `HttpSearch.Operations<R>` | [search](#searchsearch) |
+
+### HttpRoleEditor.routes
+
+Registry · `auth/organizations/http-role-editor.ts`
+
+`routes(http, options: HttpRoleEditor.Options<R>)` → `Routes`
+
+| Property        | Type                           | Required                                      |
+| --------------- | ------------------------------ | --------------------------------------------- |
+| `organizations` | `HttpRoleEditor.Operations<R>` | [Catalog, preview and apply](#roleeditormake) |
+
+<ApiTables />

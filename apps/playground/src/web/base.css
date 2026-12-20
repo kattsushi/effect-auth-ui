@@ -1,0 +1,55 @@
+@import "./admin.css";
+@import "./organization.css";
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  color-scheme: light;
+  margin: 0;
+  background: #f3f4ef;
+  background-image: radial-gradient(#d8dcd1 0.85px, transparent 0.85px);
+  background-size: 18px 18px;
+  color: #182e2a;
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+}
+
+input,
+button {
+  font: inherit;
+}
+
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #167360;
+  outline-offset: 4px;
+}
+
+button {
+  cursor: pointer;
+}
+
+:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    color-scheme: dark;
+    color: #f1f6ee;
+    background-color: #101d1b;
+    background-image: radial-gradient(#233532 0.85px, transparent 0.85px);
+  }
+
+  :focus-visible {
+    outline-color: #8ee4c0;
+  }
+}

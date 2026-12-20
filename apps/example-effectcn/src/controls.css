@@ -1,0 +1,17 @@
+@import "./styles/tailwind.css";
+/* The CLI installs these sources in a gitignored directory. */
+@source "./ui";
+
+#app :where(input:not([type="checkbox"]), button:not([role="radio"])) {
+  min-height: 2rem;
+  height: auto;
+  font-size: 0.875rem;
+  padding-block: 0.25rem;
+}
+#app input:not([type="checkbox"]) {
+  padding-inline: 0.625rem;
+  font-weight: 400;
+}
+.dark #app input:not([type="checkbox"]) {
+  background: color-mix(in srgb, var(--input) 30%, transparent);
+}

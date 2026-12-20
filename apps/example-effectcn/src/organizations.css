@@ -1,0 +1,505 @@
+.org-page {
+  --inset: 1rem;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.org-page * {
+  min-width: 0;
+  box-sizing: border-box;
+}
+.org-page :is(h1, h2, h3, p, ul, fieldset) {
+  margin: 0;
+  text-align: left;
+}
+.org-page :is(ul, fieldset) {
+  padding: 0;
+  border: 0;
+  list-style: none;
+}
+.org-page h1 {
+  font-size: 1.25rem;
+}
+.org-page h2 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.org-page h3 {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.org-page p {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.org-page > p {
+  margin-top: 0.25rem;
+  color: var(--subtle);
+}
+.org-page p:empty {
+  display: none;
+}
+.org-layout,
+.org-management {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--page-gap);
+}
+.org-layout {
+  margin-top: var(--page-gap);
+}
+.org-page .org-management {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+.org-layout > :not(.org-management),
+.org-management > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  border: var(--rule);
+  border-radius: 0.875rem;
+  padding: var(--inset);
+}
+.org-page :is(form, label, fieldset, .org-confirm) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin: 0;
+}
+.org-page label {
+  gap: 0.5rem;
+}
+.org-page :is(button, input) {
+  max-width: 100%;
+  height: auto;
+  min-height: 2rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.org-page input:not([type="checkbox"]) {
+  width: 100%;
+}
+.org-page button:not(:disabled) {
+  cursor: pointer;
+}
+.org-page button:disabled {
+  opacity: 0.6;
+}
+.org-page :is(.org-actions, footer, .org-roles label) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+.org-page footer,
+.org-page .org-role-detail > .org-actions:last-child {
+  justify-content: flex-end;
+  margin: 0.25rem calc(-1 * var(--inset)) calc(-1 * var(--inset));
+  padding: 1rem var(--inset);
+  border-top: var(--rule);
+  background: var(--footer);
+  border-radius: 0 0 0.875rem 0.875rem;
+}
+.org-page .org-member-heading,
+.org-page .org-filters {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.org-page .org-member-heading {
+  justify-content: space-between;
+}
+.org-page :is(.org-members, .org-invitations) {
+  container: org-directory / inline-size;
+  font-size: 0.875rem;
+}
+.org-page .org-filters > :not(button) {
+  flex: 1 1 10rem;
+  width: 100%;
+  max-width: 100%;
+}
+.org-page .org-filters > input[type="search"] {
+  flex: 2 1 19rem;
+}
+@container org-directory (width < 42rem) {
+  .org-page .org-filters > input[type="search"] {
+    flex-basis: 100%;
+  }
+}
+.org-page .org-disclosure {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+.org-page .org-disclosure:has(> form) {
+  width: 100%;
+}
+.org-page .org-disclosure > form {
+  width: 100%;
+}
+.org-page .org-members fieldset.org-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.org-page [role="dialog"] form footer {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.org-page [role="dialog"] {
+  max-height: calc(100dvh - 2rem);
+}
+.org-page .org-invitations form footer {
+  margin-bottom: 0;
+  border-bottom: var(--rule);
+  border-radius: 0;
+}
+.org-page .org-invitations fieldset {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+.org-page .org-roles legend {
+  padding: 0;
+  margin-bottom: 0.625rem;
+  font-weight: 500;
+}
+.org-page .org-columns {
+  margin-top: 0.5rem;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+.org-page .org-columns label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  margin: 0;
+}
+.org-page .org-columns input {
+  flex: none;
+}
+.org-page .org-paging {
+  gap: 0.5rem 1rem;
+  padding-block: 0.75rem;
+  font-size: 0.875rem;
+}
+.org-page .org-paging > span {
+  margin-inline-end: auto;
+  font-variant-numeric: tabular-nums;
+}
+.org-page .org-paging > .org-actions {
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.org-page .org-members .org-paging {
+  justify-content: start;
+}
+.org-page .org-members .org-paging > span {
+  margin-inline-end: 0;
+}
+.org-page .org-page-size > :last-child {
+  flex: 0 0 5rem;
+  width: 5rem;
+}
+.org-page .org-page-nav {
+  margin-inline-start: auto;
+}
+@container org-directory (width < 22rem) {
+  .org-page .org-paging > span {
+    flex-basis: 100%;
+  }
+  .org-page .org-paging button {
+    flex: 1;
+  }
+  .org-page .org-paging > .org-actions {
+    flex-basis: 100%;
+    justify-content: start;
+  }
+}
+.org-page input[type="checkbox"] {
+  width: 1.125rem;
+  height: 1.125rem;
+  min-height: 0;
+  margin: 0;
+  appearance: auto;
+}
+.org-page .org-roles fieldset label {
+  min-height: 2rem;
+}
+.org-page .org-roles label:has(input:not([type="checkbox"])) {
+  display: grid;
+}
+.org-page .org-create p,
+.org-page .org-invitations > p {
+  margin-top: -0.5rem;
+  color: var(--subtle);
+}
+.org-page .org-switcher {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 1rem;
+}
+.org-switcher > :is(h2, ul, p) {
+  grid-column: 1/-1;
+}
+.org-page .org-switcher > button {
+  justify-self: start;
+}
+.org-current {
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.org-page .org-memberships li,
+.org-page .org-results li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  border-top: var(--rule);
+  padding-top: 1rem;
+}
+.org-page li + li {
+  margin-top: 1rem;
+}
+.org-page .org-identity {
+  flex: 1 1 12rem;
+}
+.org-page .org-identity p {
+  color: var(--subtle);
+  margin-top: 0.25rem;
+}
+.org-page .org-memberships button:first-child {
+  text-align: left;
+  justify-content: start;
+  flex: 1 1 16rem;
+}
+.org-page .org-search form {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+.org-page .org-confirm {
+  border-top: var(--rule);
+  margin-top: 1rem;
+  padding-top: 1rem;
+}
+.org-page .org-management table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  table-layout: fixed;
+}
+.org-management table :is(th, td) {
+  padding: 0.625rem 0.5rem;
+  overflow-wrap: anywhere;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.5;
+  height: auto;
+  vertical-align: middle;
+}
+.org-management table thead th {
+  font-weight: 500;
+  font-size: 0.875rem;
+  padding-block: 0.5rem;
+  border-bottom: var(--rule);
+}
+.org-management table tbody tr + tr {
+  border-top: var(--rule);
+}
+.org-management table tbody :is(h3, p, li) {
+  font-size: inherit;
+  margin: 0;
+}
+.org-management table tbody h3 {
+  font-weight: 550;
+}
+.org-management table tbody :is(h3 + p, h3 + span, p + p) {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.8125rem;
+  opacity: 0.8;
+}
+.org-management table .org-actions {
+  gap: 0.5rem;
+}
+.org-management table button {
+  min-height: 2rem;
+  padding-inline: 0.625rem;
+}
+.org-management table :is(td, th):last-child {
+  text-align: right;
+}
+.org-management table td .org-actions {
+  justify-content: flex-end;
+}
+.org-members thead th:last-child {
+  width: 32%;
+}
+.org-invitations thead th:last-child {
+  width: 30%;
+}
+.organization-page > a {
+  display: inline-block;
+  margin-bottom: 1rem;
+  color: inherit;
+}
+.organization-page #app {
+  margin-top: var(--page-gap);
+}
+@media (width < 40rem) {
+  .org-page .org-search form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .org-page .org-identity {
+    flex-basis: 100%;
+  }
+  .org-page .org-memberships li button {
+    flex: 1 1 auto;
+  }
+  .org-page footer:not(.org-paging) button {
+    flex: 1 1 auto;
+  }
+}
+@container org-directory (width < 60rem) {
+  .org-management table,
+  .org-management table tbody {
+    display: block;
+    width: 100%;
+  }
+  .org-management table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .org-management table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.375rem;
+    padding-block: 0.875rem;
+  }
+  .org-management .org-members table tbody tr > :is(th, td),
+  .org-management table tbody :is(th, td) {
+    padding: 0;
+    text-align: left;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  .org-management table td .org-actions {
+    justify-content: start;
+    margin-top: 0.25rem;
+  }
+  .org-management table td .org-actions button {
+    min-height: 2.75rem;
+  }
+}
+@container org-directory (38rem <= width < 60rem) {
+  .org-management .org-members table tbody tr {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: center;
+    column-gap: 1rem;
+  }
+  .org-management .org-members table tbody tr > th {
+    grid-row: span 2;
+  }
+  .org-management .org-members table tbody tr > td:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.org-role-heading,
+.org-invite-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.org-invite-actions {
+  justify-content: flex-end;
+}
+.org-role-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.org-page .org-role-detail fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.5rem 1rem;
+}
+.org-role-detail fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.org-role-table caption {
+  text-align: start;
+  font-weight: 600;
+}
+.org-page .org-role-table :is(td, th):not(:first-child) {
+  width: 28%;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.org-role-table :is(td, th, button) {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.org-page section.org-roles {
+  container: role-directory / inline-size;
+}
+.org-page .org-role-detail fieldset label {
+  min-height: 2rem;
+}
+.org-page .org-role-detail fieldset input[type="checkbox"] {
+  flex: none;
+}
+.org-page section.org-roles .org-filters,
+.org-page section.org-roles .org-role-table {
+  font-size: 0.875rem;
+}
+@container role-directory (width < 40rem) {
+  .org-page .org-filters > input[type="search"] {
+    flex-basis: 100%;
+  }
+  .org-page .org-paging > span {
+    flex-basis: 100%;
+  }
+  .org-page .org-paging .org-page-nav {
+    width: 100%;
+  }
+  .org-page .org-page-nav button {
+    flex: 1;
+  }
+}
+@container role-directory (width < 30rem) {
+  .org-page .org-role-table :is(td, th):not(:first-child) {
+    width: 34%;
+  }
+  .org-page .org-roles .org-filters > :not(button) {
+    min-height: 2.75rem;
+  }
+  .org-page .org-roles .org-filters > button {
+    flex: 1 0 auto;
+  }
+  .org-page .org-role-table :is(th, td, button) {
+    padding-inline: 0.25rem;
+    font-size: 0.8125rem;
+  }
+}

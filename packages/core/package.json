@@ -1,0 +1,73 @@
+{
+  "name": "@effect-auth-ui/core",
+  "version": "0.1.0-beta.1",
+  "private": true,
+  "description": "Authorization policies, administrator grants and transaction guards for Effect applications.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kattsushi/effect-auth-ui.git",
+    "directory": "packages/core"
+  },
+  "files": [
+    "dist/Authorization.js",
+    "dist/Authorization.d.ts",
+    "dist/Identity.js",
+    "dist/Identity.d.ts",
+    "dist/TransactionGuard.js",
+    "dist/TransactionGuard.d.ts",
+    "dist/LICENSE"
+  ],
+  "type": "module",
+  "exports": {
+    "./Authorization": {
+      "types": "./dist/Authorization.d.ts",
+      "import": "./dist/Authorization.js"
+    },
+    "./Identity": {
+      "types": "./dist/Identity.d.ts",
+      "import": "./dist/Identity.js"
+    },
+    "./TransactionGuard": {
+      "types": "./dist/TransactionGuard.d.ts",
+      "import": "./dist/TransactionGuard.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node ../../scripts/package-license.mjs",
+    "prepack": "pnpm build",
+    "test": "vitest run --config ../vitest.config.mjs --configLoader native test/",
+    "check": "pnpm build && pnpm typecheck && pnpm test",
+    "typecheck": "effect-tsgo tsc@7.0.2 -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@types/node": "26.6.12",
+    "effect": "4.2.1",
+    "typescript": "7.0.2",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "effect": "^4.2.1"
+  },
+  "nx": {
+    "targets": {
+      "check": {
+        "executor": "nx:noop"
+      },
+      "typecheck": {
+        "dependsOn": [
+          "build"
+        ]
+      },
+      "test": {
+        "dependsOn": [
+          "build"
+        ]
+      }
+    }
+  }
+}
