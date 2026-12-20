@@ -66,20 +66,47 @@ license covers its UI here; the companion notice is retained for context.
 | Tabler.txt | [Tabler](https://github.com/tabler/tabler-icons/blob/master/LICENSE) for Nova theme icons |
 | Tailwind.txt | [Tailwind 4.3.3](https://raw.githubusercontent.com/tailwindlabs/tailwindcss/v4.3.3/LICENSE) for Nova's prebuilt CSS |
 | Fflate.txt | [Pagefind 1.6.0 gz.js](https://github.com/CloudCannon/pagefind/blob/caf02f74cfc7fc4c27c4c4a1a825f7e6a357cbb8/pagefind_web_js/lib/gz.js) MIT header for fflate in `pagefind.js` and `pagefind-worker.js` |
+| PagefindWasm.txt | [Pagefind web license](https://github.com/CloudCannon/pagefind/blob/caf02f74cfc7fc4c27c4c4a1a825f7e6a357cbb8/pagefind_web/LICENSE) and the runtime notices listed below |
 | Minicbor.txt | [minicbor 2.3.1](https://docs.rs/crate/minicbor/2.3.1/source/LICENSE.md) Blue Oak Model License 1.0.0 for both English and fallback Pagefind WASM binaries |
 | Mark.txt | [mark.js 8.11.1](https://github.com/julkue/mark.js/blob/8.11.1/LICENSE) in Pagefind Highlight |
 | Svelte.txt | [Svelte 4.2.20](https://unpkg.com/svelte@4.2.20/LICENSE.md) pinned by the [Pagefind 1.6.0 UI lockfile](https://github.com/CloudCannon/pagefind/blob/caf02f74cfc7fc4c27c4c4a1a825f7e6a357cbb8/pagefind_ui/default/package-lock.json) |
 
-When upgrading Pagefind, compare the embedded code and WASM dependencies with
-upstream again. Update the fflate and minicbor snapshots and their SHA-256
-checks in `scripts/build-notices.mjs` only after reviewing the license texts.
+### Pagefind 1.6.0 search runtime
+
+The [web manifest](https://github.com/CloudCannon/pagefind/blob/caf02f74cfc7fc4c27c4c4a1a825f7e6a357cbb8/pagefind_web/Cargo.toml)
+and [lockfile](https://github.com/CloudCannon/pagefind/blob/caf02f74cfc7fc4c27c4c4a1a825f7e6a357cbb8/pagefind_web/Cargo.lock)
+identify the runtime candidates for the English and fallback WASM files.
+We include their notices conservatively, not as proof that every crate survives
+optimization. The lockfile also lists build tools and optional features such as
+Serde and Borsh that the web build does not request.
+
+- `pagefind_stem` 1.0.0: preserve both the rust-stemmers MIT notice and the
+  Snowball binary redistribution terms from [src/lib.rs](https://docs.rs/crate/pagefind_stem/1.0.0/source/src/lib.rs).
+- For dual-licensed crates use `LICENSE-MIT` from the locked crates.io archives.
+  Group identical texts for bit-set and bit-vec; wasm-bindgen, wasm-bindgen-shared
+  and cfg-if; and write-json, once_cell and unicode-ident. Keep unicode-ident's
+  `LICENSE-UNICODE` as well. The snapshot lists the individual versions.
+- hifijson 0.5.0 declares MIT without a license file. The [upstream MIT text](https://github.com/01mf02/hifijson/blob/91e6e0639e321f7d2d1e28c0eefb4a9fe6dbad33/LICENSE-MIT)
+  matches the write-json terms. Keep minicbor's separate Blue Oak license.
+
+On upgrades, verify archive checksums against the upstream lockfile, review
+source headers and license files, then update the affected snapshots and
+SHA-256 checks in `scripts/build-notices.mjs` together.
+
+### Icons and renderer
+
+All eleven SVG sources match [Nova 0.12.3's icon directory](https://github.com/ocavue/starlight-theme-nova/tree/1e7dda1e77cadce133578f7465d9a55cb7c6d344/packages/starlight-theme-nova/src/icons).
+Nova identifies the authors but not the original icon releases. Retain the
+Lucide ISC, Feather MIT and Tabler MIT notices; these terms require notices,
+not release identifiers.
+
+The [published Astro Effect UI package](https://www.npmjs.com/package/@opsydyn/astro-effect-ui/v/1.0.0-next.6)
+declares MIT but supplies no copyright notice. Include its package name,
+version, source link and MIT terms. Do not infer an owner or year from the
+publisher or borrow a notice from another package in the monorepo. Recheck
+the published files on upgrade and preserve any notice supplied by the author.
 
 ## Before distributing a build
-
-Confirm the original copyright notice for `@opsydyn/astro-effect-ui`
-1.0.0-next.6 (MIT declaration only), the remaining Pagefind WASM
-dependencies and other embedded assets, and the exact upstream revisions of the icons.
-These notices do not clear those items or effectcn for redistribution.
 
 Review the Stack Effect templates and the third-party code, fonts and styles
 actually included in each artifact. Include all required licenses and notices.
