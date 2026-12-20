@@ -1,7 +1,6 @@
 {
   "name": "@effect-auth-ui/core",
   "version": "0.1.0-beta.1",
-  "private": true,
   "description": "Authorization policies, administrator grants and transaction guards for Effect applications.",
   "license": "MIT",
   "repository": {

@@ -13,13 +13,14 @@ const { version: beta } = JSON.parse(
 )
 const pin = (name) => `@effect-auth-ui/${name}@${beta}`
 
-test("private beta packages and registry dependencies stay synchronized", async () => {
+test("beta packages and registry dependencies stay synchronized", async () => {
   for (const name of ["core", "account", "admin", "organizations"]) {
     const file = new URL(`../packages/${name}/package.json`, import.meta.url)
     const pkg = JSON.parse(await readFile(file, "utf8"))
     assert.equal(pkg.name, `@effect-auth-ui/${name}`)
     assert.equal(pkg.version, beta, name)
-    assert.equal(pkg.private, true, name)
+    assert.equal(Object.hasOwn(pkg, "private"), false, name)
+    assert.deepEqual(pkg.publishConfig, { access: "public" }, name)
     assert.ok(pkg.description?.trim(), name)
     if (name === "admin" || name === "organizations") {
       assert.equal(pkg.peerDependencies["@effect-auth-ui/core"], beta, name)
