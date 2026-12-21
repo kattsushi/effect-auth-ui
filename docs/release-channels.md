@@ -31,6 +31,12 @@ until the public package names and initial publication have been approved.
 
 Use `@unstable`, `@beta` or an exact version, not semver ordering, to select a
 channel. In particular `beta.1.dev.42` sorts after `beta.1` under SemVer.
+On first publication npm may also assign `latest` despite the explicit tag.
+Subsequent development builds request only `unstable`. After each upload the
+workflow checks public metadata for up to ten minutes, waiting for both the
+version and its channel tag. It never repeats the upload while waiting. A
+conflicting checksum stops publication immediately.
+
 Publishing four packages is not atomic. On failure verify npm versions, integrity
 and tags before retrying. Matching uploads are skipped; mismatches stop delivery.
 Never move an existing Git tag. Archive restoration requires each previous
