@@ -39,5 +39,25 @@ integration with a new reviewed merge. For a production correction, prepare a
 new beta rather than moving existing tags. Rerun a failed deployment only if
 its artifact is still available. Integration must match current master; production
 must match its approved release SHA and the complete published catalog. For PR
-cleanup retry the original close workflow after checking the PR remains closed.
+cleanup, confirm the PR is still closed and rerun the **Alchemy** run triggered
+by **Preview closed**. Never rerun a deployment to request cleanup.
+
+## PR preview lifecycle
+
+For internal PRs against `master`, CI supplies static files only. Alchemy runs
+from `master`, checks the current PR head, and uses the `preview` environment.
+After deployment it checks the public homepage and compares the served registry
+with the prepared copy. A separate job with PR write permission updates a single
+GitHub Actions comment with both links, the commit and the run. It has no
+checkout or Cloudflare credentials. A failed deployment does not advertise a
+new URL; an older comment still identifies the last successful commit.
+
+On close or merge, `preview-closed.yml` runs without permissions or checkout.
+Its run name is a hint, not authorization. Alchemy validates the workflow,
+repository, PR number, head SHA and closed state before destroying `pr-N`.
+It marks an existing comment as removed without posting a new one. Preview
+runs queue together so a close cannot race an in-flight update. Production
+and integration use a separate queue. No `pull_request_target` exception is
+needed. If the close signal is missing (for example, a PR with merge conflicts),
+check for a remaining preview before assuming cleanup succeeded.
 Disabling delivery does not cancel active operations or remove Workers.

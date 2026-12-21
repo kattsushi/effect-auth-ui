@@ -1,0 +1,15 @@
+name: Preview closed
+run-name: pr-${{ github.event.number }}@${{ github.event.pull_request.head.sha }}
+
+on:
+  pull_request:
+    types: [closed]
+
+# A routing hint only. Alchemy independently checks the live PR from master.
+permissions: {}
+jobs:
+  signal:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo 'Check preview cleanup eligibility in Alchemy.'
