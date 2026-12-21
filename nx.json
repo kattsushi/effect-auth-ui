@@ -32,6 +32,19 @@
     "registry": [
       "{workspaceRoot}/registry.json",
       "{workspaceRoot}/registry/**/*"
+    ],
+    "exampleDeployment": [
+      "{projectRoot}/src/**/*",
+      "{projectRoot}/index.html",
+      "{projectRoot}/components.json",
+      "{projectRoot}/vite.config.ts",
+      "{projectRoot}/tsconfig*.json",
+      "{workspaceRoot}/packages/config-typescript/base.json",
+      "{workspaceRoot}/packages/{core,account,admin,organizations}/src/**/*",
+      "{workspaceRoot}/packages/{core,account,admin,organizations}/tsconfig*.json",
+      {
+        "runtime": "node --version"
+      }
     ]
   },
   "targetDefaults": {
