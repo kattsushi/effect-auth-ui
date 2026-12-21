@@ -6,7 +6,7 @@ import { join, resolve } from "node:path"
 import test from "node:test"
 
 // Use a private PATH with only fixture commands. Never invoke npm or a live registry.
-function simulate(t, channel, existing = "") {
+function simulate(t, channel, existing = "", scenario = "immediate") {
   const dir = mkdtempSync(join(tmpdir(), "npm-test-"))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const version = channel === "beta" ? "0.1.0-beta.1" : "0.1.0-beta.1.dev.42"
@@ -33,7 +33,19 @@ echo "$1 \${2##*/} $3 $4 $5 $6 $7 $8 $9"
     `import {createHash} from 'node:crypto'
 const integrity='sha512-'+createHash('sha512').update('test').digest('base64')
 let calls=0
-globalThis.fetch=async()=>Response.json(++calls<=4 ? {versions:{},'dist-tags':{${channel}:'${existing}'}} : {versions:{'${version}':{dist:{integrity}}},'dist-tags':{${channel}:'${version}'}})`,
+const scenario='${scenario}'
+const prior={versions:{},'dist-tags':{${channel}:'${existing}'}}
+const published={versions:{'${version}':{dist:{integrity}}},'dist-tags':{${channel}:'${version}'}}
+globalThis.setTimeout=(done)=>queueMicrotask(done)
+globalThis.fetch=async()=>{
+  if(++calls<=4) return Response.json(prior)
+  if(scenario==='delayed' && calls===5) return new Response(null,{status:404})
+  if(scenario==='delayed' && calls===6) return Response.json(prior)
+  if(scenario==='delayed' && calls===7) return Response.json({...published,'dist-tags':prior['dist-tags']})
+  if(scenario==='timeout') return Response.json(prior)
+  if(scenario==='conflict') published.versions['${version}'].dist.integrity='wrong'
+  return Response.json(published)
+}`,
   )
   const result = spawnSync(
     process.execPath,
@@ -47,6 +59,7 @@ globalThis.fetch=async()=>Response.json(++calls<=4 ? {versions:{},'dist-tags':{$
     ],
     {
       cwd: dir,
+      timeout: 5000,
       encoding: "utf8",
       env: {
         PATH: dir,
@@ -83,4 +96,23 @@ for (const channel of ["unstable", "beta"]) {
     assert.equal(result.stdout, "")
     assert.match(result.stderr, /Stale/)
   })
+  test(`${channel}: wait for the version and tag without publishing twice`, (t) => {
+    const { result, expected } = simulate(t, channel, "", "delayed")
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(result.stdout, expected)
+    assert.equal(result.stderr, "")
+  })
+  for (const scenario of ["timeout", "conflict"]) {
+    test(`${channel}: stop after Core on ${scenario}`, (t) => {
+      const { result, expected } = simulate(t, channel, "", scenario)
+      assert.equal(result.status, 1)
+      assert.equal(result.stdout, expected.split("\n")[0] + "\n")
+      assert.match(
+        result.stderr,
+        scenario === "timeout"
+          ? /Timed out waiting for @effect-auth-ui\/core/
+          : /conflicting tarball/,
+      )
+    })
+  }
 }

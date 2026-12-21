@@ -19,11 +19,32 @@ assert.equal(
   channel === "beta" ? "workflow_dispatch" : "workflow_run",
 )
 
-async function metadata(name) {
-  const response = await fetch(registry + name.replace("/", "%2f"), { redirect: "error" })
+async function metadata(name, signal) {
+  const response = await fetch(registry + name.replace("/", "%2f"), { redirect: "error", signal })
   if (response.status === 404) return { versions: {}, "dist-tags": {} }
   assert.ok(response.ok, `${name}: registry ${response.status}`)
   return response.json()
+}
+
+// npm can acknowledge an upload before the version or its tag is readable.
+// Retry only public reads, never the upload itself.
+async function verifyUpload(name, integrity) {
+  const deadline = Date.now() + 10 * 60_000
+  for (let attempt = 0; attempt <= 40; attempt++) {
+    const remaining = deadline - Date.now()
+    if (remaining <= 0) break
+    const published = await metadata(name, AbortSignal.timeout(remaining))
+    const entry = published.versions[version]
+    if (entry) {
+      assert.equal(entry.dist.integrity, integrity, `${name}: conflicting tarball`)
+      if (published["dist-tags"][channel] === version) return
+    }
+    if (attempt < 40)
+      await new Promise((done) => setTimeout(done, Math.min(15_000, deadline - Date.now())))
+  }
+  throw new Error(
+    `Timed out waiting for ${name}@${version} on ${channel}; check npm before retrying`,
+  )
 }
 
 const pending = []
@@ -79,7 +100,5 @@ for (const { name, file, integrity } of pending) {
     ],
     { stdio: "inherit" },
   )
-  const published = await metadata(name)
-  assert.equal(published.versions[version]?.dist.integrity, integrity, name)
-  assert.equal(published["dist-tags"][channel], version, name)
+  await verifyUpload(name, integrity)
 }
