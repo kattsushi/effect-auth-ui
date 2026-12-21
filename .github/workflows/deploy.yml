@@ -23,7 +23,7 @@ jobs:
       vars.ALCHEMY_ENABLED == 'true' && github.ref == 'refs/heads/master' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      (((github.event.workflow_run.name == 'CI' || github.event.workflow_run.name == 'Preview closed') &&
+      (((github.event.workflow_run.name == 'CI' || github.event.workflow_run.path == '.github/workflows/preview-closed.yml') &&
         github.event.workflow_run.event == 'pull_request') ||
        (vars.RELEASE_ENABLED == 'true' && github.event.workflow_run.name == 'Release' &&
         (github.event.workflow_run.event == 'workflow_dispatch' || github.event.workflow_run.event == 'workflow_run')))
@@ -66,7 +66,7 @@ jobs:
             esac
           else
             jq -e '.event == "pull_request"' <<< "$run" >/dev/null || exit 0
-            if jq -e '.name == "Preview closed" and .path == ".github/workflows/preview-closed.yml"' <<< "$run" >/dev/null; then
+            if jq -e '.path == ".github/workflows/preview-closed.yml"' <<< "$run" >/dev/null; then
               title=$(jq -er .display_title <<< "$run")
               [[ $title =~ ^pr-([1-9][0-9]{0,14})@([0-9a-f]{40})$ ]] || exit 0
               number=${BASH_REMATCH[1]}
@@ -151,7 +151,7 @@ jobs:
           number=${STAGE#pr-}
           state=open
           sha=$(jq -er .workflow_run.head_sha "$GITHUB_EVENT_PATH")
-          if jq -e '.workflow_run.name == "Preview closed"' "$GITHUB_EVENT_PATH" >/dev/null; then
+          if jq -e '.workflow_run.path == ".github/workflows/preview-closed.yml"' "$GITHUB_EVENT_PATH" >/dev/null; then
             state=closed
             sha=$(jq -er '.workflow_run.display_title | split("@")[1]' "$GITHUB_EVENT_PATH")
           fi
