@@ -29,7 +29,7 @@ const sha = "a".repeat(40)
 const signal = {
   ...run,
   event: "pull_request",
-  name: "Preview closed",
+  name: `pr-42@${sha}`,
   path: ".github/workflows/preview-closed.yml",
   display_title: `pr-42@${sha}`,
   pull_requests: [],
@@ -167,6 +167,8 @@ test("only the successful manual release workflow can supply a production site",
 test("trusted delivery is opt-in, read-only and serializes cleanup with updates", () => {
   for (const pattern of [
     /workflows: \[CI, Release, Preview closed\]/,
+    /github\.event\.workflow_run\.path == '\.github\/workflows\/preview-closed\.yml'/,
+    /\.workflow_run\.path == "\.github\/workflows\/preview-closed\.yml"/,
     /workflow_run.event == 'pull_request' && 'previews'/,
     /queue: max/,
     /vars.ALCHEMY_ENABLED == 'true'/,
