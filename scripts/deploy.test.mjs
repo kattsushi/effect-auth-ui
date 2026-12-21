@@ -25,6 +25,15 @@ const run = {
 }
 const preview = { ...run, event: "pull_request", pull_requests: [pr] }
 const close = { ...pr, state: "closed" }
+const sha = "a".repeat(40)
+const signal = {
+  ...run,
+  event: "pull_request",
+  name: "Preview closed",
+  path: ".github/workflows/preview-closed.yml",
+  display_title: `pr-42@${sha}`,
+  pull_requests: [],
+}
 const delivery = {
   ...run,
   name: "Release",
@@ -36,11 +45,6 @@ const delivery = {
 function select(t, event, live = {}) {
   const dir = mkdtempSync(join(tmpdir(), "eau-stage-"))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
-  const trigger = event.inputs
-    ? "workflow_dispatch"
-    : event.pull_request
-      ? "pull_request_target"
-      : "workflow_run"
   writeFileSync(join(dir, "event"), JSON.stringify(event))
   writeFileSync(join(dir, "output"), "")
   writeFileSync(
@@ -69,7 +73,7 @@ function select(t, event, live = {}) {
         HOME: dir,
         PATH: process.env.PATH,
         GITHUB_REPOSITORY: repository,
-        GITHUB_EVENT_NAME: trigger,
+        GITHUB_EVENT_NAME: "workflow_run",
         GITHUB_EVENT_PATH: "event",
         GITHUB_OUTPUT: "output",
       },
@@ -117,10 +121,28 @@ test("current master and same-repository open PRs select the matching CI artifac
 
 test("only a still-closed matching PR can be destroyed, even after retargeting", (t) => {
   for (const ref of ["master", "maintenance"]) {
-    const pull = { ...close, base: { ...base, ref } }
-    const event = { action: "closed", pull_request: pull }
+    const pull = { ...close, head: { ...head, sha }, base: { ...base, ref } }
+    const event = { workflow_run: signal }
     assert.deepEqual(select(t, event, { "pulls/42": pull }), allow("stage=pr-42\n"))
-    assert.deepEqual(select(t, event), skip)
+    assert.deepEqual(select(t, event, { "pulls/42": { ...pull, state: "open" } }), skip)
+    for (const change of [
+      { path: run.path },
+      { event: "push" },
+      { conclusion: "failure" },
+      { head_repository: null },
+      { display_title: "pr-42@not-a-sha" },
+      { display_title: `pr-42@${sha} extra` },
+    ])
+      assert.deepEqual(
+        select(t, { workflow_run: { ...signal, ...change } }, { "pulls/42": pull }),
+        skip,
+      )
+    for (const change of [
+      { number: 43 },
+      { head: { sha, repo: { full_name: "fork/ui" } } },
+      { base: { repo: { full_name: "other/app" } } },
+    ])
+      assert.deepEqual(select(t, event, { "pulls/42": { ...pull, ...change } }), skip)
     assert.deepEqual(
       select(t, event, { "pulls/42": { ...pull, head: { ...head, sha: "new" } } }),
       skip,
@@ -144,7 +166,9 @@ test("only the successful manual release workflow can supply a production site",
 
 test("trusted delivery is opt-in, read-only and serializes cleanup with updates", () => {
   for (const pattern of [
-    /pull_request_target:\s+types: \[closed\]/,
+    /workflows: \[CI, Release, Preview closed\]/,
+    /workflow_run.event == 'pull_request' && 'previews'/,
+    /queue: max/,
     /vars.ALCHEMY_ENABLED == 'true'/,
     /ref: refs\/heads\/master/,
     /cancel-in-progress: false/,
@@ -152,12 +176,127 @@ test("trusted delivery is opt-in, read-only and serializes cleanup with updates"
     /run-id: \$\{\{ steps.select.outputs.run \}\}/,
   ])
     assert.match(workflow, pattern)
-  assert.doesNotMatch(workflow, /github.event.pull_request.head.ref|: write|cache: pnpm/)
+  const [deploy, comment] = workflow.split("\n  comment:\n")
+  assert.doesNotMatch(
+    deploy,
+    /pull_request_target|github.event.pull_request.head.ref|: write|cache: pnpm/,
+  )
+  assert.match(comment, /needs: deliver/)
+  assert.match(comment, /pull-requests: write/)
+  assert.doesNotMatch(comment, /checkout|CLOUDFLARE|secrets\.|download-artifact/)
+  const relay = readFileSync(
+    new URL("../.github/workflows/preview-closed.yml", import.meta.url),
+    "utf8",
+  )
+  assert.match(relay, /pull_request:\s+types: \[closed\]/)
+  assert.match(relay, /permissions: \{\}/)
+  assert.doesNotMatch(relay, /uses:|secrets\.|environment:|pull_request_target/)
 })
 
 test("a later master merge must not cancel an approved beta or redeploy stale main", (t) => {
   const later = { "commits/master": { sha: "later" } }
   assert.deepEqual(select(t, { workflow_run: delivery }, later), skip)
   const official = { ...delivery, event: "workflow_dispatch" }
-  assert.deepEqual(select(t, { workflow_run: official }, later), allow("stage=prod\nrun=7\nattempt=2\n"))
+  assert.deepEqual(
+    select(t, { workflow_run: official }, later),
+    allow("stage=prod\nrun=7\nattempt=2\n"),
+  )
+})
+
+test("one bot comment follows the live preview and never edits a user comment", (t) => {
+  const block = workflow.match(
+    /- name: Update preview comment[\s\S]*?run: \|\n((?:          .*\n)+)/,
+  )[1]
+  const dir = mkdtempSync(join(tmpdir(), "eau-comment-"))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const origin = "https://pr-42-effect-auth-ui-main.example.workers.dev"
+  function notify(state, live, comments) {
+    writeFileSync(join(dir, "pull"), JSON.stringify({ ...pr, state: live, head: { ...head, sha } }))
+    writeFileSync(join(dir, "pages"), JSON.stringify(comments))
+    const mock = `gh() {
+      case "$2" in
+        repos/example/ui/pulls/42) jq . pull ;;
+        --paginate) jq . pages ;;
+        --method) printf '%s %s %s\\n' "$3" "$4" "$6" ;;
+        *) exit 9 ;;
+      esac
+    }`
+    const result = spawnSync(
+      "bash",
+      ["--noprofile", "--norc", "-euo", "pipefail", "-c", `${mock}\n${block}`],
+      {
+        cwd: dir,
+        encoding: "utf8",
+        env: {
+          PATH: process.env.PATH,
+          GITHUB_REPOSITORY: repository,
+          STAGE: "pr-42",
+          SHA: sha,
+          STATE: state,
+          ORIGIN: origin,
+          GITHUB_RUN_ID: "71",
+        },
+      },
+    )
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(result.stderr, "")
+    return result.stdout
+  }
+  const marker = "<!-- eau-preview -->"
+  const human = { id: 4, user: { login: "contributor" }, body: marker }
+  const pages = [[human], [{ ...human, id: 5, user: { login: "github-actions[bot]" } }]]
+  const created = notify("open", "open", [[human]])
+  assert.ok(created.startsWith(`POST repos/example/ui/issues/42/comments body=${marker}`))
+  assert.ok(created.includes(origin + "/r/registry.json") && created.includes(sha.slice(0, 7)))
+  assert.equal(
+    notify("open", "open", pages),
+    created.replace(
+      "POST repos/example/ui/issues/42/comments",
+      "PATCH repos/example/ui/issues/comments/5",
+    ),
+  )
+  assert.equal(notify("closed", "open", pages), "")
+  assert.equal(notify("open", "closed", pages), "")
+  assert.equal(notify("closed", "closed", []), "")
+  const removed = notify("closed", "closed", pages)
+  assert.ok(removed.startsWith("PATCH repos/example/ui/issues/comments/5"))
+  assert.ok(removed.includes("removed") && !removed.includes(origin))
+})
+
+test("announce only a reachable preview with the deployed registry", (t) => {
+  const block = workflow.match(
+    /- name: Verify public preview[\s\S]*?run: \|\n((?:          .*\n)+)/,
+  )[1]
+  const dir = mkdtempSync(join(tmpdir(), "eau-url-"))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  writeFileSync(join(dir, "registry.json"), "expected")
+  const mock = `curl() {
+    case "\${!#}" in
+      https://pr-42.example/) return "$HOME_STATUS" ;;
+      https://pr-42.example/r/registry.json) printf '%s' "$REGISTRY" ;;
+      *) exit 9 ;;
+    esac
+  }`
+  for (const [home, registry, ok] of [
+    ["0", "expected", true],
+    ["22", "expected", false],
+    ["0", "old", false],
+  ]) {
+    const result = spawnSync(
+      "bash",
+      ["--noprofile", "--norc", "-euo", "pipefail", "-c", `${mock}\n${block}`],
+      {
+        cwd: dir,
+        encoding: "utf8",
+        env: {
+          PATH: process.env.PATH,
+          HOME_STATUS: home,
+          REGISTRY: registry,
+          EXPECTED: join(dir, "registry.json"),
+          ORIGIN: "https://pr-42.example",
+        },
+      },
+    )
+    assert.equal(result.status === 0, ok, result.stderr)
+  }
 })

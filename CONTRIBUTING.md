@@ -111,7 +111,7 @@ Stack Effect catalog is staged. When explicitly enabled, CI retains only the sta
 
 The separate [Alchemy workflow](docs/deployment.md) owns deployments and is disabled by default. CI checks one static directory: docs at `site/` and registry JSON at `site/r/`. Nx prepares versions and release notes; it does not choose a deployment target. Never deploy a PR from this verification workflow.
 
-- Eligible pull requests: isolated `pr-<number>` preview. Closing a PR automatically removes only that preview when delivery is enabled. Forks receive verification only.
+- Eligible pull requests: isolated `pr-<number>` preview. After deployment, a single bot comment links to the verified docs and registry. Closing a PR triggers [cleanup](docs/deployment.md#pr-preview-lifecycle) of only that preview when delivery is enabled. Forks receive verification only.
 - Green `master`: [Release](docs/release-channels.md) publishes `unstable` before integration stage `main` when enabled. This is an environment, not a branch rename.
 - Approved manual beta release: stage `prod`, from the verified release artifact only. A manual CI run or a push to `master` cannot promote production.
 

@@ -2,11 +2,15 @@ name: Alchemy
 
 on:
   workflow_run:
-    workflows: [CI, Release]
+    workflows: [CI, Release, Preview closed]
     types: [completed]
-  # Closing a retargeted PR must still remove its Worker. Only master code runs.
-  pull_request_target:
-    types: [closed]
+
+# A closed PR may have no associated pull_requests in workflow_run. Serialize
+# preview updates, cleanup and comments together, without trusting a PR title.
+concurrency:
+  group: alchemy-${{ github.event.workflow_run.event == 'pull_request' && 'previews' || github.event.workflow_run.name == 'Release' && 'release' || github.run_id }}
+  cancel-in-progress: false
+  queue: max
 
 permissions:
   actions: read
@@ -17,19 +21,20 @@ jobs:
   deliver:
     if: >-
       vars.ALCHEMY_ENABLED == 'true' && github.ref == 'refs/heads/master' &&
-      ((github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository) ||
-       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.head_repository.full_name == github.repository &&
-        ((github.event.workflow_run.name == 'CI' && github.event.workflow_run.event == 'pull_request') ||
-         (vars.RELEASE_ENABLED == 'true' && github.event.workflow_run.name == 'Release' &&
-          (github.event.workflow_run.event == 'workflow_dispatch' || github.event.workflow_run.event == 'workflow_run')))))
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (((github.event.workflow_run.name == 'CI' || github.event.workflow_run.name == 'Preview closed') &&
+        github.event.workflow_run.event == 'pull_request') ||
+       (vars.RELEASE_ENABLED == 'true' && github.event.workflow_run.name == 'Release' &&
+        (github.event.workflow_run.event == 'workflow_dispatch' || github.event.workflow_run.event == 'workflow_run')))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: ${{ github.event.workflow_run.event == 'workflow_dispatch' && 'prod' || github.event.workflow_run.event == 'workflow_run' && 'main' || 'preview' }}
-    concurrency:
-      group: alchemy-${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || github.event_name }}
-      cancel-in-progress: false
-      queue: max
+    outputs:
+      stage: ${{ steps.preview.outputs.stage }}
+      sha: ${{ steps.preview.outputs.sha }}
+      state: ${{ steps.preview.outputs.state }}
+      origin: ${{ steps.preview.outputs.origin }}
     steps:
       # This is the trusted control plane. Never check out, build or import PR code.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -60,31 +65,31 @@ jobs:
               *) exit 0 ;;
             esac
           else
-            if [[ $GITHUB_EVENT_NAME == pull_request_target ]]; then
-              [[ $(event .action) == closed ]] || exit 0
-              pull=$(event .pull_request)
+            jq -e '.event == "pull_request"' <<< "$run" >/dev/null || exit 0
+            if jq -e '.name == "Preview closed" and .path == ".github/workflows/preview-closed.yml"' <<< "$run" >/dev/null; then
+              title=$(jq -er .display_title <<< "$run")
+              [[ $title =~ ^pr-([1-9][0-9]{0,14})@([0-9a-f]{40})$ ]] || exit 0
+              number=${BASH_REMATCH[1]}
+              sha=${BASH_REMATCH[2]}
               state=closed
             else
-              jq -e '.name == "CI" and .path == ".github/workflows/ci.yml"' <<< "$run" >/dev/null || exit 0
-              pull=$(jq -ec 'select(.event == "pull_request" and (.pull_requests|length) == 1 and .pull_requests[0].head.sha == .head_sha and .pull_requests[0].base.ref == "master") | .pull_requests[0]' <<< "$run") || exit 0
-              state=open
-            fi
-            if [[ -n ${pull:-} ]]; then
+              pull=$(jq -ec 'select(.name == "CI" and .path == ".github/workflows/ci.yml" and (.pull_requests|length) == 1 and .pull_requests[0].head.sha == .head_sha and .pull_requests[0].base.ref == "master") | .pull_requests[0]' <<< "$run") || exit 0
               number=$(jq -r .number <<< "$pull")
               [[ $number =~ ^[1-9][0-9]{0,14}$ ]] || exit 0
-              current=$(api "pulls/$number")
-              jq -e --argjson pr "$pull" --arg state "$state" --arg repo "$GITHUB_REPOSITORY" '
-                .number == $pr.number and .state == $state and .head.sha == $pr.head.sha and
-                .base.ref == $pr.base.ref and .head.repo.full_name == $repo and .base.repo.full_name == $repo' <<< "$current" >/dev/null || exit 0
-              stage=pr-$number
+              sha=$(jq -er .head.sha <<< "$pull")
+              state=open
             fi
+            current=$(api "pulls/$number")
+            jq -e --argjson number "$number" --arg sha "$sha" --arg state "$state" --arg repo "$GITHUB_REPOSITORY" '
+              .number == $number and .state == $state and .head.sha == $sha and
+              .head.repo.full_name == $repo and .base.repo.full_name == $repo and
+              ($state == "closed" or .base.ref == "master")' <<< "$current" >/dev/null || exit 0
+            stage=pr-$number
           fi
-          if [[ $GITHUB_EVENT_NAME != pull_request_target ]]; then
-            jq -e --arg repo "$GITHUB_REPOSITORY" '.status == "completed" and .conclusion == "success" and .head_repository.full_name == $repo' <<< "$run" >/dev/null || exit 0
-            echo "stage=$stage" >> "$GITHUB_OUTPUT"
+          jq -e --arg repo "$GITHUB_REPOSITORY" '.status == "completed" and .conclusion == "success" and .head_repository.full_name == $repo' <<< "$run" >/dev/null || exit 0
+          echo "stage=$stage" >> "$GITHUB_OUTPUT"
+          if [[ ${state:-} != closed ]]; then
             jq -r '"run=\(.id)\nattempt=\(.run_attempt)"' <<< "$run" >> "$GITHUB_OUTPUT"
-          else
-            echo "stage=$stage" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.select.outputs.stage != ''
         run: pnpm --filter effect-auth-ui install --frozen-lockfile --strict-peer-dependencies --ignore-scripts
@@ -134,10 +139,34 @@ jobs:
           await prepareSite(EAU_SITE, STAGE, origin)
           console.log(`Prepared ${origin}`)
           JS
+      - name: Recheck preview immediately before changing Cloudflare
+        if: startsWith(steps.select.outputs.stage, 'pr-')
+        id: preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE: ${{ steps.select.outputs.stage }}
+          SUBDOMAIN: ${{ vars.WORKERS_SUBDOMAIN }}
+        shell: bash
+        run: |
+          number=${STAGE#pr-}
+          state=open
+          sha=$(jq -er .workflow_run.head_sha "$GITHUB_EVENT_PATH")
+          if jq -e '.workflow_run.name == "Preview closed"' "$GITHUB_EVENT_PATH" >/dev/null; then
+            state=closed
+            sha=$(jq -er '.workflow_run.display_title | split("@")[1]' "$GITHUB_EVENT_PATH")
+          fi
+          [[ $sha =~ ^[0-9a-f]{40}$ && $SUBDOMAIN =~ ^[a-z0-9-]{1,63}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$number" | jq -e --arg state "$state" --arg sha "$sha" --arg repo "$GITHUB_REPOSITORY" '
+            .state == $state and .head.sha == $sha and .head.repo.full_name == $repo and
+            .base.repo.full_name == $repo and ($state == "closed" or .base.ref == "master")' >/dev/null
+          echo "stage=$STAGE" >> "$GITHUB_OUTPUT"
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "origin=https://$STAGE-effect-auth-ui-main.$SUBDOMAIN.workers.dev" >> "$GITHUB_OUTPUT"
       - name: Apply the selected Alchemy stage
         if: steps.select.outputs.stage != ''
         env:
-          ACTION: ${{ github.event_name == 'pull_request_target' && 'destroy' || 'deploy' }}
+          ACTION: ${{ steps.preview.outputs.state == 'closed' && 'destroy' || 'deploy' }}
           STAGE: ${{ steps.select.outputs.stage }}
           EAU_SITE: ${{ runner.temp }}/static-site
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -149,3 +178,51 @@ jobs:
             deploy:main|deploy:prod|deploy:pr-[1-9]*) node_modules/.bin/alchemy deploy --stage "$STAGE" --yes ;;
             *) exit 1 ;;
           esac
+      - name: Verify public preview
+        if: steps.preview.outputs.state == 'open'
+        env:
+          ORIGIN: ${{ steps.preview.outputs.origin }}
+          EXPECTED: ${{ runner.temp }}/static-site/r/registry.json
+        shell: bash
+        run: |
+          options=(--fail --silent --show-error --retry 5 --retry-all-errors --max-time 15)
+          curl "${options[@]}" --output /dev/null "$ORIGIN/"
+          curl "${options[@]}" "$ORIGIN/r/registry.json" | cmp - "$EXPECTED"
+
+  comment:
+    needs: deliver
+    if: startsWith(needs.deliver.outputs.stage, 'pr-')
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Update preview comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE: ${{ needs.deliver.outputs.stage }}
+          SHA: ${{ needs.deliver.outputs.sha }}
+          STATE: ${{ needs.deliver.outputs.state }}
+          ORIGIN: ${{ needs.deliver.outputs.origin }}
+        shell: bash
+        run: |
+          number=${STAGE#pr-}
+          repo="repos/$GITHUB_REPOSITORY"
+          marker='<!-- eau-preview -->'
+          pages=$(gh api --paginate --slurp "$repo/issues/$number/comments?per_page=100")
+          id=$(jq -r --arg marker "$marker" '[.[][] | select(.user.login == "github-actions[bot]" and (.body | startswith($marker)))][0].id // empty' <<< "$pages")
+          current=$(gh api "$repo/pulls/$number")
+          jq -e --arg state "$STATE" --arg sha "$SHA" --arg repo "$GITHUB_REPOSITORY" '
+            .state == $state and .head.sha == $sha and .head.repo.full_name == $repo and
+            .base.repo.full_name == $repo and ($state == "closed" or .base.ref == "master")' <<< "$current" >/dev/null || exit 0
+          if [[ $STATE == closed ]]; then
+            [[ -n $id ]] || exit 0
+            message='Preview removed.'
+          else
+            message="[Documentation]($ORIGIN/) · [Registry]($ORIGIN/r/registry.json)"
+          fi
+          body=$(printf '%s\n### Effect Auth UI preview\n%s\n\n`%s` · [Deployment](https://github.com/%s/actions/runs/%s)' "$marker" "$message" "${SHA:0:7}" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")
+          if [[ -n $id ]]; then
+            gh api --method PATCH "$repo/issues/comments/$id" -f "body=$body" --silent
+          else
+            gh api --method POST "$repo/issues/$number/comments" -f "body=$body" --silent
+          fi
