@@ -53,6 +53,7 @@
         "cache": false,
         "inputs": [
           "exampleDeployment",
+          "{workspaceRoot}/infra/workers/uicontext.ts",
           {
             "externalDependencies": [
               "@effect/sql-sqlite-node",
