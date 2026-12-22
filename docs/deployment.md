@@ -61,3 +61,37 @@ and integration use a separate queue. No `pull_request_target` exception is
 needed. If the close signal is missing (for example, a PR with merge conflicts),
 check for a remaining preview before assuming cleanup succeeded.
 Disabling delivery does not cancel active operations or remove Workers.
+
+## Example policy (offline only)
+
+`infra/demo/config.ts` describes both examples. It creates **no resources**.
+The Docs stack does not read `EAU_DEMO_POLICY`. No setting enables a deployment,
+changes billing, sends mail or affects local example apps. Run the offline checks:
+
+```sh
+pnpm exec tsc -p tsconfig.alchemy.json
+node --test scripts/alchemy.test.mjs
+```
+
+`demoPlan` reads optional JSON via Effect Config. Omit `domain` for workers.dev;
+`{"domain":"example.test","dailyRegistrations":25}` targets `effectcn.example.test`
+and `uicontext.example.test` with workers.dev disabled. Only `main` and `pr-N`
+are valid. Native previews use their parent Worker, not its public hostname.
+Protect each parent's preview destinations with Access before creating any PR preview.
+
+Limits are positive integers. Defaults are ceilings, not a price guarantee:
+`registrationsPerHour` 3 and `loginsPerMinute` 5 per IP key;
+`dailyRegistrations` 100 and `dailyAttempts` 300 (registration and login combined)
+per example and stage. `maxAccounts` 500 caps registration **reservations** until
+full dataset reset, not successful accounts. Even failed authentication costs a
+slot once admitted. Windows start on UTC boundaries, not rolling intervals.
+`retentionDays` 7 is a future dataset reset requirement, not an active cleanup job.
+
+Before enabling hosting, verify the account is Free and measure CPU and storage.
+Workers quotas are shared across the account; rejected traffic can exhaust them.
+Use a trusted gateway for the canonical hostname, bounded body, pseudonymous IP
+key, edge limit, Access identity and Turnstile Siteverify. Never accept these
+facts from the client. Require a matching challenge for both actions. Reserve
+through one SQLite Durable Object per example and stage using server Unix seconds
+before password hashing. Admission never replaces CSRF, authentication or authorization.
+None of those hosted integrations are active yet.

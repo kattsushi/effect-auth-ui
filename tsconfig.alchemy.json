@@ -1,5 +1,5 @@
 {
   "extends": "./packages/config-typescript/base.json",
   "compilerOptions": { "types": ["node"] },
-  "include": ["alchemy.run.ts"]
+  "include": ["alchemy.run.ts", "infra/demo/**/*.ts"]
 }
