@@ -47,6 +47,30 @@
           "consumer",
           "^default"
         ]
+      },
+      "deployment-plan": {
+        "command": "node scripts/example-plan.mjs",
+        "cache": false,
+        "inputs": [
+          "exampleDeployment",
+          {
+            "externalDependencies": [
+              "@effect/sql-sqlite-node",
+              "@qadi/core",
+              "@stylexjs/stylex",
+              "@yielded/auth",
+              "@yielded/auth-persistence",
+              "effect",
+              "@effect/ui-devtools",
+              "@stylexjs/unplugin",
+              "@vitejs/plugin-basic-ssl",
+              "vite"
+            ]
+          },
+          {
+            "runtime": "node scripts/example-registry-inputs.mjs uicontext"
+          }
+        ]
       }
     },
     "namedInputs": {

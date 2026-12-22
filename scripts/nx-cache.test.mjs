@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
-import { globSync, readFileSync } from "node:fs"
-import { matchesGlob, relative, resolve, dirname } from "node:path"
+import { spawnSync } from "node:child_process"
+import { cpSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { matchesGlob, relative, resolve, dirname, join } from "node:path"
 import test from "node:test"
 
 const json = (path) => JSON.parse(readFileSync(path, "utf8"))
@@ -90,6 +92,118 @@ test("installed examples retain their ignored-source runtime inputs", () => {
       project.namedInputs.consumer.some(
         (input) => input.runtime === `node scripts/example-inputs.mjs ${name}`,
       ),
+    )
+  }
+})
+
+const variants = ["effectcn", "uicontext"]
+function plan(previous = {}) {
+  const result = spawnSync(
+    "node_modules/.bin/nx",
+    ["run-many", "-t", "deployment-plan", "--outputStyle=static"],
+    {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        NX_DAEMON: "false",
+        NX_NO_CLOUD: "true",
+        FORCE_COLOR: "0",
+        EAU_PREVIOUS_EFFECTCN: previous.effectcn ?? "",
+        EAU_PREVIOUS_UICONTEXT: previous.uicontext ?? "",
+      },
+    },
+  )
+  assert.equal(result.status, 0, result.stderr + result.stdout)
+  const records = result.stdout
+    .split("\n")
+    .filter((line) => line.startsWith('{"example":'))
+    .map((line) => JSON.parse(line))
+  assert.deepEqual(records.map((x) => x.example).sort(), variants, result.stdout)
+  return records
+}
+
+test("first deployment selects both, subsequent decisions use each example's last success", () => {
+  const first = plan()
+  assert.ok(first.every((x) => x.deploy && x.hash))
+  const previous = Object.fromEntries(first.map((x) => [x.example, x.hash]))
+  assert.ok(plan(previous).every((x) => !x.deploy))
+  assert.deepEqual(
+    plan({ ...previous, effectcn: "0" })
+      .filter((x) => x.deploy)
+      .map((x) => x.example),
+    ["effectcn"],
+  )
+})
+
+test("registry input follows transitive files and consumed entries, not unrelated metadata or release stamps", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "eau-selection-"))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  for (const file of [
+    "registry",
+    ...variants.map((v) => `apps/example-${v}/package.json`),
+    ...libraries.map((n) => `packages/${n}/package.json`),
+  ])
+    cpSync(file, join(dir, file), {
+      recursive: true,
+      filter: (src) => !src.endsWith("node_modules"),
+    })
+  const source = json("registry.json")
+  const input = (variant) => {
+    writeFileSync(join(dir, "registry.json"), JSON.stringify(source))
+    const r = spawnSync(
+      process.execPath,
+      [resolve("scripts/example-registry-inputs.mjs"), variant],
+      { encoding: "utf8", cwd: dir },
+    )
+    assert.equal(r.status, 0, r.stderr)
+    return r.stdout
+  }
+  const hashes = () => variants.map(input)
+  const initial = hashes()
+  source.items.find((i) => i.name === "effectcn/user-button").title = "Changed metadata"
+  for (const item of source.items)
+    if (item.dependencies)
+      item.dependencies = item.dependencies.map((x) =>
+        x.replace(/(@effect-auth-ui\/[^@]+)@.+/, "$1@0.1.0-beta.1.dev.999"),
+      )
+  assert.deepEqual(hashes(), initial)
+  source.items
+    .find((i) => i.name === "effectcn/user-button")
+    .registryDependencies.push("@effectcn/extra")
+  const next = hashes()
+  assert.notEqual(next[0], initial[0])
+  assert.equal(next[1], initial[1])
+  source.items.find((i) => i.name === "account-server").dependencies.push("shared@1.0.0")
+  const shared = hashes()
+  assert.ok(shared.every((x, i) => x !== next[i]))
+  writeFileSync(join(dir, "registry/ui/effect-auth-ui/user-button-uicontext.ts"), "// changed")
+  const ui = hashes()
+  assert.equal(ui[0], shared[0])
+  assert.notEqual(ui[1], shared[1])
+  writeFileSync(join(dir, "registry/server/account/server.ts"), "// shared")
+  assert.ok(hashes().every((x, i) => x !== ui[i]))
+})
+
+test("deployment plans cover each application's workspace and external build/runtime dependencies", () => {
+  for (const variant of variants) {
+    const app = json(`apps/example-${variant}/package.json`)
+    const target = app.nx.targets["deployment-plan"]
+    assert.equal(target.cache, false)
+    const external = target.inputs.find((input) => input.externalDependencies).externalDependencies
+    const dependencies = Object.keys({ ...app.dependencies, ...app.devDependencies })
+    assert.deepEqual(
+      external.toSorted(),
+      dependencies
+        .filter(
+          (name) =>
+            !name.startsWith("@effect-auth-ui/") &&
+            !["@playwright/test", "@types/node", "typescript"].includes(name),
+        )
+        .sort(),
+    )
+    assert.deepEqual(
+      dependencies.filter((name) => name.startsWith("@effect-auth-ui/")).sort(),
+      libraries.map((name) => `@effect-auth-ui/${name}`).sort(),
     )
   }
 })

@@ -242,3 +242,30 @@ To delete a role, first remove member assignments, revoke active invitations tha
 ## Check email verification
 
 The launchers reject outgoing mail by default and expose no inbox endpoint. `EAU_TEST_INBOX` does not enable a mailbox or switch databases. The browser test above supplies an in-process `delivery` service to `launch` and confirms the signed-in address without sending real mail. To try verified invitations in your own integration, supply a private delivery service for fictional addresses. Invitation acceptance does not change the active organization.
+
+## Select changed examples without deploying
+
+From a clean checkout with a frozen install, before installing registry files or
+stamping release versions, run:
+
+```sh
+pnpm exec nx run-many -t deployment-plan --outputStyle=static
+```
+
+Each target prints one JSON line with `example`, `hash` and `deploy`. No prior
+hash means a first deployment. To compare with a previous run, set
+`EAU_PREVIOUS_EFFECTCN` and `EAU_PREVIOUS_UICONTEXT` to the respective hashes
+from the last successful deployment **for that environment**. Keep the hashes
+as strings. Never advance a baseline on a failed or skipped deployment.
+
+The targets always run, even when Nx has a cached build. Nx hashes app sources,
+build configuration, shared library sources, Node and selected external dependencies.
+The runtime input follows the local registry entries installed by the standalone
+consumer test. A provider-only change selects that example; a shared server change
+selects both. Updates to docs, unused registry entries or release stamps alone
+select neither. Run both targets: `nx affected` alone cannot see runtime inputs.
+
+Use the same toolchain and platform for comparisons. Remote controls are identified
+by their registry references, not by mutable content fetched from the network.
+This is a local selection report, not a deployment or a security check. It does not
+provision a server or database, persist hashes, or change PR verification.
