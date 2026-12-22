@@ -34,6 +34,10 @@
       "{workspaceRoot}/registry/**/*"
     ],
     "exampleDeployment": [
+      "{workspaceRoot}/infra/demo/**/*.ts",
+      "{workspaceRoot}/infra/workers/runtime.ts",
+      "{workspaceRoot}/infra/workers/demo-challenge.js",
+      { "externalDependencies": ["@effect/sql-sqlite-do"] },
       "{projectRoot}/src/**/*",
       "{projectRoot}/index.html",
       "{projectRoot}/components.json",

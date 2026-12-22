@@ -207,3 +207,18 @@ test("deployment plans cover each application's workspace and external build/run
     )
   }
 })
+
+test("demo selection includes the shared gateway, runtime, SQL driver and only its own entry", () => {
+  const shared = json("nx.json").namedInputs.exampleDeployment
+  for (const input of [
+    "infra/demo/**/*.ts",
+    "infra/workers/runtime.ts",
+    "infra/workers/demo-challenge.js",
+  ])
+    assert.ok(shared.includes(`{workspaceRoot}/${input}`))
+  assert.ok(shared.some((input) => input.externalDependencies?.includes("@effect/sql-sqlite-do")))
+  for (const app of variants) {
+    const inputs = json(`apps/example-${app}/package.json`).nx.targets["deployment-plan"].inputs
+    assert.ok(inputs.includes(`{workspaceRoot}/infra/workers/${app}.ts`))
+  }
+})

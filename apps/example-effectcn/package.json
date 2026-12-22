@@ -58,6 +58,7 @@
         "cache": false,
         "inputs": [
           "exampleDeployment",
+          "{workspaceRoot}/infra/workers/effectcn.ts",
           {
             "externalDependencies": [
               "@effect/sql-sqlite-node",
