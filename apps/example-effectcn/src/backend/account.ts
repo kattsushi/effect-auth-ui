@@ -139,9 +139,14 @@ export const verifiedEmail = Effect.fn("verifiedEmail")(function* (id: AuthSchem
   return yield* Schema.decodeUnknownEffect(AuthSchema.Email)(rows[0]?.["email"])
 })
 
-const keys = () => ({
+export interface AccountKeys {
+  readonly binding: Redacted.Redacted<string>
+  readonly proof: Redacted.Redacted<string>
+}
+
+const keyring = (material = Redacted.make(randomBytes(32).toString("base64url"))) => ({
   activeKeyId: "local",
-  keys: [{ id: "local", material: Redacted.make(randomBytes(32).toString("base64url")) }],
+  keys: [{ id: "local", material }],
 })
 
 // A small offline demo policy, in addition to Yielded’s password requirements.
@@ -158,7 +163,10 @@ const screening = Layer.succeed(Password.CompromisedPasswords, {
   },
 })
 
-export const accountServices = (delivery: EmailDelivery.EmailDelivery["Service"]) =>
+export const accountServices = (
+  delivery: EmailDelivery.EmailDelivery["Service"],
+  keys?: AccountKeys,
+) =>
   Layer.mergeAll(
     initialize,
     persistence,
@@ -166,8 +174,12 @@ export const accountServices = (delivery: EmailDelivery.EmailDelivery["Service"]
     screening,
     Layer.succeed(EmailDelivery.EmailDelivery, delivery),
     AccountServer.verificationRenderer(),
-    Auth.RequestBindingConfig.layer({ lifetimeMillis: 600_000, generation: 1, keyring: keys() }),
-    Proofs.ProofKeys.layer(keys()),
+    Auth.RequestBindingConfig.layer({
+      lifetimeMillis: 600_000,
+      generation: 1,
+      keyring: keyring(keys?.binding),
+    }),
+    Proofs.ProofKeys.layer(keyring(keys?.proof)),
     Layer.succeed(
       Proofs.ProofRequestContext,
       Effect.succeed({ networkKey: Redacted.make("local-example") }),

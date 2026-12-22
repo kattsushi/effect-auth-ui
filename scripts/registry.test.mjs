@@ -65,6 +65,7 @@ test("example install commands cover client and server imports in both hosts", a
       "backend/account",
       "backend/server",
       "backend/api",
+      "backend/portable",
     ]) {
       const source = await read(`apps/example-${variant}/src/${path}.ts`)
       for (const [, local] of source.matchAll(/from "\.\.?\/((?:ui\/)?auth\/[^"]+)"/g)) {

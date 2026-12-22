@@ -34,6 +34,10 @@
         "includeSuggestionsInTsc": false,
         "overrides": [
           {
+            "include": ["../../infra/workers/runtime.ts"],
+            "options": { "allowedUnstableApis": ["@effect/sql-sqlite-do/SqliteClient#layer"] }
+          },
+          {
             "include": ["../../registry/server/admin/directory.ts"],
             "options": { "allowedUnstableApis": ["effect/sql/SqlClient#SqlClient"] }
           },
@@ -140,9 +144,18 @@
               "../../apps/example-effectcn/src/backend/api.ts"
             ],
             "options": {
+              "allowedUnstableApis": ["@effect/sql-sqlite-node/SqliteClient#layer"]
+            }
+          },
+          {
+            "include": [
+              "../../apps/example-uicontext/src/backend/portable.ts",
+              "../../apps/example-effectcn/src/backend/portable.ts"
+            ],
+            "options": {
               "allowedUnstableApis": [
                 "effect/sql/SqlClient#SqlClient",
-                "@effect/sql-sqlite-node/SqliteClient#layer",
+                "effect/sql/SqlError#SqlError",
                 "effect/http/HttpServer#layerServices",
                 "effect/http/HttpRouter#toWebHandler"
               ]
