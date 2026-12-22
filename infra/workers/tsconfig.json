@@ -1,0 +1,5 @@
+{
+  "extends": "../../packages/config-typescript/base.json",
+  "compilerOptions": { "types": ["node"], "lib": ["DOM", "DOM.Iterable", "ES2023"] },
+  "include": ["*.ts"]
+}

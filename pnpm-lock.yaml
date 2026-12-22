@@ -127,6 +127,9 @@ importers:
       '@effect/platform-node':
         specifier: 4.2.1
         version: 4.2.1(effect@4.2.1)(redis@6.4.0(@opentelemetry/api@1.9.1))
+      '@effect/sql-sqlite-do':
+        specifier: 4.2.1
+        version: 4.2.1(effect@4.2.1)
       '@effect/tsgo':
         specifier: 'catalog:'
         version: 0.76.2
@@ -163,9 +166,15 @@ importers:
       redis:
         specifier: 6.4.0
         version: 6.4.0(@opentelemetry/api@1.9.1)
+      rolldown:
+        specifier: 1.4.0
+        version: 1.4.0
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
+      workerd:
+        specifier: 1.20261026.1
+        version: 1.20261026.1
 
   apps/docs:
     dependencies:
@@ -1607,6 +1616,11 @@ packages:
     resolution: {integrity: sha512-qv+D3+xktP+7vVlUKnNiX5NQhyu0nPtyHgtl/C0xMPrdWodiOZUCtCa6ciY0bjLSTPF1ZUjJLRaGOXxGH0h4Tw==}
     peerDependencies:
       effect: ^4.1.7
+
+  '@effect/sql-sqlite-do@4.2.1':
+    resolution: {integrity: sha512-ZtD6B4ngY0szcvwuwKVAdvdegIyHJTUMz4YD/N3nVRL4pCPhBcgN8jArNcIZt/ke08RpSEdxUaXPWWP3xi5vOg==}
+    peerDependencies:
+      effect: ^4.2.1
 
   '@effect/sql-sqlite-node@4.2.1':
     resolution: {integrity: sha512-0GB2+aieNykbrC2IDNURRm1elicgk7TVxXRK0kIB1c50RCrE7XaVUKtzisXFsBt5+GY92gqwx7f32h8eNjb/0Q==}
@@ -7155,6 +7169,10 @@ snapshots:
   '@effect/sql-d1@4.1.7(effect@4.2.1)':
     dependencies:
       '@cloudflare/workers-types': 5.20261217.1
+      effect: 4.2.1
+
+  '@effect/sql-sqlite-do@4.2.1(effect@4.2.1)':
+    dependencies:
       effect: 4.2.1
 
   '@effect/sql-sqlite-node@4.2.1(effect@4.2.1)':

@@ -85,7 +85,10 @@ Limits are positive integers. Defaults are ceilings, not a price guarantee:
 per example and stage. `maxAccounts` 500 caps registration **reservations** until
 full dataset reset, not successful accounts. Even failed authentication costs a
 slot once admitted. Windows start on UTC boundaries, not rolling intervals.
-`retentionDays` 7 is a future dataset reset requirement, not an active cleanup job.
+The offline runtime schedules a complete dataset reset `retentionDays` (default 7)
+after first use, not after each registration. An expired object also clears on the
+next API request. This includes sessions, organizations, signing material and counters.
+No hosted cleanup job is running.
 
 Before enabling hosting, verify the account is Free and measure CPU and storage.
 Workers quotas are shared across the account; rejected traffic can exhaust them.
@@ -95,3 +98,30 @@ facts from the client. Require a matching challenge for both actions. Reserve
 through one SQLite Durable Object per example and stage using server Unix seconds
 before password hashing. Admission never replaces CSRF, authentication or authorization.
 None of those hosted integrations are active yet.
+
+### Worker rehearsal, not deployment
+
+Each entry in `infra/workers/` imports only its own application's portable backend.
+Use `pnpm test:workers` after [preparing the examples](../apps/EXAMPLES.md).
+The test uses local SQLite storage, a simulated edge limiter and an offline
+Siteverify service. It cannot verify hosted CPU, billing, Access or Turnstile.
+
+For a future Alchemy binding, pass the same `STAGE`, canonical `HOST` and optional
+`EAU_DEMO_POLICY` to the Worker and its own SQLite `Sandbox` namespace (`DB`).
+Use a distinct namespace per application and stage. Bind `THROTTLE`, a stable
+private `IP_SALT` (at least 32 random bytes), public `SITE_KEY` and server-only
+`TURNSTILE_SECRET`. Never use deployment credentials as runtime material.
+Only accept `CF-Connecting-IP` from trusted Cloudflare ingress. The Worker blocks
+all PR requests, including assets, until trusted Access validation exists.
+
+Prepare `ASSETS` from the matching Vite `dist/` plus `infra/workers/demo-challenge.js`
+at its root. Use Worker-first routing on **all** paths, no HTML redirects or SPA
+fallback, and no alternate public asset origin. The document opts into browser
+localization. The hosted form sends a short-lived, same-site challenge cookie;
+the gateway removes it before forwarding and verifies the hostname and action.
+The challenge is not a session. No real mail, test inbox or admin bootstrap is provided.
+
+Keep activation blocked pending Free-plan measurements, abuse limits for other
+writes, trusted preview isolation, reproducible unprivileged builds, and permission
+to redistribute generated provider assets (particularly effectcn). The Nx plan
+reports changes only; it neither deploys nor records successful baselines.

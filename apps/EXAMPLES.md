@@ -269,3 +269,19 @@ Use the same toolchain and platform for comparisons. Remote controls are identif
 by their registry references, not by mutable content fetched from the network.
 This is a local selection report, not a deployment or a security check. It does not
 provision a server or database, persist hashes, or change PR verification.
+
+## Run the offline Worker checks
+
+After installing both consumers as above, run from the repository root:
+
+```sh
+pnpm build:demo
+pnpm test:workers
+```
+
+This checks the Node adapters and runs each portable backend in `workerd` with
+temporary SQLite Durable Objects. It exercises registration, explicit login,
+restart, organization persistence, quotas, session revocation and expiry. The
+edge and Turnstile are simulated. The usual Node server needs no Cloudflare
+bindings. See [Worker rehearsal](../docs/deployment.md#worker-rehearsal-not-deployment)
+for the asset layout, required bindings and remaining activation gates.
