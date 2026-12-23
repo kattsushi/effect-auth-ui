@@ -5,6 +5,31 @@ Run from the root of a fresh disposable CI checkout. Both commands print only th
 - **`unstable` (master → main):** `node scripts/release-channel.mjs unstable 42 '[]'` stamps `0.1.0-beta.1.dev.42` when the on-disk beta is `0.1.0-beta.1`. Supply a positive workflow run number and the complete JSON array of published `v` tags. With `'["v0.1.0-beta.1"]'` the same checkout yields `0.1.0-beta.2.dev.42`. A newer published beta on that X.Y.Z line stops the build. Build packages, registry and docs from the stamped checkout; discard it afterward. Plans and release history remain intact.
 - **`beta` (manual production):** after [Nx preparation](releases.md), run `node scripts/release-channel.mjs beta` in the unstamped candidate. This read-only check requires the fixed public group, exact peers and registry pins, no pending plans, and a release body matching the latest changelog entry with registry migration guidance. Use the returned version for all four packages, the docs archive and registry, and prefix it with `v` for the official release tag.
 
+## When does master publish?
+
+Every eligible run builds and validates a fresh site. The unprivileged build runs
+`node scripts/release-unstable.mjs <CI-number> <v-tags-json> <absolute-comparison-dir>`
+in a disposable checkout. It prints the effective `version`, `publish` decision
+and prior `baseline` for Actions. Unlike the offline commands above, this reads
+the public npm registry.
+
+- **Same packages:** pack the fixed Nx group at its current common `unstable`
+  version. Compare file paths, modes and bytes against SHA-512-verified npm
+  tarballs. Reusing the stamp covers package versions, internal peers and generated
+  tarball examples, even after beta preparation. Skip the package artifact and
+  OIDC job. The current site's registry and `release.json` use that published
+  version; the SHA belongs to the new source.
+- **Any package changed:** repack and publish all four with the new CI number.
+  This includes changes to shipped READMEs, dependencies, code and licenses.
+  An initial unstable channel requires existing package metadata with no
+  unstable tags or dev history across all four packages.
+- **Uncertain:** stop on missing metadata, inconsistent tags, a stale run,
+  integrity errors or a changed baseline. Automatic runs queue through publication.
+  For partial uploads inspect npm first, then rerun the failed publish job with
+  its original artifacts, not a new comparison against mixed tags.
+
+Manual beta always follows the approval and publication path below.
+
 ## Enable only after approval
 
 The [Release workflow](../.github/workflows/release.yml) is disabled unless

@@ -29,7 +29,7 @@ There is one [stack](../alchemy.run.ts) and one workspace lockfile. Alchemy beta
 ## Routes and rollback
 
 - A successful same-repository PR targeting `master` creates a [native preview](https://alchemy.run/cloudflare/compute/previews) of `main` at `https://pr-<number>-effect-auth-ui-main.<subdomain>.workers.dev`. A later successful commit updates it. Closing or merging, even after a base-branch change, destroys only its `pr-<number>` stage, using trusted `master` code and remote state, not the PR checkout. Forks receive checks only. Stale heads, ambiguous PR associations and reopened PR cleanup are skipped.
-- A successful `unstable` release of the current `master` push updates `effect-auth-ui-main` in stage `main`. Alchemy retains permanent Workers on removal; this preserves the resource, not its state tracking. Both non-production stages set `X-Robots-Tag: noindex`. There is no SPA fallback for missing registry items.
+- A successful `unstable` release of the current `master` push, including a validated [site-only build](release-channels.md#when-does-master-publish) that reuses published npm pins, updates `effect-auth-ui-main` in stage `main`. Alchemy retains permanent Workers on removal; this preserves the resource, not its state tracking. Both non-production stages set `X-Robots-Tag: noindex`. There is no SPA fallback for missing registry items.
 - For `prod`, manually run **Release** on `master` with the prepared beta version and its exact successful push CI run ID. Check the tag, SHA and GitHub pre-release before approving `prod`. The single production Worker serves the latest site at `/` and [archived versions](versioned-docs.md) under `/v/<version>/`.
 
 Alchemy only consumes the selected run's prebuilt files outside its trusted checkout.

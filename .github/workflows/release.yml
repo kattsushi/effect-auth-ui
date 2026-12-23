@@ -20,9 +20,9 @@ permissions:
   contents: read
   actions: read
 
-# Do not let two official runs assemble snapshots from the same older catalog.
+# Serialize selection through publication within each channel.
 concurrency:
-  group: release-${{ github.event_name == 'workflow_dispatch' && 'official' || github.run_id }}
+  group: release-${{ github.event_name == 'workflow_dispatch' && 'official' || 'unstable' }}
   cancel-in-progress: false
   queue: max
 
@@ -40,6 +40,8 @@ jobs:
       ASTRO_TELEMETRY_DISABLED: '1'
     outputs:
       version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
+      baseline: ${{ steps.version.outputs.baseline }}
       channel: ${{ steps.select.outputs.channel }}
       attempt: ${{ github.run_attempt }}
     steps:
@@ -73,10 +75,12 @@ jobs:
             version=$(node scripts/release-channel.mjs beta)
             [[ $version == "$EXPECTED" ]]
             ! git show-ref --verify --quiet "refs/tags/v$version" || exit 1
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+            echo "publish=true" >> "$GITHUB_OUTPUT"
           else
-            version=$(node scripts/release-channel.mjs unstable "$NUMBER" "$tags")
+            unset GH_TOKEN
+            node scripts/release-unstable.mjs "$NUMBER" "$tags" "$RUNNER_TEMP/comparison" >> "$GITHUB_OUTPUT"
           fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "EAU_RELEASE_TAGS=$tags" >> "$GITHUB_ENV"
       - name: Build static sites and npm tarballs
         env:
@@ -84,6 +88,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           CHANNEL: ${{ steps.select.outputs.channel }}
           SOURCE_SHA: ${{ steps.select.outputs.sha }}
+          PUBLISH: ${{ steps.version.outputs.publish }}
         run: bash scripts/release-site.sh "$RUNNER_TEMP/output" "$VERSION" "$CHANNEL" "$EAU_RELEASE_TAGS"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -91,7 +96,8 @@ jobs:
           overwrite: true
           path: ${{ runner.temp }}/output/site
           if-no-files-found: error
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      - if: steps.version.outputs.publish == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: packages-${{ github.run_attempt }}
           path: ${{ runner.temp }}/output/packages
@@ -105,6 +111,7 @@ jobs:
 
   publish:
     needs: build
+    if: needs.build.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     environment: ${{ github.event_name == 'workflow_dispatch' && 'release-beta' || 'release-unstable' }}
     permissions:
@@ -129,6 +136,7 @@ jobs:
       - env:
           VERSION: ${{ needs.build.outputs.version }}
           CHANNEL: ${{ needs.build.outputs.channel }}
+          BASELINE: ${{ needs.build.outputs.baseline }}
         run: node scripts/release-publish.mjs "$RUNNER_TEMP/packages" "$CHANNEL" "$VERSION"
 
   official:

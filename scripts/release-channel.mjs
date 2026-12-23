@@ -52,7 +52,7 @@ async function validateNotes(version) {
   }
 }
 
-async function channel(args) {
+export async function planChannel(args, { published, selective = false } = {}) {
   const [mode, run, tags] = args
   if (!(mode === "beta" && args.length === 1) && !(mode === "unstable" && args.length === 3)) {
     throw new Error(
@@ -72,7 +72,7 @@ async function channel(args) {
   ) {
     throw new Error("Expected the fixed Nx release group")
   }
-  const version = mode === "beta" ? base : unstableVersion(base, run, tags)
+  const version = mode === "beta" ? base : (published ?? unstableVersion(base, run, tags))
   const registry = await planRegistry(".", version, base)
   const updates = new Map([[registry.file, registry.updated]])
   for (const [file, pkg] of manifests) {
@@ -93,18 +93,35 @@ async function channel(args) {
   }
   if (mode === "beta") {
     await validateNotes(base)
-    return base
+    return { version: base, updates: new Map() }
   }
   // Match whole beta numbers, including those embedded in .tgz names.
   const token = new RegExp(`(?<![\\d.])${base.replaceAll(".", "\\.")}(?!\\d)`, "g")
-  for (const file of examples) updates.set(file, (await read(file)).replaceAll(token, version))
-  for (const [file, content] of updates) await writeFile(file, content)
-  return version
+  for (const file of examples) {
+    const source = await read(file)
+    const leaf = file.match(/^packages\/(core|account)\/README\.md$/)?.[1]
+    // In a package, only the generated tarball example is a channel stamp.
+    if (selective && leaf) {
+      const archive = (v) => `effect-auth-ui-${leaf}-${v}.tgz`
+      updates.set(file, source.replaceAll(archive(base), archive(version)))
+    } else {
+      updates.set(file, source.replaceAll(token, version))
+    }
+  }
+  return { version, updates }
 }
 
-try {
-  console.log(await channel(process.argv.slice(2)))
-} catch (error) {
-  console.error(error.message)
-  process.exitCode = 1
+export async function stamp({ updates }) {
+  for (const [file, content] of updates) await writeFile(file, content)
+}
+
+if (import.meta.main) {
+  try {
+    const plan = await planChannel(process.argv.slice(2))
+    await stamp(plan)
+    console.log(plan.version)
+  } catch (error) {
+    console.error(error.message)
+    process.exitCode = 1
+  }
 }

@@ -1,6 +1,14 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { test } from "node:test"
@@ -43,12 +51,13 @@ function fixture(t) {
       ) + "\n"
   }
   for (const file of examples) files[file] = `install ${base} (not ${base}0)`
-  return (args, { error, version = base, change } = {}) => {
+  return (args, { error, version = base, change, select } = {}) => {
     change?.(files)
     for (const [path, source] of Object.entries(files)) {
       mkdirSync(dirname(join(cwd, path)), { recursive: true })
       writeFileSync(join(cwd, path), source)
     }
+    if (select) return select(cwd)
     const { status, stdout, stderr } = spawnSync(
       process.execPath,
       [join(import.meta.dirname, "release-channel.mjs"), ...args],
@@ -84,6 +93,105 @@ for (const [tags, version] of [
       version,
       change: (f) => {
         f[".nx/version-plans/change.md"] = "pending"
+      },
+    }))
+}
+const prior = "0.1.0-beta.0.dev.41"
+const candidate = `${base}.dev.42`
+for (const [scenario, expected] of [
+  ["identical", prior],
+  ["changed", candidate],
+  ["unrelated version", candidate],
+  ["manifest", candidate],
+  ["malformed", "Invalid unstable metadata for @effect-auth-ui/core"],
+  ["bootstrap", candidate],
+  ["mixed", "Inconsistent unstable tags"],
+  ["stale", "Stale CI run"],
+  ["unavailable", "Registry returned 503"],
+  ["corrupt", "Invalid unstable integrity"],
+  ["race", "Unstable baseline changed"],
+]) {
+  test(`select unstable: ${scenario}`, (t) =>
+    fixture(t)([], {
+      change(files) {
+        files["packages/core/README.md"] = `install effect-auth-ui-core-${base}.tgz`
+        files["packages/account/README.md"] =
+          scenario === "unrelated version" ? `third party ${base}` : "readme"
+        files["pnpm"] = `#!/bin/bash
+set -eu
+if [[ $1 == build:demo ]]; then exit; fi
+[[ $1 == --dir && $3 == pack && $4 == --pack-destination ]]
+version=$(jq -r .version "$2/package.json")
+tar czf "$5/effect-auth-ui-\${2##*/}-$version.tgz" --transform="s|^$2|package|" "$2"`
+        files["offline.mjs"] = `
+import {createHash} from 'node:crypto'
+import {execFileSync} from 'node:child_process'
+import {writeFileSync} from 'node:fs'
+const scenario='${scenario}'
+let calls=0
+const archives=new Map()
+globalThis.fetch=async url=>{
+  if(archives.has(url)) return new Response(archives.get(url))
+  if(scenario==='unavailable') return new Response(null,{status:503})
+  const name=decodeURIComponent(url.replace('https://registry.npmjs.org/',''))
+  const leaf=name.split('/')[1]
+  const version=scenario==='stale'?'${base}.dev.43':'${prior}'
+  const tarball='https://registry.npmjs.org/'+name+'/-/'+leaf+'-'+version+'.tgz'
+  const tagless=scenario==='bootstrap'||(scenario==='mixed'&&leaf==='account')
+  const tags=tagless?{}:{unstable:version}
+  const pkg={name,version,publishConfig:{access:'public'},peerDependencies:['admin','organizations'].includes(leaf)?{'@effect-auth-ui/core':version}:{}}
+  if(scenario==='manifest'&&leaf==='organizations') pkg.description='old'
+  execFileSync('mkdir',['-p','package'])
+  writeFileSync('package/package.json',JSON.stringify(pkg,null,2)+'\\n')
+  let readme='install ${base} (not ${base}0)'
+  if(leaf==='core') readme='install effect-auth-ui-core-'+version+'.tgz'
+  if(leaf==='account') readme=scenario==='unrelated version'?'third party '+version:'readme'
+  writeFileSync('package/README.md',readme)
+  if(scenario==='changed'&&leaf==='account') writeFileSync('package/README.md','different')
+  const bytes=execFileSync('tar',['czf','-','--mtime=@0','package'])
+  archives.set(tarball,bytes)
+  const integrity='sha512-'+createHash('sha512').update(bytes).digest('base64')
+  const bad=scenario==='corrupt'||(scenario==='race'&&++calls>4)
+  const dist={tarball,integrity:bad?integrity+'x':integrity}
+  if(scenario==='malformed') dist.tarball='https://example.org/fake.tgz'
+  return Response.json({name,'dist-tags':tags,versions:tagless?{}:{[version]:{name,version,dist}}})
+}`
+        files["packages/admin/README.md"] = files["packages/organizations/README.md"] =
+          `install ${base} (not ${base}0)`
+      },
+      select(cwd) {
+        chmodSync(join(cwd, "pnpm"), 0o700)
+        const script = join(import.meta.dirname, "release-unstable.mjs")
+        const result = spawnSync(
+          process.execPath,
+          ["--import", "./offline.mjs", script, "42", "[]", cwd],
+          {
+            cwd,
+            encoding: "utf8",
+            env: { PATH: `${cwd}:${process.env.PATH}` },
+          },
+        )
+        const ok = [prior, candidate].includes(expected)
+        assert.deepEqual(
+          [result.status, result.stdout, result.stderr],
+          ok
+            ? [
+                0,
+                `version=${expected}\npublish=${expected === candidate}\nbaseline=${scenario === "bootstrap" ? "none" : prior}\n`,
+                "",
+              ]
+            : [1, "", `${expected}\n`],
+        )
+        if (ok) {
+          assert.deepEqual(
+            JSON.parse(readFileSync(join(cwd, "registry.json"))).items[0].dependencies,
+            projects.map((p) => `${p}@${expected}`),
+          )
+          assert.equal(
+            readFileSync(join(cwd, "packages/core/README.md"), "utf8"),
+            `install effect-auth-ui-core-${expected}.tgz`,
+          )
+        }
       },
     }))
 }
