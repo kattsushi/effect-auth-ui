@@ -21,7 +21,12 @@ assert.equal(
 
 async function metadata(name, signal) {
   const response = await fetch(registry + name.replace("/", "%2f"), { redirect: "error", signal })
-  if (response.status === 404) return { versions: {}, "dist-tags": {} }
+  if (response.status === 404) {
+    // A propagation read may lag. Selection, however, already saw this package.
+    if (!signal && channel === "unstable" && process.env.BASELINE !== undefined)
+      throw new Error(`${name}: Missing package metadata`)
+    return { versions: {}, "dist-tags": {} }
+  }
   assert.ok(response.ok, `${name}: registry ${response.status}`)
   return response.json()
 }
@@ -81,6 +86,13 @@ for (const leaf of ["core", "account", "admin", "organizations"]) {
       dev.test(tag) && BigInt(dev.exec(tag)[1]) < BigInt(dev.exec(version)[1]),
       "Stale CI run",
     )
+  }
+  if (channel === "unstable" && process.env.BASELINE !== undefined) {
+    const expected = process.env.BASELINE
+    assert.ok(expected === "none" || dev.test(expected), "Invalid unstable baseline")
+    assert.equal(tag, expected === "none" ? undefined : expected, "Unstable baseline changed")
+    if (tag) assert.ok(current.versions[tag]?.dist?.integrity, "Missing unstable version")
+    else assert.ok(!Object.keys(current.versions).some((v) => dev.test(v)), "Missing unstable tag")
   }
   pending.push({ name, file, integrity })
 }

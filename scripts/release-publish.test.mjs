@@ -34,11 +34,12 @@ echo "$1 \${2##*/} $3 $4 $5 $6 $7 $8 $9"
 const integrity='sha512-'+createHash('sha512').update('test').digest('base64')
 let calls=0
 const scenario='${scenario}'
-const prior={versions:{},'dist-tags':{${channel}:'${existing}'}}
+const prior={versions:{},'dist-tags':{${channel}:'${existing}'||undefined}}
+if('${existing}') prior.versions['${existing}']={dist:{integrity}}
 const published={versions:{'${version}':{dist:{integrity}}},'dist-tags':{${channel}:'${version}'}}
 globalThis.setTimeout=(done)=>queueMicrotask(done)
 globalThis.fetch=async()=>{
-  if(++calls<=4) return Response.json(prior)
+  if(++calls<=4) return scenario==='missing' ? new Response(null,{status:404}) : Response.json(prior)
   if(scenario==='delayed' && calls===5) return new Response(null,{status:404})
   if(scenario==='delayed' && calls===6) return Response.json(prior)
   if(scenario==='delayed' && calls===7) return Response.json({...published,'dist-tags':prior['dist-tags']})
@@ -63,6 +64,7 @@ globalThis.fetch=async()=>{
       encoding: "utf8",
       env: {
         PATH: dir,
+        BASELINE: scenario === "race" ? "none" : existing || "none",
         GITHUB_ACTIONS: "true",
         GITHUB_REF: "refs/heads/master",
         GITHUB_EVENT_NAME: channel === "beta" ? "workflow_dispatch" : "workflow_run",
@@ -79,6 +81,22 @@ globalThis.fetch=async()=>{
       .join(""),
   }
 }
+test("publish a changed group when the selected unstable baseline still matches", (t) => {
+  const { result, expected } = simulate(t, "unstable", "0.1.0-beta.1.dev.41")
+  assert.deepEqual([result.status, result.stdout, result.stderr], [0, expected, ""])
+})
+test("missing registry metadata cannot authorize a first unstable upload", (t) => {
+  const { result } = simulate(t, "unstable", "", "missing")
+  assert.equal(result.status, 1)
+  assert.equal(result.stdout, "")
+  assert.match(result.stderr, /Missing package metadata/)
+})
+test("reject a changed unstable baseline before uploading anything", (t) => {
+  const { result } = simulate(t, "unstable", "0.1.0-beta.1.dev.41", "race")
+  assert.equal(result.status, 1)
+  assert.equal(result.stdout, "")
+  assert.match(result.stderr, /Unstable baseline changed/)
+})
 for (const channel of ["unstable", "beta"]) {
   test(`${channel}: use only the requested tag and publish dependencies first`, (t) => {
     const { result, expected } = simulate(t, channel)

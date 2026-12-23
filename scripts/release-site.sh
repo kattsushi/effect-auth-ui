@@ -5,16 +5,18 @@ out=$1
 export EAU_DOC_VERSION=$2 EAU_DOC_CHANNEL=$3 EAU_RELEASE_TAGS=$4
 version=$EAU_DOC_VERSION
 mkdir -p "$out/packages" "$out/official"
-pnpm build:demo
-for name in core account admin organizations; do
-  pnpm --dir "packages/$name" pack --pack-destination "$out/packages"
-done
+case "${PUBLISH-true}:$EAU_DOC_CHANNEL" in
+  true:beta|true:unstable) bash scripts/release-pack.sh "$out/packages" ;;
+  false:unstable) ;;
+  *) echo "Invalid publish decision" >&2; exit 1 ;;
+esac
 node --test --test-name-pattern='beta packages' scripts/registry.test.mjs
 pnpm registry:build "$out/r"
 cmp registry.json "$out/r/registry.json"
 cp LICENSE "$out/r/"
 if [[ $EAU_DOC_CHANNEL == beta ]]; then
-  export EAU_RELEASE_TAGS=$(jq -c --arg v "v$version" '. + [$v] | unique' <<< "$EAU_RELEASE_TAGS")
+  EAU_RELEASE_TAGS=$(jq -c --arg v "v$version" '. + [$v] | unique' <<< "$EAU_RELEASE_TAGS")
+  export EAU_RELEASE_TAGS
 fi
 pnpm docs:build
 cp -R apps/docs/dist "$out/site"
