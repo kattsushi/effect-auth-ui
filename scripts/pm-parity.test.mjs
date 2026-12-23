@@ -37,7 +37,11 @@ test("Bun copy keeps named and default catalogs and scoped overrides without tru
   assert.deepEqual(bunManifest(root, config), {
     private: true,
     packageManager: "bun@1.4.5",
-    devDependencies: { nx: "catalog:", "@effect-auth-ui/distribution": "workspace:*" },
+    devDependencies: {
+      nx: "catalog:",
+      "@astrojs/compiler-rs": "0.5.3",
+      "@effect-auth-ui/distribution": "workspace:*",
+    },
     trustedDependencies: [],
     overrides: config.overrides,
     workspaces: { packages: config.packages, catalog: config.catalog, catalogs: config.catalogs },
@@ -157,4 +161,73 @@ test("validate all five Vitest reports with and without ANSI styling", async () 
   checkTests(logs.map((l) => l.replaceAll(/\x1b\[\d+m/g, "")).join("\n"))
   assert.throws(() => checkTests(logs.slice(1).join("\n")))
   assert.throws(() => checkTests(logs.join("\n").replace("86 passed", "85 passed")))
+})
+
+test("Bun with Node retains the Astro compiler and supplies the formatter peer separately", async () => {
+  const { configure } = await import("./pm-cloud.mjs")
+  const root = bunManifest({ devDependencies: { oxfmt: "catalog:" } }, { packages: [] })
+  assert.equal(root.devDependencies["@astrojs/compiler-rs"], "0.5.3")
+  assert.ok(
+    configure(
+      { nxCloudId: "a".repeat(24), namedInputs: { shared: [] } },
+      "b".repeat(24),
+      "123-1-bun-node",
+    ),
+  )
+})
+
+test("walk installed workspace and transitive contexts, including optional peers when present", async (t) => {
+  const { peerIssues } = await import("./pm-peers.mjs")
+  const { mkdirSync, mkdtempSync, writeFileSync, rmSync, symlinkSync } = await import("node:fs")
+  const { tmpdir } = await import("node:os")
+  const { join } = await import("node:path")
+  const dir = mkdtempSync(join(tmpdir(), "installed-peers-"))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  function pkg(path, data) {
+    mkdirSync(join(dir, path), { recursive: true })
+    writeFileSync(join(dir, path, "package.json"), JSON.stringify(data))
+  }
+  pkg(".", { workspaces: { packages: ["apps/*"] } })
+  pkg("apps/site", { devDependencies: { a: "1", b: "1" } })
+  const check = () => peerIssues(dir, (v, r) => v === r)
+  assert.throws(check, /Missing dependency/)
+  for (const name of ["a", "b"]) {
+    const d = `node_modules/${name}`
+    pkg(d, { name, dependencies: { plugin: "1" } })
+    pkg(`${d}/node_modules/plugin`, {
+      name: "plugin",
+      peerDependencies: { host: "2.0.0", "@scope/opt": "1.0.0" },
+      peerDependenciesMeta: { "@scope/opt": { optional: true } },
+    })
+  }
+  pkg("node_modules/a/node_modules/host", { version: "2.0.0" })
+  assert.deepEqual(check(), ["plugin requires host@2.0.0; found missing"])
+  pkg("node_modules/b/node_modules/host", { version: "1.0.0" })
+  assert.deepEqual(check(), ["plugin requires host@2.0.0; found 1.0.0"])
+  pkg("node_modules/b/node_modules/host", { version: "2.0.0" })
+  assert.deepEqual(check(), [])
+  pkg("node_modules/@scope/opt", { version: "2.0.0" })
+  assert.equal(check().length, 2)
+  pkg("node_modules/@scope/opt", { version: "1.0.0" })
+  symlinkSync(join(dir, "node_modules/a"), join(dir, "node_modules/a/node_modules/loop"))
+  pkg("node_modules/a", { name: "a", dependencies: { plugin: "1", loop: "1" } })
+  assert.deepEqual(check(), [])
+})
+
+test("reject manifests outside the isolated installation", async (t) => {
+  const { peerIssues } = await import("./pm-peers.mjs")
+  const { mkdirSync, mkdtempSync, writeFileSync, rmSync, symlinkSync } = await import("node:fs")
+  const { tmpdir } = await import("node:os")
+  const { join } = await import("node:path")
+  const dir = mkdtempSync(join(tmpdir(), "workspace-peer-"))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const root = join(dir, "root")
+  mkdirSync(join(root, "apps"), { recursive: true })
+  writeFileSync(join(dir, "package.json"), "{}")
+  writeFileSync(
+    join(root, "package.json"),
+    JSON.stringify({ workspaces: { packages: ["apps/*"] } }),
+  )
+  symlinkSync(dir, join(root, "apps/site"), "dir")
+  assert.throws(() => peerIssues(root, () => true), /escapes the isolated installation/)
 })

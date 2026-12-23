@@ -1,3 +1,4 @@
+import { peerIssues } from "./pm-peers.mjs"
 import { stripVTControlCharacters } from "node:util"
 import { selection } from "./pm-cloud.mjs"
 import assert from "node:assert/strict"
@@ -55,7 +56,12 @@ export function bunManifest(root, { packages, catalog, catalogs, overrides }) {
   return {
     ...root,
     packageManager: "bun@1.4.5",
-    devDependencies: { ...root.devDependencies, "@effect-auth-ui/distribution": "workspace:*" },
+    devDependencies: {
+      ...root.devDependencies,
+      // Keep Astro's 0.6 provider separate from oxfmt 0.82's optional 0.5 peer.
+      "@astrojs/compiler-rs": "0.5.3",
+      "@effect-auth-ui/distribution": "workspace:*",
+    },
     trustedDependencies: [],
     overrides,
     workspaces: { packages, catalog, catalogs },
@@ -154,13 +160,15 @@ function main() {
   } = process.env
   assert.ok(["bun", "pnpm"].includes(pm) && /^[a-f0-9]{40}$/.test(sha))
   const runtime = process.env.TEST_RUNTIME
-  assert.ok(["pnpm-node", "pnpm-bun", "bun-bun"].includes(`${pm}-${runtime}`))
+  assert.ok(["pnpm-node", "pnpm-bun", "bun-node", "bun-bun"].includes(`${pm}-${runtime}`))
   const bun = pm === "bun"
   const version = bun ? "1.4.5" : "11.20.0"
   const base = mkdtempSync(join(temp, "parity-"))
   const tools = join(temp, "tools/node_modules")
   const manager = join(tools, bun ? "@oven/bun-linux-x64/bin/bun" : ".bin/pnpm")
   const yaml = createRequire(join(temp, "tools/package.json"))("yaml")
+  const { satisfies } = createRequire(join(temp, "tools/package.json"))("semver")
+  const checkPeers = (dir) => assert.deepEqual(peerIssues(dir, satisfies), [])
   const config = yaml.parse(read("pnpm-workspace.yaml"))
   const results = []
   const report = (line) => {
@@ -239,6 +247,15 @@ function main() {
         /ERR_PNPM_PEER_DEP_ISSUES|error: .*peer dependency/i,
       )
     })
+    if (
+      bun &&
+      !measure("Installed peer gate rejects React 17 with react-dom 18", () => {
+        assert.deepEqual(peerIssues(join(base, "peer"), satisfies), [
+          "react-dom requires react@^18.2.0; found 17.0.2",
+        ])
+      })
+    )
+      return
     measure("Reject package younger than 20 years", () => {
       const dependency = { "is-number": "7.0.0" }
       run(fixture("age-control", dependency), pm, [...install, ...fresh, ...age])
@@ -305,6 +322,7 @@ function main() {
         })
       )
         return
+      if (bun && !measure(`${mode} installed peer check`, () => checkPeers(dir))) return
       if (mode === "cold") continue
       measure("Default and effect catalogs", () => checkCatalogs(dir, config))
       measure("Resolved overrides", () => checkOverrides(dir, config, bun))
@@ -315,7 +333,7 @@ function main() {
         measure("pnpm peers check", () => {
           run(dir, pm, ["peers", "check"])
         })
-      else measure("No pnpm peers check equivalent", () => "incompatible")
+
       const nx = (...args) => {
         const root = join(dir, "node_modules/nx")
         run(dir, "node", [join(root, manifest(root).bin.nx), ...args])
@@ -348,6 +366,7 @@ function main() {
             : ["pack", "--pack-destination", consumer],
         )
         run(consumer, pm, [...install, ...fresh, ...age])
+        if (bun) checkPeers(consumer)
         run(consumer, "node", [
           "--input-type=module",
           "-e",

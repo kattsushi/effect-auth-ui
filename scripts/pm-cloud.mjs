@@ -52,7 +52,7 @@ export function evidence(output, phase) {
 export function configure(config, id, scope) {
   assert.match(id, /^[a-f0-9]{24}$/)
   assert.ok(config.nxCloudId && config.nxCloudId !== id)
-  assert.match(scope, /^\d+-\d+-(pnpm-node|pnpm-bun|bun-bun)$/)
+  assert.match(scope, /^\d+-\d+-(pnpm-node|pnpm-bun|bun-node|bun-bun)$/)
   const next = structuredClone(config)
   next.nxCloudId = id
   next.namedInputs.shared.push("{workspaceRoot}/bun.lock", "{workspaceRoot}/parity-scope.json")
@@ -104,7 +104,7 @@ function main(phase) {
   const identity = JSON.stringify({
     scope,
     node: process.version,
-    bun: rt === "bun" ? "1.4.5" : null,
+    bun: pm === "bun" || rt === "bun" ? "1.4.5" : null,
   })
   const stamp = join(dir, "parity-scope.json")
   const hashes = join(base, "outputs.json")

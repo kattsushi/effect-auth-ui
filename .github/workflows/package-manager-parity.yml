@@ -30,6 +30,7 @@ jobs:
         include:
           - { manager: pnpm, runtime: node }
           - { manager: pnpm, runtime: bun }
+          - { manager: bun, runtime: node }
           - { manager: bun, runtime: bun }
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -54,9 +55,9 @@ jobs:
       - name: Install isolated benchmark tools
         working-directory: ${{ runner.temp }}
         run: |
-          tools=(yaml@2.8.2)
+          tools=(yaml@2.8.2 semver@7.8.6)
           if [ "$MANAGER" = pnpm ]; then tools+=(pnpm@11.20.0); fi
-          if [ "$TEST_RUNTIME" = bun ]; then tools+=(@oven/bun-linux-x64@1.4.5); fi
+          if [ "$MANAGER" = bun ] || [ "$TEST_RUNTIME" = bun ]; then tools+=(@oven/bun-linux-x64@1.4.5); fi
           npm install --prefix tools --ignore-scripts --no-fund "${tools[@]}"
       - run: node scripts/pm-parity.mjs
       - name: Measure cold isolated remote cache

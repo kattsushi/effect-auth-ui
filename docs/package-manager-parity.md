@@ -1,14 +1,16 @@
 # Keep pnpm until Bun demonstrates parity
 
 Run **Actions → Package manager parity → Run workflow** on a trusted revision.
-Compare all three job summaries for the same SHA. Repeat on the same revision before
+Compare all four job summaries for the same SHA. Repeat on the same revision before
 interpreting timings. This manual experiment cannot publish, deploy or change CI,
 Node, the checked-in lockfile or npm OIDC.
 
 ## Read the result first
 
 - **No parity** means a known guarantee is absent. Bun 1.4.5 is expected to accept
-  an invalid peer combination and lacks the separate `pnpm peers check` gate.
+  an invalid peer combination natively. The additional Node check must reject that
+  exact combination before the benchmark can continue. A successful compensating
+  check does not change Bun's own install semantics.
   The summary also marks two previously observed failures as incompatible,
   with the child exit code: Astro cannot load the Satteri native binding during
   prerendering, or Nx cannot resolve the distribution registry executor. These
@@ -31,7 +33,7 @@ Node, the checked-in lockfile or npm OIDC.
   inferred package targets can call `bun run` or `pnpm run`, even for a dependency
   of `docs:build`. The copies use `nx:run-commands` with project working directories
   and explicit Node CLI entry points for library and playground builds and types.
-  The pnpm/Node baseline runs Vitest with Node. Both pnpm/Bun and Bun/Bun
+  Both pnpm/Node and Bun/Node run Vitest with Node. Both pnpm/Bun and Bun/Bun
   launch the same Vitest CLI via `parity-bun` (Bun 1.4.5), not `bun test`.
   Nx still schedules dependencies. The docs target runs Astro under Node;
   the registry executor and standalone consumer also use Node.
@@ -47,11 +49,31 @@ tries to resolve a native binding from the generated site rather than the
 wrapper’s own dependency directory. No platform-specific package, Vite override
 or replacement Markdown pipeline is needed. Recheck this pin on Starlight updates.
 
+## Installed peer policy
+
+Compare **pnpm/Node** with **Bun/Node** to keep all JavaScript tasks on Node.
+The second label denotes the Vitest runtime, not the Nx runtime. Tool installation
+includes a pinned `semver` outside the repository; no package being tested supplies
+its own validator.
+
+The Bun lanes inspect each frozen install before running tasks, and inspect the
+standalone Core consumer before import. Starting at the root and each workspace,
+`scripts/pm-peers.mjs` follows installed dependency links and checks each distinct
+physical context using Node lookup paths. Missing required peers, installed peers
+outside their declared ranges (including optional ones), unreadable manifests and
+missing required dependencies fail the job. An absent optional peer is allowed.
+These checks cover the installed platform, not uninstalled lockfile variants.
+The pnpm lanes retain both strict installation and `pnpm peers check`.
+
+In the disposable Bun root only, `@astrojs/compiler-rs@0.5.3` satisfies the optional
+`^0.5.0` peer of `oxfmt@0.82.0`. Astro resolves its own `^0.6.0` dependency. Do not
+force either version globally. Recheck this extra pin when upgrading the formatter.
+
 ## What the seconds include
 
 Each fresh Ubuntu runner prepares a disposable copy. pnpm uses the committed lock;
 Bun resolves a temporary lock from the same manifests, both catalogs and unflattened
-scoped overrides plus the temporary executor and Satteri dependencies.
+scoped overrides plus the temporary executor, formatter peer and Satteri dependencies.
 The resolved graphs may differ. The report checks installed catalog pins and override
 edges rather than assuming policy support from successful parsing.
 
@@ -70,8 +92,9 @@ consumer matrix, release verification or a complete CI timing comparison.
 ## Optional remote measurement
 
 Leave **remote** off to compare installation and uncached tasks without Cloud.
-Compare pnpm/Node against pnpm/Bun first to isolate the test runtime. The two
-Bun runtime profiles compare dependency managers with that runtime fixed.
+Compare pnpm/Node against pnpm/Bun first to isolate the test runtime. Compare dependency
+managers within the same runtime; do not attribute compiler or install differences
+to Vitest.
 
 Remote mode requires a separate private Nx Cloud workspace with anonymous access
 disabled. Restrict the GitHub `nx-benchmark` environment to protected `master`,
