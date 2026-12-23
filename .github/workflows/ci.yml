@@ -1,5 +1,5 @@
 name: CI
-run-name: "CI · ${{ github.event_name == 'pull_request' && format('PR #{0}', github.event.pull_request.number) || github.ref_name }} · ${{ github.sha }}"
+# Keep workflow_run.name stable for Alchemy and Release. Put run context in the summary.
 
 on:
   pull_request:
@@ -213,6 +213,7 @@ jobs:
         if: always()
         shell: bash
         env:
+          CONTEXT: "CI · ${{ github.event_name == 'pull_request' && format('PR #{0}', github.event.pull_request.number) || github.event_name }} · ${{ github.sha }}"
           START: ${{ steps.clock.outputs.start }}
           PLAN: ${{ steps.select.outcome }}
           FULL: ${{ steps.select.outputs.full }}
@@ -250,6 +251,7 @@ jobs:
           if [[ $START =~ ^[0-9]+$ ]]; then elapsed="$(( $(date +%s) - START ))s"; fi
           {
             printf '## Verification · %s · %s\n\n' "$mode" "$elapsed"
+            printf '%s\n\n' "$CONTEXT"
             printf '| Check | Result |\n| --- | --- |\n'
             while IFS= read -r row; do
               [[ -n $row ]] || continue

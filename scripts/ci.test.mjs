@@ -227,9 +227,11 @@ test("partial consumer gates preserve selected failures", () => {
 })
 
 test("CI keeps trigger identity and labels every step, including the required check report", () => {
-  assert.match(ci, /^name: CI\nrun-name: .*github.event.pull_request.number.*github.sha/m)
+  assert.match(ci, /^name: CI$/m)
+  assert.doesNotMatch(ci, /^run-name:/m, "Alchemy and Release require workflow_run.name === CI")
   assert.ok(steps.every((step) => step.startsWith("name: ")))
   const report = steps.at(-1)
+  assert.match(report, /CONTEXT: .*github.event.pull_request.number.*github.event_name.*github.sha/)
   assert.match(report, /if: always\(\)/)
   assert.doesNotMatch(report, /secrets\.|toJSON|github\.event\.pull_request\.title/)
   for (const step of steps.slice(0, -1)) {
@@ -263,6 +265,7 @@ test("summary reports actual results, selected scope and elapsed time on success
       {
         FULL: full,
         PLAN: plan,
+        CONTEXT: "CI · PR #20 · 4e36406",
         START: "100",
         RESULTS: "Workspace success\nBrowser skipped\nRegistry failure\nUpload cancelled",
         GITHUB_STEP_SUMMARY: file,
@@ -275,7 +278,7 @@ test("summary reports actual results, selected scope and elapsed time on success
     assert.equal(r.stdout, "")
     assert.equal(
       readFileSync(file, "utf8"),
-      `## Verification · ${mode} · 42s\n\n| Check | Result |\n| --- | --- |\n| Workspace | success |\n| Browser | skipped |\n| Registry | failure |\n| Upload | cancelled |\n`,
+      `## Verification · ${mode} · 42s\n\nCI · PR #20 · 4e36406\n\n| Check | Result |\n| --- | --- |\n| Workspace | success |\n| Browser | skipped |\n| Registry | failure |\n| Upload | cancelled |\n`,
     )
   }
 })
