@@ -58,15 +58,33 @@ jobs:
           else
             git diff --name-only "$base" HEAD -- CHANGELOG.md | grep -Fx CHANGELOG.md
           fi
+      - name: Select additional PR consumers
+        id: select
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          BASE: ${{ steps.plans.outputs.base }}
+        run: git diff --no-renames --name-only -z "$BASE" HEAD | node scripts/ci-select.mjs >> "$GITHUB_OUTPUT"
       - name: Check affected libraries and shared targets
         if: github.event_name == 'pull_request'
         env:
           BASE: ${{ steps.plans.outputs.base }}
+          FULL: ${{ steps.select.outputs.full }}
+          APPS: ${{ steps.select.outputs.apps }}
           NX_CLOUD_ACCESS_TOKEN: ${{ env.CACHE_READER == 'true' && secrets.NX_CACHE_READ || '' }}
           NX_NO_CLOUD: ${{ env.CACHE_READER != 'true' || !secrets.NX_CACHE_READ }}
         run: |
-          pnpm exec nx affected -t check --base="$BASE" --head=HEAD --parallel=2
-          pnpm check:shared
+          if [[ "$FULL" != false ]]; then
+            pnpm check
+          else
+            pnpm exec nx affected -t check --base="$BASE" --head=HEAD --parallel=2
+            # Both notice checks and the preview contract apply even without browser tests.
+            pnpm exec nx run-many -t build --projects=docs,playground
+            if [[ -n "$APPS" ]]; then
+              pnpm exec nx run-many -t ci-check --projects="$APPS"
+            fi
+            pnpm check:global
+          fi
       - name: Check all projects on master and manual runs
         if: github.event_name != 'pull_request'
         env:
@@ -78,16 +96,21 @@ jobs:
       - run: pnpm exec tsc -p packages/distribution
       - run: node --test scripts/registry.test.mjs scripts/*notices*.test.mjs
       - name: Test packed npm packages in standalone consumers
+        if: steps.select.outputs.packed != 'false'
         run: node --test scripts/optional-packages.test.mjs
         env:
           EAU_ONLINE_CONSUMERS: '1'
-      - run: pnpm --filter ./apps/playground exec playwright install --with-deps chromium
+      - if: steps.select.outputs.external != 'false' || steps.select.outputs.browser != 'false'
+        run: pnpm --filter ./apps/playground exec playwright install --with-deps chromium
       - name: Test external shadcn installations
+        if: steps.select.outputs.external != 'false'
         run: node --test scripts/external-install.test.mjs
-      - run: pnpm test:browser
+      - if: steps.select.outputs.browser != 'false'
+        run: pnpm test:browser
       - name: Check deployment contracts without credentials
         run: |
           node --test scripts/{alchemy,deploy,prepare-site}.test.mjs
+          node --test scripts/{demo-gateway,demo-challenge}.test.mjs infra/private-uicontext/*.test.mjs
           pnpm exec tsc -p tsconfig.alchemy.json
       - name: Validate the static site layout for Alchemy (no deployment)
         id: site

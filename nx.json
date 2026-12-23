@@ -19,6 +19,8 @@
       "{workspaceRoot}/scripts/build-notices.mjs",
       "{workspaceRoot}/scripts/package-license.mjs",
       "{workspaceRoot}/packages/vitest.config.mjs",
+      { "env": "EAU_TEST_PG_SOCKET_DIR" },
+      { "env": "EAU_TEST_PG_DRIVER_DIR" },
       "{workspaceRoot}/licenses/**/*",
       "{workspaceRoot}/package.json",
       "{workspaceRoot}/pnpm-lock.yaml",

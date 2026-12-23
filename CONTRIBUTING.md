@@ -71,7 +71,19 @@ registry output or third-party controls downloaded by the installer.
 
 ## Reproduce CI and local staging
 
-[CI](.github/workflows/ci.yml) runs on pull requests, pushes to `master` and manual dispatch. On PRs, Nx selects library checks from the merge base; `pnpm check:shared` still covers global lint, formatting, conventions, the playground and docs. Pushes and manual runs run the complete suite. Add a [version plan](docs/releases.md) with migration guidance for consumer changes, including editable adapters. Release preparation consumes these plans and updates the changelog.
+[CI](.github/workflows/ci.yml) requires `verify` on every PR. Add a [version plan](docs/releases.md) with migration guidance for consumer changes, including editable adapters. Release preparation consumes these plans and updates the changelog.
+
+Nx selects library checks from the merge base. To inspect additional PR checks locally:
+
+```sh
+git diff --no-renames --name-only -z "$(git merge-base master HEAD)" HEAD | node scripts/ci-select.mjs
+```
+
+- `apps` lists Nx `ci-check` targets: docs type checking, or both apps’ type checks and playground tests.
+- Library changes exercise packed npm, external shadcn and playground browser consumers. Example and distribution changes exercise shadcn; playground source changes exercise its browser journeys. Docs and infrastructure alone need no online consumer installs.
+- Shared inputs, registry changes, unknown or empty diffs, master pushes and manual runs get full checks.
+
+Every run checks peers, audit, conventions, lint, formatting, infrastructure and release contracts. Selective runs use `pnpm check:global` for the workspace checks. Both apps still build for license checks and CI stages the docs and registry even when browser tests are unnecessary.
 
 GitHub caches the pnpm store by lockfile, not installed dependencies or `.nx/cache`. Nx reuses local deterministic tasks within a runner. Keep live registry installs, audits, browser journeys and release operations uncached. Use `NX_SKIP_NX_CACHE=true` for a fresh database exercise.
 Start from a fresh checkout with Git, Node.js 26 and pnpm 11.20.0. The Ubuntu
@@ -92,6 +104,7 @@ pnpm --filter ./apps/playground exec playwright install --with-deps chromium
 node --test scripts/external-install.test.mjs
 pnpm test:browser
 node --test scripts/alchemy.test.mjs scripts/deploy.test.mjs scripts/prepare-site.test.mjs
+node --test scripts/demo-gateway.test.mjs scripts/demo-challenge.test.mjs infra/private-uicontext/*.test.mjs
 pnpm exec tsc -p tsconfig.alchemy.json
 ```
 
