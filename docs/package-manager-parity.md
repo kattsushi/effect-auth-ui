@@ -1,7 +1,7 @@
 # Keep pnpm until Bun demonstrates parity
 
 Run **Actions → Package manager parity → Run workflow** on a trusted revision.
-Compare both job summaries for the same SHA. Repeat on the same revision before
+Compare all three job summaries for the same SHA. Repeat on the same revision before
 interpreting timings. This manual experiment cannot publish, deploy or change CI,
 Node, the checked-in lockfile or npm OIDC.
 
@@ -9,7 +9,7 @@ Node, the checked-in lockfile or npm OIDC.
 
 - **No parity** means a known guarantee is absent. Bun 1.4.5 is expected to accept
   an invalid peer combination and lacks the separate `pnpm peers check` gate.
-  The summary also marks two reproduced Bun-only failures as incompatible,
+  The summary also marks two previously observed failures as incompatible,
   with the child exit code: Astro cannot load the Satteri native binding during
   prerendering, or Nx cannot resolve the distribution registry executor. These
   are failed builds, not passing parity checks, even if the measurement succeeds.
@@ -21,11 +21,37 @@ Node, the checked-in lockfile or npm OIDC.
 - **Checks passed** is not migration approval. Require equivalent policy enforcement
   and repeatable full-pipeline savings before reconsidering pnpm 11.20.0.
 
+## Who runs what
+
+- **Bun or pnpm** resolves and installs packages, runs policy probes and audit,
+  and packs Core. Each job installs its tools outside the workspace
+  and calls it by absolute path. The Bun copy adds `@effect-auth-ui/distribution`
+  as a root `workspace:*` dev dependency so Nx can resolve the registry executor.
+- **Node runs Nx** in all three copies. Starting Nx with Node alone isn't enough:
+  inferred package targets can call `bun run` or `pnpm run`, even for a dependency
+  of `docs:build`. The copies use `nx:run-commands` with project working directories
+  and explicit Node CLI entry points for library and playground builds and types.
+  The pnpm/Node baseline runs Vitest with Node. Both pnpm/Bun and Bun/Bun
+  launch the same Vitest CLI via `parity-bun` (Bun 1.4.5), not `bun test`.
+  Nx still schedules dependencies. The docs target runs Astro under Node;
+  the registry executor and standalone consumer also use Node.
+- **Core prepack** calls Node for the package's TypeScript CLI and license step,
+  not a package-manager build script. The benchmark checks the source scripts
+  before adapting them. PATH guards reject ordinary `bun`, `bunx`, `pnpm` and
+  `pnpx` lookups; they aren't a sandbox or a trace of every subprocess. Native
+  tools and bindings are still required.
+
+The disposable Bun docs manifest also declares `satteri@0.10.5`, matching
+Starlight’s tab processor. Without a direct dependency, the prerender chunk
+tries to resolve a native binding from the generated site rather than the
+wrapper’s own dependency directory. No platform-specific package, Vite override
+or replacement Markdown pipeline is needed. Recheck this pin on Starlight updates.
+
 ## What the seconds include
 
 Each fresh Ubuntu runner prepares a disposable copy. pnpm uses the committed lock;
 Bun resolves a temporary lock from the same manifests, both catalogs and unflattened
-scoped overrides. Only the copied core prepack hook switches to `bun run build`.
+scoped overrides plus the temporary executor and Satteri dependencies.
 The resolved graphs may differ. The report checks installed catalog pins and override
 edges rather than assuming policy support from successful parsing.
 
@@ -40,3 +66,24 @@ pass on the warm tree, not runner startup or tool setup. Compare install rows se
 The sample covers audit, Nx library/playground builds, types and tests, docs, registry
 and a standalone packed-core Node import. It does not replace browser checks, the full
 consumer matrix, release verification or a complete CI timing comparison.
+
+## Optional remote measurement
+
+Leave **remote** off to compare installation and uncached tasks without Cloud.
+Compare pnpm/Node against pnpm/Bun first to isolate the test runtime. The two
+Bun runtime profiles compare dependency managers with that runtime fixed.
+
+Remote mode requires a separate private Nx Cloud workspace with anonymous access
+disabled. Restrict the GitHub `nx-benchmark` environment to protected `master`,
+require review, and configure `NX_BENCHMARK_ID` with workspace-specific write and
+read-only access for the respective steps. Never use production credentials.
+Review the exact revision and dependencies: tasks can inherit their step's access.
+This mode can consume Nx Cloud credits. No distributed execution is requested.
+
+Each job reserves the untouched cold install for two extra Nx steps. Run, attempt,
+profile, versions and lock inputs separate cache entries. The first step requires
+0/15 hits. The second moves the five build outputs aside and uses a fresh local cache
+and workspace-data directory on the same machine. It requires all 15 named tasks to
+report remote hits and the restored files to match by SHA-256. Missing evidence,
+partial restores or changed Nx log formats fail the measurement. These times exclude
+installation and file verification, and do not estimate billed credits.

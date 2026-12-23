@@ -1,16 +1,36 @@
 name: Package manager parity
 on:
   workflow_dispatch:
+    inputs:
+      remote:
+        type: boolean
+        default: false
+        description: Measure a dedicated Nx Cloud workspace on protected master
 
 permissions:
   contents: read
 
 jobs:
+  reject-unprotected:
+    if: ${{ inputs.remote && (github.ref != 'refs/heads/master' || !github.ref_protected) }}
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - run: |
+          echo 'Remote benchmarks require protected master.' >&2
+          exit 1
   measure:
+    if: ${{ !inputs.remote || (github.ref == 'refs/heads/master' && github.ref_protected) }}
+    environment:
+      name: ${{ inputs.remote && 'nx-benchmark' || 'ci-verification' }}
+      deployment: false
     strategy:
       fail-fast: false
       matrix:
-        manager: [pnpm, bun]
+        include:
+          - { manager: pnpm, runtime: node }
+          - { manager: pnpm, runtime: bun }
+          - { manager: bun, runtime: bun }
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
@@ -19,6 +39,7 @@ jobs:
       NX_SKIP_NX_CACHE: 'true'
       ASTRO_TELEMETRY_DISABLED: '1'
       HUSKY: '0'
+      TEST_RUNTIME: ${{ matrix.runtime }}
       MANAGER: ${{ matrix.manager }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -33,7 +54,24 @@ jobs:
       - name: Install isolated benchmark tools
         working-directory: ${{ runner.temp }}
         run: |
-          npm install --prefix tools --ignore-scripts --no-fund yaml@2.8.2 pnpm@11.20.0 @oven/bun-linux-x64@1.4.5
-          echo "$RUNNER_TEMP/tools/node_modules/@oven/bun-linux-x64/bin" >> "$GITHUB_PATH"
-          echo "$RUNNER_TEMP/tools/node_modules/.bin" >> "$GITHUB_PATH"
+          tools=(yaml@2.8.2)
+          if [ "$MANAGER" = pnpm ]; then tools+=(pnpm@11.20.0); fi
+          if [ "$TEST_RUNTIME" = bun ]; then tools+=(@oven/bun-linux-x64@1.4.5); fi
+          npm install --prefix tools --ignore-scripts --no-fund "${tools[@]}"
       - run: node scripts/pm-parity.mjs
+      - name: Measure cold isolated remote cache
+        if: inputs.remote
+        env:
+          LAB_WORKSPACE: ${{ vars.NX_BENCHMARK_ID }}
+          NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_BENCHMARK_WRITE }}
+        run: |
+          test -n "$NX_CLOUD_ACCESS_TOKEN"
+          node scripts/pm-cloud.mjs cold
+      - name: Restore from remote cache with read-only access
+        if: inputs.remote
+        env:
+          LAB_WORKSPACE: ${{ vars.NX_BENCHMARK_ID }}
+          NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_BENCHMARK_READ }}
+        run: |
+          test -n "$NX_CLOUD_ACCESS_TOKEN"
+          node scripts/pm-cloud.mjs warm
