@@ -1,15 +1,31 @@
 // Hosted document only. Never replace the installed client or global fetch.
 const sitekey = document.currentScript.getAttribute("data-sitekey")
 let loading
+let attempt = 0
 function load() {
   return (loading ??= new Promise((resolve, reject) => {
     const script = document.createElement("script")
-    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
-    script.onload = () => window.turnstile.ready(() => resolve(window.turnstile))
-    script.onerror = () => {
+    // Dynamically inserted scripts cannot use turnstile.ready().
+    const callback = `eauTurnstileLoaded${++attempt}`
+    const timer = setTimeout(failed, 15000)
+    function cleanup() {
+      clearTimeout(timer)
+      delete window[callback]
+      script.onerror = null
+    }
+    function failed() {
+      cleanup()
+      script.remove()
       loading = undefined
       reject()
     }
+    window[callback] = () => {
+      if (typeof window.turnstile?.render !== "function") return failed()
+      cleanup()
+      resolve(window.turnstile)
+    }
+    script.src = `https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=${callback}`
+    script.onerror = failed
     document.head.append(script)
   }))
 }
@@ -30,6 +46,7 @@ window.addEventListener(
     const box = document.createElement("div")
     const close = document.createElement("button")
     const es = document.documentElement.lang.startsWith("es")
+    box.textContent = es ? "Cargando verificación…" : "Loading verification…"
     close.textContent = es ? "Cancelar" : "Cancel"
     close.onclick = () => dialog.close()
     dialog.setAttribute("aria-label", es ? "Verificación de seguridad" : "Security check")
@@ -55,6 +72,7 @@ window.addEventListener(
     load()
       .then((api) => {
         if (!dialog.open || failed) return
+        box.textContent = ""
         widget = api.render(box, {
           sitekey,
           action,
