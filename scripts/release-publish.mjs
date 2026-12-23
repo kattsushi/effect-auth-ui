@@ -20,7 +20,11 @@ assert.equal(
 )
 
 async function metadata(name, signal) {
-  const response = await fetch(registry + name.replace("/", "%2f"), { redirect: "error", signal })
+  const response = await fetch(registry + name.replace("/", "%2f"), {
+    redirect: "error",
+    cache: "no-store",
+    signal,
+  })
   if (response.status === 404) {
     // A propagation read may lag. Selection, however, already saw this package.
     if (!signal && channel === "unstable" && process.env.BASELINE !== undefined)
@@ -53,7 +57,7 @@ async function verifyUpload(name, integrity) {
 }
 
 const pending = []
-for (const leaf of ["core", "account", "admin", "organizations"]) {
+const packages = ["core", "account", "admin", "organizations"].map((leaf) => {
   const name = `@effect-auth-ui/${leaf}`
   const file = join(directory, `effect-auth-ui-${leaf}-${version}.tgz`)
   const pkg = JSON.parse(
@@ -64,7 +68,12 @@ for (const leaf of ["core", "account", "admin", "organizations"]) {
   assert.equal(pkg.private, undefined)
   assert.deepEqual(pkg.publishConfig, { access: "public" })
   const integrity = `sha512-${createHash("sha512").update(readFileSync(file)).digest("base64")}`
-  const current = await metadata(name)
+  return { name, file, integrity }
+})
+// Fan out only public reads, never uploads. Validate every result before the first write.
+const snapshots = await Promise.all(packages.map(({ name }) => metadata(name)))
+for (const [index, { name, file, integrity }] of packages.entries()) {
+  const current = snapshots[index]
   const tag = current["dist-tags"][channel]
   if (current.versions[version]) {
     assert.equal(

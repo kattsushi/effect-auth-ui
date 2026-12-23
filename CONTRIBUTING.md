@@ -152,3 +152,7 @@ for non-sensitive bugs and update the affected guides when behavior changes.
 Only contribute work you have the right to share under the [MIT License](LICENSE).
 Identify third-party material, preserve its license notices and review the
 [third-party notices](THIRD_PARTY_NOTICES.md) before including it.
+
+### CI latency and failure handling
+
+For narrow PRs, Nx first computes the affected `check` task graph locally with no remote cache credentials. Only a valid empty task map skips the remote invocation; app builds and global checks still run. Chromium setup can overlap isolated packed-package tests. Both exit codes are checked before browser consumers run.
