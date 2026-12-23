@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { readFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import test from "node:test"
 
 const ci = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8")
@@ -221,5 +223,59 @@ test("partial consumer gates preserve selected failures", () => {
        pnpm(){ [[ -z \${EAU_ONLINE_CONSUMERS:-} ]] || return 10; echo C; return 18; }`,
     )
     assert.deepEqual([r.status, r.stdout, r.stderr], [status, output, ""])
+  }
+})
+
+test("CI keeps trigger identity and labels every step, including the required check report", () => {
+  assert.match(ci, /^name: CI\nrun-name: .*github.event.pull_request.number.*github.sha/m)
+  assert.ok(steps.every((step) => step.startsWith("name: ")))
+  const report = steps.at(-1)
+  assert.match(report, /if: always\(\)/)
+  assert.doesNotMatch(report, /secrets\.|toJSON|github\.event\.pull_request\.title/)
+  for (const step of steps.slice(0, -1)) {
+    const id = step.match(/\bid: (\w+)/)?.[1]
+    assert.ok(id && report.includes(`steps.${id}.outcome`), step.split("\n")[0])
+  }
+  assert.match(ci, /::group::/)
+  assert.match(ci, /::endgroup::/)
+})
+
+test("workflow lint verifies the pinned binary before executing it", () => {
+  const lint = steps.find((step) => step.includes("actionlint_"))
+  assert.match(lint, /actionlint_1\.7\.12_linux_amd64\.tar\.gz/)
+  assert.match(lint, /[a-f0-9]{64} .*sha256sum -c -[\s\S]+tar -x[\s\S]+actionlint.*ci\.yml/)
+})
+
+test("summary reports actual results, selected scope and elapsed time on success and failure", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "ci-summary-"))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  for (const [full, plan, mode, event] of [
+    ["false", "success", "Affected"],
+    ["true", "success", "Full"],
+    ["", "skipped", "Full", "push"],
+    ["", "skipped", "Unavailable", "pull_request"],
+    ["", "failure", "Unavailable"],
+  ]) {
+    const file = join(dir, plan + mode)
+    const r = runSection(
+      "# Begin CI summary",
+      "# End CI summary",
+      {
+        FULL: full,
+        PLAN: plan,
+        START: "100",
+        RESULTS: "Workspace success\nBrowser skipped\nRegistry failure\nUpload cancelled",
+        GITHUB_STEP_SUMMARY: file,
+        GITHUB_EVENT_NAME: event ?? "pull_request",
+      },
+      "date(){ echo 142; }",
+    )
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(r.stderr, "")
+    assert.equal(r.stdout, "")
+    assert.equal(
+      readFileSync(file, "utf8"),
+      `## Verification · ${mode} · 42s\n\n| Check | Result |\n| --- | --- |\n| Workspace | success |\n| Browser | skipped |\n| Registry | failure |\n| Upload | cancelled |\n`,
+    )
   }
 })

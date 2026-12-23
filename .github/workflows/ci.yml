@@ -1,4 +1,5 @@
 name: CI
+run-name: "CI · ${{ github.event_name == 'pull_request' && format('PR #{0}', github.event.pull_request.number) || github.ref_name }} · ${{ github.sha }}"
 
 on:
   pull_request:
@@ -24,20 +25,47 @@ jobs:
       CACHE_READER: ${{ vars.NX_CLOUD_ENABLED == 'true' && github.event_name == 'pull_request' && github.base_ref == 'master' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]' }}
       NX_DAEMON: 'false'
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Start verification clock
+        id: clock
+        run: echo "start=$(date +%s)" >> "$GITHUB_OUTPUT"
+      - name: Checkout full history
+        id: checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4, version from package.json
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      - name: Set up pnpm
+        id: pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4, version from package.json
+      - name: Set up Node and restore pnpm store
+        id: node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 26
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile --strict-peer-dependencies
-      - run: pnpm peers check
-      - run: pnpm audit
-      - name: Check release plans on pull requests
+      - name: Lint verification workflows
+        id: lint
+        shell: bash
+        run: |
+          tools=$(mktemp -d)
+          archive=actionlint_1.7.12_linux_amd64.tar.gz
+          curl --fail --silent --show-error --location --retry 2 \
+            "https://github.com/rhysd/actionlint/releases/download/v1.7.12/$archive" -o "$tools/$archive"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $tools/$archive" | sha256sum -c -
+          tar -xzf "$tools/$archive" -C "$tools" actionlint
+          # Release and Alchemy use concurrency.queue, not yet supported by actionlint 1.7.12.
+          "$tools/actionlint" .github/workflows/{ci.yml,package-manager-parity.yml,preview-closed.yml}
+      - name: Install frozen dependencies
+        id: install
+        run: pnpm install --frozen-lockfile --strict-peer-dependencies
+      - name: Validate peer dependencies
+        id: peers
+        run: pnpm peers check
+      - name: Audit dependencies
+        id: audit
+        run: pnpm audit
+      - name: Check release plans
         id: plans
         if: github.event_name == 'pull_request'
         env:
@@ -58,14 +86,15 @@ jobs:
           else
             git diff --name-only "$base" HEAD -- CHANGELOG.md | grep -Fx CHANGELOG.md
           fi
-      - name: Select additional PR consumers
+      - name: Select PR consumers
         id: select
         if: github.event_name == 'pull_request'
         shell: bash
         env:
           BASE: ${{ steps.plans.outputs.base }}
         run: git diff --no-renames --name-only -z "$BASE" HEAD | node scripts/ci-select.mjs >> "$GITHUB_OUTPUT"
-      - name: Check affected libraries and shared targets
+      - name: Check PR workspace with Nx
+        id: pr
         if: github.event_name == 'pull_request'
         env:
           BASE: ${{ steps.plans.outputs.base }}
@@ -95,17 +124,25 @@ jobs:
             fi
             pnpm check:global
           fi
-      - name: Check all projects on master and manual runs
+      - name: Check full workspace with Nx
+        id: master
         if: github.event_name != 'pull_request'
         env:
           NX_CLOUD_ACCESS_TOKEN: ${{ env.CACHE_WRITER == 'true' && secrets.NX_CACHE_WRITE || '' }}
           NX_NO_CLOUD: ${{ env.CACHE_WRITER != 'true' || !secrets.NX_CACHE_WRITE }}
         run: pnpm check
-      - name: Verify release preview without creating tags or publishing
+      - name: Test release and CI contracts
+        id: release
         run: node --test scripts/release*.test.mjs scripts/ci.test.mjs
-      - run: pnpm exec tsc -p packages/distribution
-      - run: node --test scripts/registry.test.mjs scripts/*notices*.test.mjs
-      - name: Prepare Chromium and test standalone packages
+      - name: Compile distribution tools
+        id: distribution
+        run: pnpm exec tsc -p packages/distribution
+      - name: Verify registry and license notices
+        id: registry
+        run: node --test scripts/registry.test.mjs scripts/*notices*.test.mjs
+      - name: Prepare Chromium and test packed consumers
+        id: consumers
+        if: steps.select.outputs.packed != 'false' || steps.select.outputs.external != 'false' || steps.select.outputs.browser != 'false'
         shell: bash
         env:
           PACKED: ${{ steps.select.outputs.packed != 'false' }}
@@ -127,17 +164,25 @@ jobs:
           if (( packages )); then exit "$packages"; fi
           exit "$browser"
           # End independent checks
-      - name: Test external shadcn installations
+      - name: Install external shadcn consumers
+        id: external
         if: steps.select.outputs.external != 'false'
         run: node --test scripts/external-install.test.mjs
-      - if: steps.select.outputs.browser != 'false'
+      - name: Run browser journeys
+        id: browser
+        if: steps.select.outputs.browser != 'false'
         run: pnpm test:browser
-      - name: Check deployment contracts without credentials
+      - name: Check deployment contracts offline
+        id: contracts
         run: |
+          echo '::group::Alchemy and site preparation'
           node --test scripts/{alchemy,deploy,prepare-site}.test.mjs
+          echo '::endgroup::'
+          echo '::group::Demo and private Worker contracts'
           node --test scripts/{demo-gateway,demo-challenge}.test.mjs infra/private-uicontext/*.test.mjs
+          echo '::endgroup::'
           pnpm exec tsc -p tsconfig.alchemy.json
-      - name: Validate the static site layout for Alchemy (no deployment)
+      - name: Validate static site layout
         id: site
         shell: bash
         run: |
@@ -155,7 +200,8 @@ jobs:
           cmp registry.json "$stage/site/r/registry.json"
           cp LICENSE "$stage/site/r/"
           echo "directory=$stage/site" >> "$GITHUB_OUTPUT"
-      - name: Retain static files for the trusted deployment workflow
+      - name: Retain preview site
+        id: upload
         if: vars.ALCHEMY_ENABLED == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -163,3 +209,51 @@ jobs:
           path: ${{ steps.site.outputs.directory }}
           if-no-files-found: error
           retention-days: 14
+      - name: Summarize verification
+        if: always()
+        shell: bash
+        env:
+          START: ${{ steps.clock.outputs.start }}
+          PLAN: ${{ steps.select.outcome }}
+          FULL: ${{ steps.select.outputs.full }}
+          RESULTS: |
+            Start verification clock ${{ steps.clock.outcome }}
+            Checkout full history ${{ steps.checkout.outcome }}
+            Set up pnpm ${{ steps.pnpm.outcome }}
+            Set up Node and restore pnpm store ${{ steps.node.outcome }}
+            Lint verification workflows ${{ steps.lint.outcome }}
+            Install frozen dependencies ${{ steps.install.outcome }}
+            Validate peer dependencies ${{ steps.peers.outcome }}
+            Audit dependencies ${{ steps.audit.outcome }}
+            Check release plans ${{ steps.plans.outcome }}
+            Select PR consumers ${{ steps.select.outcome }}
+            Check PR workspace with Nx ${{ steps.pr.outcome }}
+            Check full workspace with Nx ${{ steps.master.outcome }}
+            Test release and CI contracts ${{ steps.release.outcome }}
+            Compile distribution tools ${{ steps.distribution.outcome }}
+            Verify registry and license notices ${{ steps.registry.outcome }}
+            Prepare Chromium and test packed consumers ${{ steps.consumers.outcome }}
+            Install external shadcn consumers ${{ steps.external.outcome }}
+            Run browser journeys ${{ steps.browser.outcome }}
+            Check deployment contracts offline ${{ steps.contracts.outcome }}
+            Validate static site layout ${{ steps.site.outcome }}
+            Retain preview site ${{ steps.upload.outcome }}
+        run: |
+          # Begin CI summary
+          mode=Unavailable
+          if [[ $PLAN == success && $FULL == false ]]; then
+            mode=Affected
+          elif [[ $PLAN == success || ($PLAN == skipped && ${GITHUB_EVENT_NAME:-} != pull_request) ]]; then
+            mode=Full
+          fi
+          elapsed=unknown
+          if [[ $START =~ ^[0-9]+$ ]]; then elapsed="$(( $(date +%s) - START ))s"; fi
+          {
+            printf '## Verification · %s · %s\n\n' "$mode" "$elapsed"
+            printf '| Check | Result |\n| --- | --- |\n'
+            while IFS= read -r row; do
+              [[ -n $row ]] || continue
+              printf '| %s | %s |\n' "${row% *}" "${row##* }"
+            done <<< "$RESULTS"
+          } >> "$GITHUB_STEP_SUMMARY"
+          # End CI summary
