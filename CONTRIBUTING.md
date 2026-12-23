@@ -71,6 +71,22 @@ registry output or third-party controls downloaded by the installer.
 
 ## Reproduce CI and local staging
 
+Open the CI run summary for the verification scope, elapsed time through the last check,
+and individual results, including skipped checks. Open `verify` for native step durations
+and grouped logs. A failed PR selection reports unavailable scope, not a narrower check.
+The combined Chromium and package step measures overlapping work, not two sequential costs.
+
+CI checks the verification, benchmark and preview-close workflows with SHA-256-pinned
+actionlint 1.7.12. To reproduce locally with actionlint and ShellCheck on `PATH`:
+
+```bash
+actionlint .github/workflows/{ci.yml,package-manager-parity.yml,preview-closed.yml}
+node --test scripts/ci.test.mjs scripts/release*.test.mjs scripts/deploy.test.mjs
+```
+
+Release and Alchemy keep their contract tests: this actionlint version does not parse
+`concurrency.queue`. Do not remove the delivery queues to satisfy the linter.
+
 [CI](.github/workflows/ci.yml) requires `verify` on every PR. Add a [version plan](docs/releases.md) with migration guidance for consumer changes, including editable adapters. Release preparation consumes these plans and updates the changelog.
 
 Nx selects library checks from the merge base. To inspect additional PR checks locally:
