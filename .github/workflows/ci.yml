@@ -77,7 +77,17 @@ jobs:
           if [[ "$FULL" != false ]]; then
             pnpm check
           else
-            pnpm exec nx affected -t check --base="$BASE" --head=HEAD --parallel=2
+            # Begin affected preflight
+            affected=(exec nx affected -t check --base="$BASE" --head=HEAD --parallel=2)
+            graph=$(NX_NO_CLOUD=true NX_CLOUD_ACCESS_TOKEN='' pnpm "${affected[@]}" --graph=stdout)
+            if ! count=$(jq -ser 'select(length == 1) | .[0].tasks.tasks | objects | length' <<< "$graph"); then
+              echo 'Invalid Nx task graph' >&2
+              exit 1
+            fi
+            if (( count > 0 )); then
+              pnpm "${affected[@]}"
+            fi
+            # End affected preflight
             # Both notice checks and the preview contract apply even without browser tests.
             pnpm exec nx run-many -t build --projects=docs,playground
             if [[ -n "$APPS" ]]; then
@@ -95,13 +105,28 @@ jobs:
         run: node --test scripts/release*.test.mjs scripts/ci.test.mjs
       - run: pnpm exec tsc -p packages/distribution
       - run: node --test scripts/registry.test.mjs scripts/*notices*.test.mjs
-      - name: Test packed npm packages in standalone consumers
-        if: steps.select.outputs.packed != 'false'
-        run: node --test scripts/optional-packages.test.mjs
+      - name: Prepare Chromium and test standalone packages
+        shell: bash
         env:
-          EAU_ONLINE_CONSUMERS: '1'
-      - if: steps.select.outputs.external != 'false' || steps.select.outputs.browser != 'false'
-        run: pnpm --filter ./apps/playground exec playwright install --with-deps chromium
+          PACKED: ${{ steps.select.outputs.packed != 'false' }}
+          CHROMIUM: ${{ steps.select.outputs.external != 'false' || steps.select.outputs.browser != 'false' }}
+        run: |
+          # Begin independent checks
+          if [[ $CHROMIUM == true ]]; then
+            pnpm --filter ./apps/playground exec playwright install --with-deps chromium &
+            installer=$!
+          fi
+          packages=0
+          browser=0
+          if [[ $PACKED == true ]]; then
+            EAU_ONLINE_CONSUMERS=1 node --test scripts/optional-packages.test.mjs || packages=$?
+          fi
+          if [[ -n ${installer:-} ]]; then
+            wait "$installer" || browser=$?
+          fi
+          if (( packages )); then exit "$packages"; fi
+          exit "$browser"
+          # End independent checks
       - name: Test external shadcn installations
         if: steps.select.outputs.external != 'false'
         run: node --test scripts/external-install.test.mjs

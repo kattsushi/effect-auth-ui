@@ -68,3 +68,7 @@ Never move an existing Git tag. Archive restoration requires each previous
 GitHub pre-release and its original `site.zip` with a matching SHA-256 digest.
 Keep releases and assets intact. Missing assets or insufficient space must stop
 promotion rather than silently dropping older sites.
+
+### Registry latency
+
+After local tarball validation, the publisher reads the four public metadata snapshots concurrently with HTTP cache reuse disabled. All snapshots must pass before the first upload. Uploads stay ordered: verify each integrity and channel before publishing the next package. Never retry an upload to work around propagation lag.

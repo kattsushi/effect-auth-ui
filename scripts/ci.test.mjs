@@ -149,3 +149,77 @@ test("missing opt-in or token keeps local checks; other steps never get cache cr
   }
   assert.doesNotMatch(ci, /start-ci-run|start-agent|fix-ci|NX_CLOUD_AUTH_TOKEN/)
 })
+
+function runSection(start, end, env, stub) {
+  const code = ci.split(start)[1]?.split(end)[0]
+  assert.ok(code)
+  return spawnSync(
+    "bash",
+    ["--noprofile", "--norc", "-euo", "pipefail", "-c", `${stub}\n${code}`],
+    { encoding: "utf8", env: { ...env, BASE: "safe-base" } },
+  )
+}
+
+test("local Nx planning skips exactly an empty affected graph and fails closed", () => {
+  for (const [graph, status, output] of [
+    ['{"tasks":{"tasks":{}}}', 0, ""],
+    ['{"tasks":{"tasks":{"core:check":{}}}}', 0, "checked\n"],
+    ["{}", 1, ""],
+    ['{"tasks":{"tasks":[]}}', 1, ""],
+  ]) {
+    const r = runSection(
+      "# Begin affected preflight",
+      "# End affected preflight",
+      { GRAPH: graph, NX_CLOUD_ACCESS_TOKEN: "fixture", NX_NO_CLOUD: "false" },
+      `pnpm(){
+      if [[ $* == *--graph=stdout* ]];then
+        [[ $NX_NO_CLOUD == true && -z $NX_CLOUD_ACCESS_TOKEN ]] || return 11
+        echo "$GRAPH"
+      else
+        [[ $NX_CLOUD_ACCESS_TOKEN == fixture && $NX_NO_CLOUD == false ]] || return 12
+        echo checked
+      fi
+    }`,
+    )
+    assert.equal(r.status, status, r.stderr)
+    assert.equal(r.stdout, output)
+    if (status) assert.match(r.stderr, /Invalid Nx task graph/)
+    else assert.equal(r.stderr, "")
+  }
+})
+
+test("overlap packed consumers and Chromium setup without dropping either failure", () => {
+  for (const [packed, chromium] of [
+    [0, 0],
+    [1, 0],
+    [0, 2],
+    [1, 2],
+  ]) {
+    const result = runSection(
+      "# Begin independent checks",
+      "# End independent checks",
+      { PACKED: "true", CHROMIUM: "true" },
+      `node(){ echo packed;return ${packed}; };pnpm(){ echo chromium;return ${chromium}; }`,
+    )
+    assert.equal(result.status, packed || chromium, result.stderr)
+    assert.deepEqual(result.stdout.trim().split("\n").sort(), ["chromium", "packed"])
+    assert.equal(result.stderr, "")
+  }
+})
+
+test("partial consumer gates preserve selected failures", () => {
+  for (const [PACKED, CHROMIUM, status, output] of [
+    ["false", "false", 0, ""],
+    ["true", "false", 17, "P\n"],
+    ["false", "true", 18, "C\n"],
+  ]) {
+    const r = runSection(
+      "# Begin independent checks",
+      "# End independent checks",
+      { PACKED, CHROMIUM },
+      `node(){ [[ $EAU_ONLINE_CONSUMERS == 1 ]] || return 9; echo P; return 17; }
+       pnpm(){ [[ -z \${EAU_ONLINE_CONSUMERS:-} ]] || return 10; echo C; return 18; }`,
+    )
+    assert.deepEqual([r.status, r.stdout, r.stderr], [status, output, ""])
+  }
+})

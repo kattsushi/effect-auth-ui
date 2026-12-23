@@ -38,7 +38,18 @@ const prior={versions:{},'dist-tags':{${channel}:'${existing}'||undefined}}
 if('${existing}') prior.versions['${existing}']={dist:{integrity}}
 const published={versions:{'${version}':{dist:{integrity}}},'dist-tags':{${channel}:'${version}'}}
 globalThis.setTimeout=(done)=>queueMicrotask(done)
-globalThis.fetch=async()=>{
+globalThis.fetch=async(url,options)=>{
+  if(scenario==='fresh' && options.cache!=='no-store') throw Error('stale registry read')
+  if(scenario==='parallel' && !options.signal){
+    calls++
+    await Promise.resolve()
+    if(calls!==4) throw Error('sequential preflight')
+    return Response.json(prior)
+  }
+  if(!options.signal && scenario==='last' && url.endsWith('organizations'))
+    return new Response(null,{status:503})
+  if(options.signal && scenario==='second' && url.endsWith('account'))
+    return new Response(null,{status:502})
   if(++calls<=4) return scenario==='missing' ? new Response(null,{status:404}) : Response.json(prior)
   if(scenario==='delayed' && calls===5) return new Response(null,{status:404})
   if(scenario==='delayed' && calls===6) return Response.json(prior)
@@ -130,6 +141,30 @@ for (const channel of ["unstable", "beta"]) {
         scenario === "timeout"
           ? /Timed out waiting for @effect-auth-ui\/core/
           : /conflicting tarball/,
+      )
+    })
+  }
+}
+
+for (const scenario of ["fresh", "parallel"]) {
+  test(`unstable metadata reads: ${scenario}, with ordered uploads`, (t) => {
+    const { result, expected } = simulate(t, "unstable", "0.1.0-beta.1.dev.35", scenario)
+    assert.deepEqual([result.status, result.stdout, result.stderr], [0, expected, ""])
+  })
+}
+
+for (const channel of ["beta", "unstable"]) {
+  for (const scenario of ["last", "second"]) {
+    test(`${channel}: stop at ${scenario} registry failure`, (t) => {
+      const { result, expected } = simulate(t, channel, "", scenario)
+      assert.equal(result.status, 1)
+      assert.equal(
+        result.stdout,
+        scenario === "last" ? "" : expected.split("\n").slice(0, 2).join("\n") + "\n",
+      )
+      assert.match(
+        result.stderr,
+        scenario === "last" ? /organizations: registry 503/ : /account: registry 502/,
       )
     })
   }
