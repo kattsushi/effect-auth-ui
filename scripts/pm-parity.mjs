@@ -1,3 +1,6 @@
+import { peerIssues } from "./pm-peers.mjs"
+import { stripVTControlCharacters } from "node:util"
+import { selection } from "./pm-cloud.mjs"
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
 import {
@@ -9,10 +12,19 @@ import {
   mkdtempSync,
   readFileSync,
   realpathSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs"
 import { createRequire } from "node:module"
 import { basename, dirname, join } from "node:path"
+
+export function checkTests(log) {
+  const totals = [...stripVTControlCharacters(log).matchAll(/Tests\s+(\d+) passed/g)].map((m) =>
+    Number(m[1]),
+  )
+  assert.equal(totals.length, 5)
+  assert.ok(totals.reduce((a, b) => a + b, 0) >= 159)
+}
 
 export function diagnostic(phase, status, output) {
   if (
@@ -44,9 +56,53 @@ export function bunManifest(root, { packages, catalog, catalogs, overrides }) {
   return {
     ...root,
     packageManager: "bun@1.4.5",
+    devDependencies: {
+      ...root.devDependencies,
+      // Keep Astro's 0.6 provider separate from oxfmt 0.82's optional 0.5 peer.
+      "@astrojs/compiler-rs": "0.5.3",
+      "@effect-auth-ui/distribution": "workspace:*",
+    },
     trustedDependencies: [],
     overrides,
     workspaces: { packages, catalog, catalogs },
+  }
+}
+
+// Nx otherwise delegates inferred package scripts to the detected package manager.
+export function nodeProject(cwd, { scripts, nx }, runtime = "node") {
+  assert.ok(["node", "bun"].includes(runtime))
+  const playground = cwd === "apps/playground"
+  const typecheck = "effect-tsgo tsc@7.0.2 -p tsconfig.json"
+  const expected = {
+    build: playground
+      ? "vite build"
+      : "tsc -p tsconfig.build.json && node ../../scripts/package-license.mjs",
+    typecheck: playground
+      ? `${typecheck} && effect-tsgo tsc@7.0.2 -p src/web/tsconfig.json`
+      : typecheck,
+    test: playground
+      ? "vitest run --configLoader native test/ src/web/"
+      : "vitest run --config ../vitest.config.mjs --configLoader native test/",
+  }
+  for (const [name, script] of Object.entries(expected)) {
+    assert.equal(scripts[name], script)
+    const command = script
+      .replace(/^tsc /, "node node_modules/typescript/bin/tsc ")
+      .replace(/^vite /, "node node_modules/vite/bin/vite.js ")
+      .replace(
+        /^vitest /,
+        `${runtime === "bun" ? "parity-bun" : "node"} node_modules/vitest/vitest.mjs `,
+      )
+      .replaceAll("effect-tsgo ", "node ../../node_modules/@effect/tsgo/dist/effect-tsgo.cjs ")
+    nx.targets[name] = {
+      ...nx.targets[name],
+      executor: "nx:run-commands",
+      options: { cwd, command },
+    }
+  }
+  if (cwd === "packages/core") {
+    assert.equal(scripts.prepack, "pnpm build")
+    scripts.prepack = nx.targets.build.options.command
   }
 }
 
@@ -103,10 +159,16 @@ function main() {
     GITHUB_STEP_SUMMARY: summary,
   } = process.env
   assert.ok(["bun", "pnpm"].includes(pm) && /^[a-f0-9]{40}$/.test(sha))
+  const runtime = process.env.TEST_RUNTIME
+  assert.ok(["pnpm-node", "pnpm-bun", "bun-node", "bun-bun"].includes(`${pm}-${runtime}`))
   const bun = pm === "bun"
   const version = bun ? "1.4.5" : "11.20.0"
   const base = mkdtempSync(join(temp, "parity-"))
+  const tools = join(temp, "tools/node_modules")
+  const manager = join(tools, bun ? "@oven/bun-linux-x64/bin/bun" : ".bin/pnpm")
   const yaml = createRequire(join(temp, "tools/package.json"))("yaml")
+  const { satisfies } = createRequire(join(temp, "tools/package.json"))("semver")
+  const checkPeers = (dir) => assert.deepEqual(peerIssues(dir, satisfies), [])
   const config = yaml.parse(read("pnpm-workspace.yaml"))
   const results = []
   const report = (line) => {
@@ -114,7 +176,7 @@ function main() {
     appendFileSync(summary, line + "\n")
   }
   report(
-    `## ${pm} ${version} · Node ${process.version} · ${sha}\n\nCheck | Result | Seconds\n---|---|---:`,
+    `## ${pm} ${version} · Vitest on ${runtime} · Node ${process.version} · ${sha}\n\nCheck | Result | Seconds\n---|---|---:`,
   )
   const start = performance.now()
   const seconds = (since) => ((performance.now() - since) / 1000).toFixed(2)
@@ -143,8 +205,10 @@ function main() {
     }
   }
   function run(cwd, cmd, args, rejection) {
-    const { status, stdout, stderr, error } = spawnSync(cmd, args, {
+    const executable = cmd === pm ? manager : process.execPath
+    const { status, stdout, stderr, error } = spawnSync(executable, args, {
       cwd,
+      env: { ...process.env, PATH: `${base}:${dirname(process.execPath)}:/usr/bin:/bin` },
       encoding: "utf8",
       maxBuffer: 32 * 1024 * 1024,
     })
@@ -164,6 +228,15 @@ function main() {
     return dir
   }
   function benchmark() {
+    // A fallback to a global script runner must not make a build pass.
+    for (const name of ["bun", "bunx", "pnpm", "pnpx"]) {
+      writeFileSync(join(base, name), "#!/bin/sh\nexit 126\n", { mode: 0o755 })
+    }
+    if (runtime === "bun") {
+      const bin = join(tools, "@oven/bun-linux-x64/bin/bun")
+      assert.equal(spawnSync(bin, ["--version"], { encoding: "utf8" }).stdout.trim(), "1.4.5")
+      symlinkSync(bin, join(base, "parity-bun"))
+    }
     if (!measure("Tool version", () => assert.equal(run(base, pm, ["--version"]), version))) return
     measure("Reject React 17 with react-dom 18", () => {
       const dir = fixture("peer", { react: "17.0.2", "react-dom": "18.2.0" })
@@ -174,6 +247,15 @@ function main() {
         /ERR_PNPM_PEER_DEP_ISSUES|error: .*peer dependency/i,
       )
     })
+    if (
+      bun &&
+      !measure("Installed peer gate rejects React 17 with react-dom 18", () => {
+        assert.deepEqual(peerIssues(join(base, "peer"), satisfies), [
+          "react-dom requires react@^18.2.0; found 17.0.2",
+        ])
+      })
+    )
+      return
     measure("Reject package younger than 20 years", () => {
       const dependency = { "is-number": "7.0.0" }
       run(fixture("age-control", dependency), pm, [...install, ...fresh, ...age])
@@ -197,13 +279,29 @@ function main() {
               basename(path),
             ),
         })
+        for (const cwd of [
+          "packages/core",
+          "packages/account",
+          "packages/admin",
+          "packages/organizations",
+          "apps/playground",
+        ]) {
+          const dir = join(source, cwd)
+          const pkg = manifest(dir)
+          nodeProject(cwd, pkg, runtime)
+          save(dir, pkg)
+        }
+        // Keep the native `astro build` target: pnpm's local Node launcher
+        // also provides the virtual store lookup paths for native packages.
         if (bun) {
+          // Starlight imports htmlToHast from this version. Expose the JS wrapper
+          // to the prerenderer; let it resolve its own platform-specific binding.
+          const app = join(source, "apps/docs")
+          const pkg = manifest(app)
+          assert.equal(pkg.devDependencies.satteri, undefined)
+          pkg.devDependencies.satteri = "0.10.5"
+          save(app, pkg)
           save(source, bunManifest(manifest(source), config))
-          const core = join(source, "packages/core")
-          const pkg = manifest(core)
-          assert.equal(pkg.scripts.prepack, "pnpm build")
-          pkg.scripts.prepack = "bun run build"
-          save(core, pkg)
           run(source, pm, [...install, "--lockfile-only", "--linker", "isolated", ...age])
         }
         assert.ok(read(join(source, lock)).length)
@@ -224,6 +322,7 @@ function main() {
         })
       )
         return
+      if (bun && !measure(`${mode} installed peer check`, () => checkPeers(dir))) return
       if (mode === "cold") continue
       measure("Default and effect catalogs", () => checkCatalogs(dir, config))
       measure("Resolved overrides", () => checkOverrides(dir, config, bun))
@@ -234,20 +333,18 @@ function main() {
         measure("pnpm peers check", () => {
           run(dir, pm, ["peers", "check"])
         })
-      else measure("No pnpm peers check equivalent", () => "incompatible")
+
       const nx = (...args) => {
         const root = join(dir, "node_modules/nx")
         run(dir, "node", [join(root, manifest(root).bin.nx), ...args])
       }
-      measure("Nx build, typecheck, test", () =>
-        nx(
-          "run-many",
-          "-t",
-          "build,typecheck,test",
-          "--parallel=2",
-          "--projects=@effect-auth-ui/core,@effect-auth-ui/account,@effect-auth-ui/admin,@effect-auth-ui/organizations,playground",
-        ),
-      )
+      measure("Nx build, typecheck, test (uncached)", () => {
+        const log = run(dir, "node", [
+          join(dir, "node_modules/nx", manifest(join(dir, "node_modules/nx")).bin.nx),
+          ...selection,
+        ])
+        checkTests(log)
+      })
       measure("Docs", () => nx("run", "docs:build"))
       measure("Registry", () => {
         run(dir, "node", ["node_modules/typescript/bin/tsc", "-p", "packages/distribution"])
@@ -269,6 +366,7 @@ function main() {
             : ["pack", "--pack-destination", consumer],
         )
         run(consumer, pm, [...install, ...fresh, ...age])
+        if (bun) checkPeers(consumer)
         run(consumer, "node", [
           "--input-type=module",
           "-e",
