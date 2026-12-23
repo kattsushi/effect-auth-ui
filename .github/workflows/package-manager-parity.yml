@@ -1,0 +1,39 @@
+name: Package manager parity
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        manager: [pnpm, bun]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      NX_NO_CLOUD: 'true'
+      NX_DAEMON: 'false'
+      NX_SKIP_NX_CACHE: 'true'
+      ASTRO_TELEMETRY_DISABLED: '1'
+      HUSKY: '0'
+      MANAGER: ${{ matrix.manager }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: node --test scripts/pm-parity.test.mjs
+      - name: Install isolated benchmark tools
+        working-directory: ${{ runner.temp }}
+        run: |
+          npm install --prefix tools --ignore-scripts --no-fund yaml@2.8.2 pnpm@11.20.0 @oven/bun-linux-x64@1.4.5
+          echo "$RUNNER_TEMP/tools/node_modules/@oven/bun-linux-x64/bin" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/tools/node_modules/.bin" >> "$GITHUB_PATH"
+      - run: node scripts/pm-parity.mjs
