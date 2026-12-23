@@ -58,6 +58,23 @@ test("shared tooling and registry changes invalidate cached consumers", () => {
   assert.equal(json("packages/distribution/project.json").targets["registry-build"].cache, false)
 })
 
+test("selectable checks preserve app coverage and global checks", () => {
+  const { scripts } = json("package.json")
+  assert.equal(
+    scripts["check:global"],
+    "pnpm check:conventions && pnpm lint && pnpm format:check && node --test scripts/bootstrap-admin.test.mjs scripts/nx-cache.test.mjs",
+  )
+  for (const app of ["docs", "playground"]) {
+    const target = json(`apps/${app}/project.json`).targets["ci-check"]
+    assert.equal(target.executor, "nx:noop")
+    assert.deepEqual(target.dependsOn, app === "docs" ? ["typecheck"] : ["typecheck", "test"])
+  }
+  // Playground overrides test.inputs in package.json, so targetDefaults alone aren't enough.
+  for (const env of ["EAU_TEST_PG_SOCKET_DIR", "EAU_TEST_PG_DRIVER_DIR"]) {
+    assert.ok(nx.namedInputs.shared.some((input) => input.env === env))
+  }
+})
+
 test("docs hash every external raw import, including account mail", () => {
   const sources = new Set()
   for (const file of globSync("apps/docs/src/**/*.astro")) {

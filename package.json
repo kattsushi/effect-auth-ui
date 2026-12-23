@@ -27,6 +27,7 @@
     "test:browser": "nx run playground:build && pnpm --filter ./apps/playground e2e",
     "release:preview": "node scripts/release.mjs",
     "release:prepare": "node scripts/release.mjs --prepare",
+    "check:global": "pnpm check:conventions && pnpm lint && pnpm format:check && node --test scripts/bootstrap-admin.test.mjs scripts/nx-cache.test.mjs",
     "check:shared": "pnpm check:conventions && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm docs:build"
   },
   "devDependencies": {
