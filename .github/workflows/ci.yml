@@ -10,20 +10,27 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  ASTRO_TELEMETRY_DISABLED: '1'
+  NX_NO_CLOUD: 'true'
+  NX_DAEMON: 'false'
+
 jobs:
-  verify:
+  plan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    # Only this environment may hold NX_CACHE_WRITE. Restrict it to master in GitHub.
-    environment:
-      name: ${{ vars.NX_CLOUD_ENABLED == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/master' && github.ref_protected && 'nx-cache-writer' || 'ci-verification' }}
-      deployment: false
-    env:
-      ASTRO_TELEMETRY_DISABLED: '1'
-      NX_NO_CLOUD: 'true'
-      CACHE_WRITER: ${{ vars.NX_CLOUD_ENABLED == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/master' && github.ref_protected }}
-      CACHE_READER: ${{ vars.NX_CLOUD_ENABLED == 'true' && github.event_name == 'pull_request' && github.base_ref == 'master' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]' }}
-      NX_DAEMON: 'false'
+    timeout-minutes: 5
+    outputs:
+      start: ${{ steps.clock.outputs.start }}
+      base: ${{ steps.select.outputs.base }}
+      full: ${{ steps.select.outputs.full }}
+      apps: ${{ steps.select.outputs.apps }}
+      packed: ${{ steps.select.outputs.packed }}
+      external: ${{ steps.select.outputs.external }}
+      browser: ${{ steps.select.outputs.browser }}
     steps:
       - name: Start verification clock
         id: clock
@@ -34,16 +41,44 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Set up pnpm
-        id: pnpm
-        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4, version from package.json
-      - name: Set up Node and restore pnpm store
-        id: node
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      - name: Select verification scope
+        id: select
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [[ $GITHUB_EVENT_NAME == pull_request ]]; then
+            BASE=$(git merge-base "$BASE_SHA" HEAD)
+            echo "base=$BASE" >> "$GITHUB_OUTPUT"
+            git diff --no-renames --name-only -z "$BASE" HEAD | node scripts/ci-select.mjs >> "$GITHUB_OUTPUT"
+          else
+            # Empty input selects all checks, including both consumer lanes.
+            node scripts/ci-select.mjs </dev/null >> "$GITHUB_OUTPUT"
+          fi
+
+  workspace:
+    needs: plan
+    outputs:
+      attempt: ${{ github.run_attempt }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Only this environment may hold NX_CACHE_WRITE. Restrict it to master in GitHub.
+    environment:
+      name: ${{ vars.NX_CLOUD_ENABLED == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/master' && github.ref_protected && 'nx-cache-writer' || 'ci-verification' }}
+      deployment: false
+    env:
+      CACHE_WRITER: ${{ vars.NX_CLOUD_ENABLED == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/master' && github.ref_protected }}
+      CACHE_READER: ${{ vars.NX_CLOUD_ENABLED == 'true' && github.event_name == 'pull_request' && github.base_ref == 'master' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]' }}
+    steps:
+      - name: Checkout full history
+        id: checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          node-version: 26
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Set up workspace
+        id: setup
+        uses: ./.github/actions/setup-workspace
       - name: Lint verification workflows
         id: lint
         shell: bash
@@ -56,12 +91,6 @@ jobs:
           tar -xzf "$tools/$archive" -C "$tools" actionlint
           # Release and Alchemy use concurrency.queue, not yet supported by actionlint 1.7.12.
           "$tools/actionlint" .github/workflows/{ci.yml,package-manager-parity.yml,preview-closed.yml}
-      - name: Install frozen dependencies
-        id: install
-        run: pnpm install --frozen-lockfile --strict-peer-dependencies
-      - name: Validate peer dependencies
-        id: peers
-        run: pnpm peers check
       - name: Audit dependencies
         id: audit
         run: pnpm audit
@@ -69,10 +98,9 @@ jobs:
         id: plans
         if: github.event_name == 'pull_request'
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          base: ${{ needs.plan.outputs.base }}
         run: |
-          base=$(git merge-base "$BASE_SHA" HEAD)
-          echo "base=$base" >> "$GITHUB_OUTPUT"
+          test -n "$base"
           # An older pending plan must not silently cover new consumer changes.
           if ! git diff --quiet "$base" HEAD -- 'packages/*/src/**' registry/server registry/ui; then
             if git diff --quiet --diff-filter=A "$base" HEAD -- '.nx/version-plans/*.md'; then
@@ -86,20 +114,13 @@ jobs:
           else
             git diff --name-only "$base" HEAD -- CHANGELOG.md | grep -Fx CHANGELOG.md
           fi
-      - name: Select PR consumers
-        id: select
-        if: github.event_name == 'pull_request'
-        shell: bash
-        env:
-          BASE: ${{ steps.plans.outputs.base }}
-        run: git diff --no-renames --name-only -z "$BASE" HEAD | node scripts/ci-select.mjs >> "$GITHUB_OUTPUT"
       - name: Check PR workspace with Nx
         id: pr
         if: github.event_name == 'pull_request'
         env:
-          BASE: ${{ steps.plans.outputs.base }}
-          FULL: ${{ steps.select.outputs.full }}
-          APPS: ${{ steps.select.outputs.apps }}
+          BASE: ${{ needs.plan.outputs.base }}
+          FULL: ${{ needs.plan.outputs.full }}
+          APPS: ${{ needs.plan.outputs.apps }}
           NX_CLOUD_ACCESS_TOKEN: ${{ env.CACHE_READER == 'true' && secrets.NX_CACHE_READ || '' }}
           NX_NO_CLOUD: ${{ env.CACHE_READER != 'true' || !secrets.NX_CACHE_READ }}
         run: |
@@ -140,38 +161,6 @@ jobs:
       - name: Verify registry and license notices
         id: registry
         run: node --test scripts/registry.test.mjs scripts/*notices*.test.mjs
-      - name: Prepare Chromium and test packed consumers
-        id: consumers
-        if: steps.select.outputs.packed != 'false' || steps.select.outputs.external != 'false' || steps.select.outputs.browser != 'false'
-        shell: bash
-        env:
-          PACKED: ${{ steps.select.outputs.packed != 'false' }}
-          CHROMIUM: ${{ steps.select.outputs.external != 'false' || steps.select.outputs.browser != 'false' }}
-        run: |
-          # Begin independent checks
-          if [[ $CHROMIUM == true ]]; then
-            pnpm --filter ./apps/playground exec playwright install --with-deps chromium &
-            installer=$!
-          fi
-          packages=0
-          browser=0
-          if [[ $PACKED == true ]]; then
-            EAU_ONLINE_CONSUMERS=1 node --test scripts/optional-packages.test.mjs || packages=$?
-          fi
-          if [[ -n ${installer:-} ]]; then
-            wait "$installer" || browser=$?
-          fi
-          if (( packages )); then exit "$packages"; fi
-          exit "$browser"
-          # End independent checks
-      - name: Install external shadcn consumers
-        id: external
-        if: steps.select.outputs.external != 'false'
-        run: node --test scripts/external-install.test.mjs
-      - name: Run browser journeys
-        id: browser
-        if: steps.select.outputs.browser != 'false'
-        run: pnpm test:browser
       - name: Check deployment contracts offline
         id: contracts
         run: |
@@ -200,45 +189,38 @@ jobs:
           cmp registry.json "$stage/site/r/registry.json"
           cp LICENSE "$stage/site/r/"
           echo "directory=$stage/site" >> "$GITHUB_OUTPUT"
-      - name: Retain preview site
+      - name: Stage preview input
         id: upload
         if: vars.ALCHEMY_ENABLED == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: static-site-${{ github.run_attempt }}
+          name: preview-input-${{ github.run_attempt }}
           path: ${{ steps.site.outputs.directory }}
           if-no-files-found: error
           retention-days: 14
-      - name: Summarize verification
+      - name: Summarize workspace
         if: always()
         shell: bash
         env:
           CONTEXT: "CI · ${{ github.event_name == 'pull_request' && format('PR #{0}', github.event.pull_request.number) || github.event_name }} · ${{ github.sha }}"
-          START: ${{ steps.clock.outputs.start }}
-          PLAN: ${{ steps.select.outcome }}
-          FULL: ${{ steps.select.outputs.full }}
+          START: ${{ needs.plan.outputs.start }}
+          PLAN: ${{ needs.plan.result }}
+          FULL: ${{ needs.plan.outputs.full }}
           RESULTS: |
-            Start verification clock ${{ steps.clock.outcome }}
             Checkout full history ${{ steps.checkout.outcome }}
-            Set up pnpm ${{ steps.pnpm.outcome }}
-            Set up Node and restore pnpm store ${{ steps.node.outcome }}
+            Set up workspace ${{ steps.setup.outcome }}
             Lint verification workflows ${{ steps.lint.outcome }}
-            Install frozen dependencies ${{ steps.install.outcome }}
-            Validate peer dependencies ${{ steps.peers.outcome }}
             Audit dependencies ${{ steps.audit.outcome }}
             Check release plans ${{ steps.plans.outcome }}
-            Select PR consumers ${{ steps.select.outcome }}
+            Select PR consumers ${{ needs.plan.result }}
             Check PR workspace with Nx ${{ steps.pr.outcome }}
             Check full workspace with Nx ${{ steps.master.outcome }}
             Test release and CI contracts ${{ steps.release.outcome }}
             Compile distribution tools ${{ steps.distribution.outcome }}
             Verify registry and license notices ${{ steps.registry.outcome }}
-            Prepare Chromium and test packed consumers ${{ steps.consumers.outcome }}
-            Install external shadcn consumers ${{ steps.external.outcome }}
-            Run browser journeys ${{ steps.browser.outcome }}
             Check deployment contracts offline ${{ steps.contracts.outcome }}
             Validate static site layout ${{ steps.site.outcome }}
-            Retain preview site ${{ steps.upload.outcome }}
+            Stage preview input ${{ steps.upload.outcome }}
         run: |
           # Begin CI summary
           mode=Unavailable
@@ -259,3 +241,118 @@ jobs:
             done <<< "$RESULTS"
           } >> "$GITHUB_STEP_SUMMARY"
           # End CI summary
+
+  packages:
+    needs: plan
+    if: needs.plan.outputs.packed != 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout full history
+        id: checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Set up workspace
+        id: setup
+        uses: ./.github/actions/setup-workspace
+      - name: Test packed npm consumers
+        run: EAU_ONLINE_CONSUMERS=1 node --test scripts/optional-packages.test.mjs
+
+  browser:
+    needs: plan
+    if: needs.plan.outputs.external != 'false' || needs.plan.outputs.browser != 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout full history
+        id: checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Set up workspace
+        id: setup
+        uses: ./.github/actions/setup-workspace
+      - name: Prepare Chromium
+        run: pnpm --filter ./apps/playground exec playwright install --with-deps chromium
+      - name: Build libraries for shadcn consumers
+        if: needs.plan.outputs.external != 'false'
+        run: pnpm build:demo
+      - name: Install external shadcn consumers
+        id: external
+        if: needs.plan.outputs.external != 'false'
+        run: node --test scripts/external-install.test.mjs
+      - name: Run browser journeys
+        id: browser
+        if: needs.plan.outputs.browser != 'false'
+        run: pnpm test:browser
+
+  verify:
+    needs: [plan, workspace, packages, browser]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify planned jobs
+        shell: bash
+        env:
+          PLAN: ${{ needs.plan.result }}
+          WORKSPACE: ${{ needs.workspace.result }}
+          PACKAGES: ${{ needs.packages.result }}
+          BROWSER: ${{ needs.browser.result }}
+          FULL: ${{ needs.plan.outputs.full }}
+          PACKED: ${{ needs.plan.outputs.packed }}
+          EXTERNAL: ${{ needs.plan.outputs.external }}
+          E2E: ${{ needs.plan.outputs.browser }}
+        run: |
+          # Begin required check
+          reject() { echo 'Verification does not match the plan' >&2; exit 1; }
+          [[ $PLAN == success && $WORKSPACE == success ]] || reject
+          for flag in "$FULL" "$PACKED" "$EXTERNAL" "$E2E"; do
+            [[ $flag == true || $flag == false ]] || reject
+          done
+          if [[ $GITHUB_EVENT_NAME != pull_request || $FULL == true ]]; then
+            [[ $FULL:$PACKED:$EXTERNAL:$E2E == true:true:true:true ]] || reject
+          fi
+          expected_packages=skipped
+          expected_browser=skipped
+          if [[ $PACKED == true ]]; then expected_packages=success; fi
+          if [[ $EXTERNAL == true || $E2E == true ]]; then expected_browser=success; fi
+          [[ $PACKAGES == "$expected_packages" && $BROWSER == "$expected_browser" ]] || reject
+          # End required check
+      - name: Restore the producing attempt's site from this run
+        if: vars.ALCHEMY_ENABLED == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: preview-input-${{ needs.workspace.outputs.attempt }}
+          path: ${{ runner.temp }}/site
+      - name: Retain preview site
+        id: upload
+        if: vars.ALCHEMY_ENABLED == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: static-site-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/site
+          if-no-files-found: error
+          retention-days: 14
+      - name: Summarize verification
+        if: always()
+        shell: bash
+        env:
+          START: ${{ needs.plan.outputs.start }}
+          RESULTS: |
+            Plan ${{ needs.plan.result }}
+            Workspace ${{ needs.workspace.result }}
+            Packages ${{ needs.packages.result }}
+            Browser ${{ needs.browser.result }}
+            Preview artifact ${{ steps.upload.outcome }}
+        run: |
+          {
+            echo '## Required verification'
+            if [[ $START =~ ^[0-9]+$ ]]; then echo "Elapsed since planning: $(( $(date +%s) - START ))s"; fi
+            while IFS= read -r row; do
+              if [[ -n $row ]]; then printf '\n- %s' "$row"; fi
+            done <<< "$RESULTS"
+          } >> "$GITHUB_STEP_SUMMARY"

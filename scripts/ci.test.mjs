@@ -9,10 +9,35 @@ const ci = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url),
 
 test("CI restores only the pnpm store after setting up pnpm and reads complete Git history", () => {
   assert.match(ci, /fetch-depth: 0/)
-  assert.ok(ci.indexOf("pnpm/action-setup@") < ci.indexOf("actions/setup-node@"))
-  assert.match(ci, /cache: pnpm/)
-  assert.doesNotMatch(ci, /\.nx\/cache|node_modules|nx-cloud/)
-  assert.match(ci, /pnpm install --frozen-lockfile --strict-peer-dependencies/)
+  const setup = readFileSync(
+    new URL("../.github/actions/setup-workspace/action.yml", import.meta.url),
+    "utf8",
+  )
+  assert.deepEqual(
+    setup
+      .trim()
+      .split("\n")
+      .map((line) => line.split(" #")[0].trim())
+      .filter((line) => !line.startsWith("- name:")),
+    [
+      "name: Set up workspace",
+      "description: Restore the pnpm store and verify the frozen installation on a fresh runner.",
+      "runs:",
+      "using: composite",
+      "steps:",
+      "uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1",
+      "uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
+      "with:",
+      "node-version: 26",
+      "cache: pnpm",
+      "cache-dependency-path: pnpm-lock.yaml",
+      "shell: bash",
+      "run: pnpm install --frozen-lockfile --strict-peer-dependencies",
+      "shell: bash",
+      "run: pnpm peers check",
+    ],
+  )
+  assert.doesNotMatch(ci + setup, /\.nx\/cache|node_modules|nx-cloud/)
 })
 
 test("PR checks use the merge base while master still runs full checks", () => {
@@ -103,7 +128,14 @@ test("verify always plans and stages; only PRs may narrow consumer checks", () =
     ["playwright install", "browser"],
   ]) {
     const step = steps.find((step) => step.includes(command))
-    assert.ok(step.includes(`steps.select.outputs.${gate} != 'false'`), command)
+    const lane = job(gate === "packed" ? "packages" : "browser")
+    assert.ok(
+      lane.includes(command) && lane.includes(`needs.plan.outputs.${gate} != 'false'`),
+      command,
+    )
+    if (command === "pnpm test:browser" || command === "external-install.test") {
+      assert.ok(step.includes(`needs.plan.outputs.${gate} != 'false'`))
+    }
     assert.doesNotMatch(step, /secrets\./)
   }
   assert.doesNotMatch(
@@ -190,39 +222,33 @@ test("local Nx planning skips exactly an empty affected graph and fails closed",
   }
 })
 
-test("overlap packed consumers and Chromium setup without dropping either failure", () => {
-  for (const [packed, chromium] of [
-    [0, 0],
-    [1, 0],
-    [0, 2],
-    [1, 2],
+test("packed consumers and Chromium run independently without masking command failures", () => {
+  for (const [id, needle, stub, code] of [
+    [
+      "packages",
+      "optional-packages.test",
+      "node(){ [[ $EAU_ONLINE_CONSUMERS == 1 ]] || exit 9; return 17; }",
+      17,
+    ],
+    [
+      "browser",
+      "playwright install",
+      "pnpm(){ [[ -z ${EAU_ONLINE_CONSUMERS:-} ]] || exit 10; return 18; }",
+      18,
+    ],
   ]) {
-    const result = runSection(
-      "# Begin independent checks",
-      "# End independent checks",
-      { PACKED: "true", CHROMIUM: "true" },
-      `node(){ echo packed;return ${packed}; };pnpm(){ echo chromium;return ${chromium}; }`,
+    const lane = job(id)
+    assert.doesNotMatch(lane, /continue-on-error|needs: (packages|browser)/)
+    const command = lane
+      .split("\n")
+      .find((line) => line.includes(needle))
+      .split("run: ")[1]
+    const r = spawnSync(
+      "bash",
+      ["--noprofile", "--norc", "-eo", "pipefail", "-c", `${stub}\n${command}`],
+      { encoding: "utf8", env: {} },
     )
-    assert.equal(result.status, packed || chromium, result.stderr)
-    assert.deepEqual(result.stdout.trim().split("\n").sort(), ["chromium", "packed"])
-    assert.equal(result.stderr, "")
-  }
-})
-
-test("partial consumer gates preserve selected failures", () => {
-  for (const [PACKED, CHROMIUM, status, output] of [
-    ["false", "false", 0, ""],
-    ["true", "false", 17, "P\n"],
-    ["false", "true", 18, "C\n"],
-  ]) {
-    const r = runSection(
-      "# Begin independent checks",
-      "# End independent checks",
-      { PACKED, CHROMIUM },
-      `node(){ [[ $EAU_ONLINE_CONSUMERS == 1 ]] || return 9; echo P; return 17; }
-       pnpm(){ [[ -z \${EAU_ONLINE_CONSUMERS:-} ]] || return 10; echo C; return 18; }`,
-    )
-    assert.deepEqual([r.status, r.stdout, r.stderr], [status, output, ""])
+    assert.deepEqual([r.status, r.stdout, r.stderr], [code, "", ""])
   }
 })
 
@@ -230,11 +256,17 @@ test("CI keeps trigger identity and labels every step, including the required ch
   assert.match(ci, /^name: CI$/m)
   assert.doesNotMatch(ci, /^run-name:/m, "Alchemy and Release require workflow_run.name === CI")
   assert.ok(steps.every((step) => step.startsWith("name: ")))
-  const report = steps.at(-1)
+  const workspace = job("workspace")
+    .split(/^      - /m)
+    .slice(1)
+  const report = workspace.at(-1)
+  assert.match(steps.at(-1), /if: always\(\)/)
+  for (const lane of ["plan", "workspace", "packages", "browser"])
+    assert.ok(steps.at(-1).includes(`needs.${lane}.result`))
   assert.match(report, /CONTEXT: .*github.event.pull_request.number.*github.event_name.*github.sha/)
   assert.match(report, /if: always\(\)/)
   assert.doesNotMatch(report, /secrets\.|toJSON|github\.event\.pull_request\.title/)
-  for (const step of steps.slice(0, -1)) {
+  for (const step of workspace.slice(0, -1)) {
     const id = step.match(/\bid: (\w+)/)?.[1]
     assert.ok(id && report.includes(`steps.${id}.outcome`), step.split("\n")[0])
   }
@@ -281,4 +313,90 @@ test("summary reports actual results, selected scope and elapsed time on success
       `## Verification · ${mode} · 42s\n\nCI · PR #20 · 4e36406\n\n| Check | Result |\n| --- | --- |\n| Workspace | success |\n| Browser | skipped |\n| Registry | failure |\n| Upload | cancelled |\n`,
     )
   }
+})
+
+function job(id) {
+  const body = ci.split(`\n  ${id}:\n`)[1]?.split(/^  \w+:$/m)[0]
+  assert.ok(body, `missing job ${id}`)
+  return body
+}
+
+test("parallel jobs share frozen setup, but only the workspace can use remote cache", () => {
+  assert.match(ci, /cancel-in-progress: \$\{\{ github.event_name == 'pull_request' \}\}/)
+  assert.match(ci, /github.event.pull_request.number \|\| github.run_id/)
+  for (const id of ["workspace", "packages", "browser"]) {
+    const lane = job(id)
+    assert.match(lane, /needs: plan/)
+    assert.match(
+      lane,
+      /persist-credentials: false[\s\S]*uses: .\/\.github\/actions\/setup-workspace/,
+    )
+    if (id !== "workspace")
+      assert.doesNotMatch(lane, /secrets\.|environment:|NX_CLOUD_ACCESS_TOKEN/)
+  }
+  assert.match(job("packages"), /EAU_ONLINE_CONSUMERS=1 node --test scripts\/optional-packages/)
+  assert.match(job("browser"), /pnpm build:demo[\s\S]*external-install[\s\S]*pnpm test:browser/)
+})
+
+test("the required check rejects failed or cancelled lanes and unplanned skips", () => {
+  const gate = job("verify")
+  assert.match(gate, /needs: \[plan, workspace, packages, browser\]/)
+  assert.match(gate, /if: always\(\)/)
+  assert.doesNotMatch(gate, /actions\/checkout|secrets\.|continue-on-error/)
+  const ok = {
+    PLAN: "success",
+    WORKSPACE: "success",
+    PACKED: "true",
+    EXTERNAL: "true",
+    E2E: "true",
+    PACKAGES: "success",
+    BROWSER: "success",
+    GITHUB_EVENT_NAME: "pull_request",
+    FULL: "true",
+  }
+  function check(env, status) {
+    const r = runSection("# Begin required check", "# End required check", { ...ok, ...env }, "")
+    assert.deepEqual(
+      [r.status, r.stdout, r.stderr],
+      [status, "", status ? "Verification does not match the plan\n" : ""],
+      JSON.stringify(env),
+    )
+  }
+  check({}, 0)
+  for (const key of ["PLAN", "WORKSPACE", "PACKAGES", "BROWSER"]) {
+    for (const result of ["failure", "cancelled", "skipped", ""]) check({ [key]: result }, 1)
+  }
+  for (const key of ["PACKED", "EXTERNAL", "E2E", "FULL"]) check({ [key]: "" }, 1)
+  const narrow = {
+    FULL: "false",
+    PACKED: "false",
+    EXTERNAL: "false",
+    E2E: "false",
+    PACKAGES: "skipped",
+    BROWSER: "skipped",
+  }
+  check(narrow, 0)
+  check({ ...narrow, EXTERNAL: "true", BROWSER: "success" }, 0)
+  check({ ...narrow, E2E: "true", BROWSER: "success" }, 0)
+  check({ ...narrow, PACKED: "true", PACKAGES: "success" }, 0)
+  check({ ...narrow, PACKED: "true" }, 1)
+  check({ ...narrow, E2E: "true" }, 1)
+  check({ ...narrow, EXTERNAL: "true" }, 1)
+  check({ ...narrow, FULL: "true" }, 1)
+  for (const event of ["push", "workflow_dispatch"]) {
+    check({ ...narrow, GITHUB_EVENT_NAME: event }, 1)
+    check({ GITHUB_EVENT_NAME: event }, 0)
+  }
+})
+
+test("partial reruns use the producer attempt and publish only after the required check", () => {
+  assert.match(
+    job("workspace"),
+    /attempt: \$\{\{ github.run_attempt \}\}[\s\S]*name: preview-input-\$\{\{ github.run_attempt \}\}/,
+  )
+  assert.match(
+    job("verify"),
+    /# End required check[\s\S]*download-artifact@[a-f0-9]{40}[\s\S]*name: preview-input-\$\{\{ needs.workspace.outputs.attempt \}\}[\s\S]*name: static-site-\$\{\{ github.run_attempt \}\}/,
+  )
+  assert.doesNotMatch(job("verify"), /run-id:|github-token:/)
 })

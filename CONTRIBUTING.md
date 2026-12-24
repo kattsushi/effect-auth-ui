@@ -71,10 +71,15 @@ registry output or third-party controls downloaded by the installer.
 
 ## Reproduce CI and local staging
 
-Open the CI run summary for the verification scope, elapsed time through the last check,
-and individual results, including skipped checks. Open `verify` for native step durations
-and grouped logs. A failed PR selection reports unavailable scope, not a narrower check.
-The combined Chromium and package step measures overlapping work, not two sequential costs.
+`plan` selects work from the PR merge base. `workspace`, `packages` and `browser` run
+on separate runners using the same frozen install. Only `workspace` can access Nx Cloud.
+`verify` checks the plan against the job results. Only unrequested consumer jobs may
+be skipped. New pushes supersede older runs for the same PR, never master or manual runs.
+Open the job summaries for scope, elapsed time and results, and each job for step durations.
+
+For internal previews, `workspace` saves `preview-input-<attempt>` for 14 days. After
+verification, `verify` restores the producer's artifact from the same run and uploads
+`static-site-<current attempt>` for Alchemy. If the input has expired, rerun all jobs.
 
 CI checks the verification, benchmark and preview-close workflows with SHA-256-pinned
 actionlint 1.7.12. To reproduce locally with actionlint and ShellCheck on `PATH`:
@@ -171,4 +176,4 @@ Identify third-party material, preserve its license notices and review the
 
 ### CI latency and failure handling
 
-For narrow PRs, Nx first computes the affected `check` task graph locally with no remote cache credentials. Only a valid empty task map skips the remote invocation; app builds and global checks still run. Chromium setup can overlap isolated packed-package tests. Both exit codes are checked before browser consumers run.
+For narrow PRs, Nx first computes the affected `check` task graph locally with no remote cache credentials. Only a valid empty task map skips the remote invocation; app builds and global checks still run. The browser job builds libraries with `pnpm build:demo` before external installs. Keep the Git index available for `git ls-files`.
