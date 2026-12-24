@@ -202,6 +202,8 @@ jobs:
         if: always()
         shell: bash
         env:
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+          DIGEST: ${{ steps.upload.outputs.artifact-digest }}
           CONTEXT: "CI · ${{ github.event_name == 'pull_request' && format('PR #{0}', github.event.pull_request.number) || github.event_name }} · ${{ github.sha }}"
           START: ${{ needs.plan.outputs.start }}
           PLAN: ${{ needs.plan.result }}
@@ -239,6 +241,10 @@ jobs:
               [[ -n $row ]] || continue
               printf '| %s | %s |\n' "${row% *}" "${row##* }"
             done <<< "$RESULTS"
+            if [[ -n ${ARTIFACT_URL:-} ]]; then
+              printf '\n\n[%s-%s](%s) · run %s · %s · 14 days · SHA-256 %s\n' \
+                preview-input "$GITHUB_RUN_ATTEMPT" "$ARTIFACT_URL" "$GITHUB_RUN_ID" "$GITHUB_SHA" "$DIGEST"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
           # End CI summary
 
@@ -296,6 +302,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Verify planned jobs
+        id: gate
         shell: bash
         env:
           PLAN: ${{ needs.plan.result }}
@@ -323,9 +330,11 @@ jobs:
           [[ $PACKAGES == "$expected_packages" && $BROWSER == "$expected_browser" ]] || reject
           # End required check
       - name: Restore the producing attempt's site from this run
+        id: restore
         if: vars.ALCHEMY_ENABLED == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
+          digest-mismatch: error
           name: preview-input-${{ needs.workspace.outputs.attempt }}
           path: ${{ runner.temp }}/site
       - name: Retain preview site
@@ -337,10 +346,37 @@ jobs:
           path: ${{ runner.temp }}/site
           if-no-files-found: error
           retention-days: 14
+      - name: Record bounded failure diagnostics
+        if: failure()
+        shell: bash
+        env:
+          PLAN: ${{ needs.plan.result }}
+          WORKSPACE: ${{ needs.workspace.result }}
+          PACKAGES: ${{ needs.packages.result }}
+          BROWSER: ${{ needs.browser.result }}
+          GATE: ${{ steps.gate.outcome }}
+          RESTORE: ${{ steps.restore.outcome }}
+          UPLOAD: ${{ steps.upload.outcome }}
+        run: |
+          # Begin failure report
+          jq -n '{sha: env.GITHUB_SHA, run: env.GITHUB_RUN_ID, attempt: env.GITHUB_RUN_ATTEMPT,
+            plan: env.PLAN, workspace: env.WORKSPACE, packages: env.PACKAGES, browser: env.BROWSER,
+            gate: env.GATE, restore: env.RESTORE, upload: env.UPLOAD}' > "$RUNNER_TEMP/verification.json"
+          # End failure report
+      - name: Retain failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verification-failure-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/verification.json
+          retention-days: 7
+          if-no-files-found: error
       - name: Summarize verification
         if: always()
         shell: bash
         env:
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+          DIGEST: ${{ steps.upload.outputs.artifact-digest }}
           START: ${{ needs.plan.outputs.start }}
           RESULTS: |
             Plan ${{ needs.plan.result }}
@@ -355,4 +391,8 @@ jobs:
             while IFS= read -r row; do
               if [[ -n $row ]]; then printf '\n- %s' "$row"; fi
             done <<< "$RESULTS"
+            if [[ -n ${ARTIFACT_URL:-} ]]; then
+              printf '\n\n[%s-%s](%s) · run %s · %s · 14 days · SHA-256 %s\n' \
+                static-site "$GITHUB_RUN_ATTEMPT" "$ARTIFACT_URL" "$GITHUB_RUN_ID" "$GITHUB_SHA" "$DIGEST"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"

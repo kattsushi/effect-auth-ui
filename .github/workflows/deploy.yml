@@ -96,6 +96,7 @@ jobs:
       - if: steps.select.outputs.run != ''
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
+          digest-mismatch: error
           github-token: ${{ github.token }}
           run-id: ${{ steps.select.outputs.run }}
           name: static-site-${{ steps.select.outputs.stage == 'main' && steps.select.outputs.run || steps.select.outputs.stage == 'prod' && steps.select.outputs.run || steps.select.outputs.attempt }}

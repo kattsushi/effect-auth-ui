@@ -400,3 +400,88 @@ test("partial reruns use the producer attempt and publish only after the require
   )
   assert.doesNotMatch(job("verify"), /run-id:|github-token:/)
 })
+
+const releaseWorkflow = readFileSync(
+  new URL("../.github/workflows/release.yml", import.meta.url),
+  "utf8",
+)
+const deployWorkflow = readFileSync(
+  new URL("../.github/workflows/deploy.yml", import.meta.url),
+  "utf8",
+)
+
+test("all four artifact downloads fail on digest mismatch", () => {
+  const downloads = [ci, releaseWorkflow, deployWorkflow].flatMap((yaml) =>
+    yaml.split(/^      - /m).filter((step) => step.includes("actions/download-artifact@")),
+  )
+  assert.equal(downloads.length, 4)
+  for (const step of downloads) assert.match(step, /with:\n          digest-mismatch: error\n/)
+})
+
+test("preview and release uploads preserve retry windows and publish provenance outside assets", () => {
+  for (const [workflow, days, ids] of [
+    [ci, 14, ["upload", "upload"]],
+    [releaseWorkflow, 90, ["site", "packages", "official"]],
+  ]) {
+    const uploads = workflow
+      .split(/^      - /m)
+      .filter(
+        (step) =>
+          step.includes("actions/upload-artifact@") && !step.includes("verification-failure-"),
+      )
+    assert.equal(uploads.length, ids.length)
+    for (const [i, upload] of uploads.entries()) {
+      const id = ids[i]
+      assert.ok(upload.includes(`id: ${id}\n`))
+      assert.ok(upload.includes(`retention-days: ${days}\n`))
+      assert.match(upload, /if-no-files-found: error/)
+      for (const output of ["artifact-url", "artifact-digest"])
+        assert.equal(
+          workflow.split(`steps.${id}.outputs.${output}`).length - 1,
+          ids.filter((value) => value === id).length,
+        )
+    }
+  }
+  assert.match(releaseWorkflow, /SOURCE_SHA: .*steps.select.outputs.sha[\s\S]*GITHUB_STEP_SUMMARY/)
+})
+
+test("failure diagnostics retain only bounded job outcomes and run identity for seven days", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "ci-report-"))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const diagnostics = job("verify")
+    .split(/^      - /m)
+    .filter((step) => step.includes("if: failure()"))
+  assert.equal(diagnostics.length, 2)
+  assert.match(
+    diagnostics[1],
+    /name: verification-failure-\$\{\{ github.run_attempt \}\}\n          path: \$\{\{ runner.temp \}\}\/verification.json\n          retention-days: 7/,
+  )
+  const env = {
+    RUNNER_TEMP: dir,
+    GITHUB_SHA: "a".repeat(40),
+    GITHUB_RUN_ID: "123",
+    GITHUB_RUN_ATTEMPT: "2",
+    PLAN: "success",
+    WORKSPACE: "failure",
+    PACKAGES: "cancelled",
+    BROWSER: "skipped",
+    GATE: "failure",
+    RESTORE: "skipped",
+    UPLOAD: "skipped",
+    UNRELATED: "not for publication",
+  }
+  const r = runSection("# Begin failure report", "# End failure report", env, "")
+  assert.deepEqual([r.status, r.stdout, r.stderr], [0, "", ""])
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, "verification.json"), "utf8")), {
+    sha: env.GITHUB_SHA,
+    run: "123",
+    attempt: "2",
+    plan: "success",
+    workspace: "failure",
+    packages: "cancelled",
+    browser: "skipped",
+    gate: "failure",
+    restore: "skipped",
+    upload: "skipped",
+  })
+})

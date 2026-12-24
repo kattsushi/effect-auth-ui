@@ -81,6 +81,17 @@ For internal previews, `workspace` saves `preview-input-<attempt>` for 14 days. 
 verification, `verify` restores the producer's artifact from the same run and uploads
 `static-site-<current attempt>` for Alchemy. If the input has expired, rerun all jobs.
 
+The workspace, verify and Release summaries link each uploaded site or package archive
+and identify its source commit, producing run, attempt and SHA-256. Download steps fail
+on digest mismatch. Each digest identifies one ZIP, not its extracted files: a repacked
+preview may have a different digest. Release retains site, npm and official archives for
+90 days. Retry publication from the original build, never from PR artifacts. If those
+archives expire, stop and reconcile published versions before planning a new release.
+
+On failure, `verify` retains `verification-failure-<attempt>` for seven days. Its JSON
+contains only the commit, run, attempt and job or step outcomes. Inspect failed steps
+in Actions for details. Do not attach raw logs, browser traces or screenshots.
+
 CI checks the verification, benchmark and preview-close workflows with SHA-256-pinned
 actionlint 1.7.12. To reproduce locally with actionlint and ShellCheck on `PATH`:
 
@@ -139,7 +150,7 @@ with `LICENSE`, checks for nonempty notices and stages shared docs and the
 owned shadcn registry in a fresh temporary directory. It checks the docs
 entry page and registry manifest and rejects installed previews. Run that
 step locally with `GITHUB_OUTPUT` set to a scratch file to inspect `$stage`. No playground build, installed controls or
-Stack Effect catalog is staged. When explicitly enabled, CI retains only the static site as a short-lived Actions artifact. CI never deploys or publishes packages.
+Stack Effect catalog is staged. Only enabled internal previews retain site artifacts. CI never deploys or publishes packages.
 
 ## Deployment boundary
 
