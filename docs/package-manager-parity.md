@@ -122,3 +122,15 @@ and workspace-data directory on the same machine. It requires all 15 named tasks
 report remote hits and the restored files to match by SHA-256. Missing evidence,
 partial restores or changed Nx log formats fail the measurement. These times exclude
 installation and file verification, and do not estimate billed credits.
+
+### Diagnose a reader failure
+
+Read the failing step's log. For example, `Nx Cloud reader warm failed: cache summary.`
+means the task headings passed but the aggregate cache line was missing, duplicated
+or unexpected. `task evidence` checks the exact task list and remote markers.
+`Nx execution` means the CLI could not start or finish successfully. `output snapshot`
+checks the build files; `output comparison` checks them against the cold snapshot.
+Other checkpoints identify preflight, workspace configuration, phase preparation
+or writing the job summary. The checkpoint identifies where verification stopped,
+not why. Do not infer a permission problem or grant write access. The benchmark
+never prints child output or assertion details.

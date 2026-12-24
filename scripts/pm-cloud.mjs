@@ -30,7 +30,8 @@ export const selection = [
 ]
 const tasks = projects.flatMap((p) => ["build", "test", "typecheck"].map((t) => `${p}:${t}`)).sort()
 
-export function evidence(output, phase) {
+export function evidence(output, phase, progress = {}) {
+  progress.check = "task evidence"
   const lines = stripVTControlCharacters(output)
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -43,6 +44,7 @@ export function evidence(output, phase) {
       return match[1]
     })
   assert.deepEqual(seen.sort(), tasks)
+  progress.check = "cache summary"
   assert.deepEqual(
     lines.filter((l) => l.startsWith("Cache:")).map((l) => l.replace(/\s+/g, " ")),
     [warm ? "Cache: 15/15 hit (100%)" : "Cache: 0/15 hit (0%)"],
@@ -55,8 +57,12 @@ export function configure(config, id, scope) {
   return scopedConfig({ ...config, nxCloudId: id }, scope)
 }
 
-function scopedConfig(config, scope) {
+function validateScope(scope) {
   assert.match(scope, /^\d+-\d+-(pnpm-node|pnpm-bun|bun-node|bun-bun)$/)
+}
+
+function scopedConfig(config, scope) {
+  validateScope(scope)
   const next = structuredClone(config)
   next.namedInputs.shared.push("{workspaceRoot}/bun.lock", "{workspaceRoot}/parity-scope.json")
   return next
@@ -85,7 +91,7 @@ function snapshot(dir) {
   return result
 }
 
-function main(phase, mode) {
+function main(phase, mode, progress) {
   const {
     RUNNER_TEMP: temp,
     GITHUB_RUN_ID: run,
@@ -97,19 +103,21 @@ function main(phase, mode) {
   assert.ok(["cold", "warm"].includes(phase))
   assert.equal(process.env.GITHUB_REF, "refs/heads/master")
   assert.equal(process.env.GITHUB_REF_PROTECTED, "true")
+  const scope = `${run}-${attempt}-${pm}-${rt}`
   const reader = mode === "reader"
   if (reader) {
     assert.equal(process.env.GITHUB_EVENT_NAME, "workflow_dispatch")
     assert.equal(process.env.NX_CLOUD_ENABLED, "true")
     assert.ok(process.env.NX_CLOUD_ACCESS_TOKEN?.trim())
     assert.equal(id, undefined)
+    validateScope(scope)
   } else assert.equal(mode, undefined)
+  progress.check = "workspace configuration"
   const roots = globSync("parity-*", { cwd: temp })
   assert.equal(roots.length, 1)
   const base = join(temp, roots[0])
   const dir = join(base, "cold")
   const file = join(dir, "nx.json")
-  const scope = `${run}-${attempt}-${pm}-${rt}`
   const workspace = JSON.parse(readFileSync("nx.json"))
   if (reader) assert.match(workspace.nxCloudId, /^[a-f0-9]{24}$/)
   const config = reader ? scopedConfig(workspace, scope) : configure(workspace, id, scope)
@@ -119,6 +127,7 @@ function main(phase, mode) {
     node: process.version,
     bun: pm === "bun" || rt === "bun" ? "1.4.5" : null,
   })
+  progress.check = "phase preparation"
   const stamp = join(dir, "parity-scope.json")
   const hashes = join(base, "outputs.json")
   if (phase === "cold") {
@@ -134,6 +143,7 @@ function main(phase, mode) {
   // Same frozen installation, but independent, initially empty local stores.
   const state = join(base, phase + "-state")
   mkdirSync(state)
+  progress.check = "Nx execution"
   const cli = join(dir, "node_modules/nx")
   const start = performance.now()
   const r = spawnSync(
@@ -157,22 +167,34 @@ function main(phase, mode) {
   )
   const seconds = ((performance.now() - start) / 1000).toFixed(3)
   assert.equal(r.status, 0)
-  evidence(r.stdout, phase)
+  evidence(r.stdout, phase, progress)
+  progress.check = "output snapshot"
   const artifacts = snapshot(dir)
   if (phase === "cold") writeFileSync(hashes, JSON.stringify(artifacts), { flag: "wx" })
-  else assert.deepEqual(artifacts, JSON.parse(readFileSync(hashes)))
+  else {
+    progress.check = "output comparison"
+    assert.deepEqual(artifacts, JSON.parse(readFileSync(hashes)))
+  }
+  progress.check = "job summary"
   appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,
     `Nx Cloud ${reader ? "reader " : ""}${scope} ${phase}: ${seconds}s, ${phase === "cold" ? 0 : 15}/15 remote hits.\n\n`,
   )
 }
 if (import.meta.main) {
+  const [, , phase, mode] = process.argv
+  const progress = { check: "preflight" }
   try {
-    main(process.argv[2], process.argv[3])
+    main(phase, mode, progress)
   } catch {
-    console.error(
-      "Remote cache evidence incomplete: check workspace, task results and cache availability.",
-    )
+    // Never forward assertions, child output or unchecked inputs to the Actions log.
+    if (mode === "reader" && (phase === "cold" || phase === "warm")) {
+      console.error(`Nx Cloud reader ${phase} failed: ${progress.check}.`)
+    } else {
+      console.error(
+        "Remote cache evidence incomplete: check workspace, task results and cache availability.",
+      )
+    }
     process.exitCode = 1
   }
 }
