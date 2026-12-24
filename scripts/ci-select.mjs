@@ -3,6 +3,15 @@ import { readFileSync } from "node:fs"
 // git diff --no-renames -z includes both sides of moves. Never emit paths into Actions outputs.
 const input = readFileSync(0, "utf8")
 const paths = input.split("\0").slice(0, -1)
+// On master, opt in only paths outside release inputs. The workspace always runs in full.
+const master = process.argv.includes("--master")
+const consumerOnly = /^(docs\/|apps\/(docs|playground|example-effectcn|example-uicontext)\/src\/)/
+// release-channel.mjs validates notes and stamps these examples.
+const releaseInputs = new Set([
+  "docs/release-notes.md",
+  "docs/community-preview.md",
+  "apps/docs/src/components/OrganizationGuide.astro",
+])
 const checks = new Set()
 let full = !paths.length || !input.endsWith("\0")
 
@@ -21,7 +30,8 @@ const rules = [
 ]
 for (const path of paths) {
   const rule = rules.find(([pattern]) => pattern.test(path))
-  if (!rule || rule.includes("full")) {
+  const requireFull = master && (!consumerOnly.test(path) || releaseInputs.has(path))
+  if (!rule || rule.includes("full") || requireFull) {
     full = true
     break
   }

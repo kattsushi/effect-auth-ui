@@ -4,7 +4,7 @@ import { join } from "node:path"
 
 // Hash the parsed registry document, not its transport whitespace.
 const pins = {
-  button: "423c123dccdd9354ca0e7871f1d77286804498467b4095cfdb5a40c1e891141b",
+  button: "0cb2c93cdb83ec95d27e1c6b65e2511eff15c38aa807602c88ed74a1e13b4a0b",
   input: "1ab0464f213e6a72ea116b7f2a580da11ee75e971af43acdd636b9ebfa519a61",
   "inline-notice": "87bc182d398255ffc6219ac38c6766b9c23e91abdc0077118c75827f206d066e",
 }

@@ -21,6 +21,9 @@ env:
 
 jobs:
   plan:
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -41,16 +44,27 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Find a fully verified master ancestor
+        id: baseline
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.ref_protected && toJSON(github.event.forced) == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: timeout 60s bash scripts/ci-baseline.sh >> "$GITHUB_OUTPUT" || exit 0
       - name: Select verification scope
         id: select
         shell: bash
         env:
+          BASE: ${{ steps.baseline.outputs.base }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           if [[ $GITHUB_EVENT_NAME == pull_request ]]; then
             BASE=$(git merge-base "$BASE_SHA" HEAD)
             echo "base=$BASE" >> "$GITHUB_OUTPUT"
             git diff --no-renames --name-only -z "$BASE" HEAD | node scripts/ci-select.mjs >> "$GITHUB_OUTPUT"
+          elif [[ $GITHUB_EVENT_NAME == push && $BASE =~ ^[a-f0-9]{40}$ ]] &&
+               scope=$(git diff --no-renames --name-only -z "$BASE" HEAD | node scripts/ci-select.mjs --master); then
+            # Publish only after the complete pipeline succeeds (bash -o pipefail).
+            printf 'base=%s\n%s\n' "$BASE" "$scope" >> "$GITHUB_OUTPUT"
           else
             # Empty input selects all checks, including both consumer lanes.
             node scripts/ci-select.mjs </dev/null >> "$GITHUB_OUTPUT"
@@ -154,7 +168,7 @@ jobs:
         run: pnpm check
       - name: Test release and CI contracts
         id: release
-        run: node --test scripts/release*.test.mjs scripts/ci.test.mjs
+        run: node --test scripts/release*.test.mjs scripts/ci*.test.mjs
       - name: Compile distribution tools
         id: distribution
         run: pnpm exec tsc -p packages/distribution
@@ -214,7 +228,7 @@ jobs:
             Lint verification workflows ${{ steps.lint.outcome }}
             Audit dependencies ${{ steps.audit.outcome }}
             Check release plans ${{ steps.plans.outcome }}
-            Select PR consumers ${{ needs.plan.result }}
+            Select verification scope ${{ needs.plan.result }}
             Check PR workspace with Nx ${{ steps.pr.outcome }}
             Check full workspace with Nx ${{ steps.master.outcome }}
             Test release and CI contracts ${{ steps.release.outcome }}
@@ -228,6 +242,7 @@ jobs:
           mode=Unavailable
           if [[ $PLAN == success && $FULL == false ]]; then
             mode=Affected
+            if [[ $GITHUB_EVENT_NAME == push ]]; then mode='Full workspace, selected consumers'; fi
           elif [[ $PLAN == success || ($PLAN == skipped && ${GITHUB_EVENT_NAME:-} != pull_request) ]]; then
             mode=Full
           fi
@@ -310,6 +325,8 @@ jobs:
           PACKAGES: ${{ needs.packages.result }}
           BROWSER: ${{ needs.browser.result }}
           FULL: ${{ needs.plan.outputs.full }}
+          BASE: ${{ needs.plan.outputs.base }}
+          FORCED: ${{ toJSON(github.event.forced) }}
           PACKED: ${{ needs.plan.outputs.packed }}
           EXTERNAL: ${{ needs.plan.outputs.external }}
           E2E: ${{ needs.plan.outputs.browser }}
@@ -320,8 +337,11 @@ jobs:
           for flag in "$FULL" "$PACKED" "$EXTERNAL" "$E2E"; do
             [[ $flag == true || $flag == false ]] || reject
           done
-          if [[ $GITHUB_EVENT_NAME != pull_request || $FULL == true ]]; then
-            [[ $FULL:$PACKED:$EXTERNAL:$E2E == true:true:true:true ]] || reject
+          if [[ $FULL == true ]]; then
+            [[ $PACKED:$EXTERNAL:$E2E == true:true:true ]] || reject
+          elif [[ $GITHUB_EVENT_NAME != pull_request ]]; then
+            [[ $GITHUB_EVENT_NAME == push && ${GITHUB_REF:-} == refs/heads/master &&
+               ${GITHUB_REF_PROTECTED:-} == true && $FORCED == false && $BASE =~ ^[a-f0-9]{40}$ ]] || reject
           fi
           expected_packages=skipped
           expected_browser=skipped

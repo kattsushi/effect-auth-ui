@@ -71,7 +71,14 @@ registry output or third-party controls downloaded by the installer.
 
 ## Reproduce CI and local staging
 
-`plan` selects work from the PR merge base. `workspace`, `packages` and `browser` run
+`master` always runs `pnpm check`. Only optional consumer tests can be skipped, and
+only on protected, non-forced pushes. CI checks the ten most recent successful master
+push runs for an earlier ancestor whose five jobs, including packed npm, external
+shadcn, browser journeys and the required gate, passed in one attempt. Without that
+evidence or a complete diff, it runs every check.
+
+`plan` selects work from the PR merge base or that verified master ancestor.
+`workspace`, `packages` and `browser` run
 on separate runners using the same frozen install. Only `workspace` can access Nx Cloud.
 `verify` checks the plan against the job results. Only unrequested consumer jobs may
 be skipped. New pushes supersede older runs for the same PR, never master or manual runs.
@@ -111,7 +118,7 @@ actionlint 1.7.12. To reproduce locally with actionlint and ShellCheck on `PATH`
 
 ```bash
 actionlint .github/workflows/{ci.yml,package-manager-parity.yml,preview-closed.yml}
-node --test scripts/ci.test.mjs scripts/release*.test.mjs scripts/deploy.test.mjs
+node --test scripts/ci*.test.mjs scripts/release*.test.mjs scripts/deploy.test.mjs
 ```
 
 Release and Alchemy keep their contract tests: this actionlint version does not parse
@@ -127,9 +134,10 @@ git diff --no-renames --name-only -z "$(git merge-base master HEAD)" HEAD | node
 
 - `apps` lists Nx `ci-check` targets: docs type checking, or both apps’ type checks and playground tests.
 - Library changes exercise packed npm, external shadcn and playground browser consumers. Example and distribution changes exercise shadcn; playground source changes exercise its browser journeys. Docs and infrastructure alone need no online consumer installs.
-- Shared inputs, registry changes, unknown or empty diffs, master pushes and manual runs get full checks.
+- Shared inputs, registry changes, unknown or empty diffs and manual runs get full checks.
+- To inspect master selection, use the verified SHA instead of the PR merge base and append `--master` to the selector command. Only `docs/` and files under `src/` in docs, playground and the two example apps qualify. Release notes and the examples stamped by `scripts/release-channel.mjs` always run all consumers, as do any changes to other paths, including added, changed or deleted version plans and changelog entries.
 
-Every run checks peers, audit, conventions, lint, formatting, infrastructure and release contracts. Selective runs use `pnpm check:global` for the workspace checks. Both apps still build for license checks and CI stages the docs and registry even when browser tests are unnecessary.
+Every run checks peers, audit, conventions, lint, formatting, infrastructure and release contracts. Selective PRs use `pnpm check:global` for the workspace checks. Both apps still build for license checks and CI stages the docs and registry even when browser tests are unnecessary.
 
 GitHub caches the pnpm store by lockfile, not installed dependencies or `.nx/cache`. Nx reuses local deterministic tasks within a runner. Keep live registry installs, audits, browser journeys and release operations uncached. Use `NX_SKIP_NX_CACHE=true` for a fresh database exercise.
 Start from a fresh checkout with Git, Node.js 26 and pnpm 11.20.0. The Ubuntu
@@ -143,7 +151,7 @@ pnpm peers check
 pnpm audit
 pnpm check
 pnpm exec tsc -p packages/distribution
-node --test scripts/release*.test.mjs scripts/ci.test.mjs
+node --test scripts/release*.test.mjs scripts/ci*.test.mjs
 node --test scripts/registry.test.mjs scripts/*notices*.test.mjs
 EAU_ONLINE_CONSUMERS=1 node --test scripts/optional-packages.test.mjs
 pnpm --filter ./apps/playground exec playwright install --with-deps chromium
