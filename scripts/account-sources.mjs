@@ -4,9 +4,9 @@ import { join } from "node:path"
 
 // Hash the parsed registry document, not its transport whitespace.
 const pins = {
-  button: "0cb2c93cdb83ec95d27e1c6b65e2511eff15c38aa807602c88ed74a1e13b4a0b",
-  input: "1ab0464f213e6a72ea116b7f2a580da11ee75e971af43acdd636b9ebfa519a61",
-  "inline-notice": "87bc182d398255ffc6219ac38c6766b9c23e91abdc0077118c75827f206d066e",
+  button: "ec68dcf1b6829b188e189365fd6bd2c56e1057a2d101766e29f020876f72e871",
+  input: "a96d726e29e217bea6826232b69e4777d6372a06cf86b111afff9218d31289ef",
+  "inline-notice": "e18b79d13e978b71688e504b75602d093259cef814f0df3a7dcec0010ac9e45c",
 }
 
 export const dependencies = { effect: "4.2.2", "@stylexjs/stylex": "0.19.2" }
