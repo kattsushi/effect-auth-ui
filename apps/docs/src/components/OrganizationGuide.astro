@@ -103,7 +103,7 @@ export function view<Msg>(
     <p>Choose <code>organizations-panel</code> if your app already serves the Organizations routes. Choose <code>organizations-full</code> for the same browser panel plus the server bindings. Neither installs sign-in screens or configures a database.</p>
     <h2 id="prerequisites">Prerequisites</h2>
     <ul>
-      <li>Resolve the local <code>@effect-auth-ui/core</code>, <code>@effect-auth-ui/account</code> and <code>@effect-auth-ui/organizations</code> packages, plus <code>effect</code> and <code>@yielded/auth</code>. The preview packages at <code>0.1.0-beta.1</code> require a local workspace or tarballs, not a public npm install.</li>
+      <li>Use <code>@effect-auth-ui/core</code>, <code>@effect-auth-ui/account</code> and <code>@effect-auth-ui/organizations</code> at the same version (<code>0.1.0-beta.1</code> for this registry), plus <code>effect</code> and <code>@yielded/auth</code>. The registry pins the npm versions for you.</li>
       <li>Serve Account and <code>/auth/organizations/</code> on the same origin. Use a signed-in session, an email claim and existing-address verification. The default Account namespace is <code>account</code>; pass <code>api: profile.AuthApi</code> for a compatible custom profile.</li>
       <li>For the full server, resolve <code>@qadi/core</code>. The installed <code>src/auth/organizations/membership.ts</code> uses Qadi to resolve the organization’s role graph and check permissions. Provide a SQL client, protected HTTP transport, session and verified email lookups, notification delivery, role configuration and global authorization policy.</li>
     </ul>

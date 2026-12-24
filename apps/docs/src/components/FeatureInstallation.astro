@@ -36,11 +36,9 @@ const add = (...items: string[]) =>
   `pnpm dlx shadcn@latest add ${items.map((item) => `@${registry.name}/${item}`).join(" ")}`
 ---
 
-<p>First <a href={`${base}getting-started/#configure`}>configure your client</a> and
-  <a href={`${base}getting-started/#install`}>register the registry</a> once. Choose one option below, not every command.
-  Connected panels and server bindings require local copies of the unpublished preview packages.</p>
+<p>First <a href={`${base}getting-started/#configure`}>configure your client</a> and <a href={`${base}getting-started/#install`}>register the registry</a> once. Choose one option below, not every command.</p>
 {feature === "account" ? (
-  <p>Don’t have those packages? Follow <a href={`${base}authentication/`}>Connect Yielded Auth</a> to run a local demo with standalone views instead.</p>
+  <p>Prefer standalone views? Follow <a href={`${base}authentication/`}>Connect Yielded Auth</a> to run a local demo.</p>
 ) : (
   <p>Start with a <a href={`${base}session/`}>signed-in user</a>. The server must verify the session and authorize each request independently of which controls you show.</p>
 )}
@@ -48,8 +46,7 @@ const add = (...items: string[]) =>
 <h2 id="full">Full installation</h2>
 <p>Install the connected panel and server bindings together. Your app still needs to run the server and configure storage.</p>
 <Code code={add(full)} lang="sh" />
-<p>One command installs the npm <code>dependencies</code> below and copies the editable files from
-  <code>registryDependencies</code>. You don’t need to add these packages separately.
+<p>One command installs the npm <code>dependencies</code> below and copies the editable files from <code>registryDependencies</code>. You don’t need to add these packages separately.
   Your UI provider may install additional controls and styles.</p>
 <ul>{[...packages].sort().map((spec) => <li><code>{spec}</code></li>)}</ul>
 <p>Adding to an existing app? Append <code>--dry-run</code> first. Decline overwrites, then compare shared files with your edits.
