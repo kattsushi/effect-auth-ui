@@ -61,8 +61,8 @@ test("CI only verifies; Alchemy owns deployments, not Nx Release or PR scripts",
 
 const steps = ci.split(/^      - /m).slice(1)
 
-function selection(paths, expected) {
-  const result = spawnSync(process.execPath, ["scripts/ci-select.mjs"], {
+function selection(paths, expected, ...args) {
+  const result = spawnSync(process.execPath, ["scripts/ci-select.mjs", ...args], {
     input: paths.map((path) => `${path}\0`).join(""),
     encoding: "utf8",
   })
@@ -94,6 +94,32 @@ test("shared, registry, unknown and empty diffs fail over to full verification",
   }
 })
 
+test("master keeps release inputs full even in mixed diffs, without changing PR scope", () => {
+  for (const file of [
+    ".nx/version-plans/deleted.md",
+    ".nx/version-plans/changed.md",
+    "CHANGELOG.md",
+    "docs/release-notes.md",
+    "docs/community-preview.md",
+    "apps/docs/src/components/OrganizationGuide.astro",
+    "packages/core/src/index.ts",
+    "packages/distribution/catalog.mjs",
+    "registry.json",
+    "scripts/release-select.sh",
+    "pnpm-lock.yaml",
+    "new-tool",
+  ]) {
+    selection(["docs/guide.md", file], full, "--master")
+  }
+  selection([".nx/version-plans/changed.md", "CHANGELOG.md"], docs)
+  selection(["apps/playground/src/start.ts"], playground, "--master")
+  selection(
+    ["apps/example-effectcn/src/app.ts"],
+    docs.replace("external=false", "external=true"),
+    "--master",
+  )
+})
+
 test("only select online consumers that use the changed sources", () => {
   selection(
     ["infra/pilot/worker.js", "docs/releases.md", "infra/private-uicontext/access.js"],
@@ -114,7 +140,75 @@ test("only select online consumers that use the changed sources", () => {
   )
 })
 
-test("verify always plans and stages; only PRs may narrow consumer checks", () => {
+test("only protected master pushes look up a baseline; the workspace still checks everything", () => {
+  const lookup = steps.find((step) => step.includes("id: baseline"))
+  assert.ok(
+    lookup?.includes(
+      "if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.ref_protected",
+    ),
+  )
+  assert.match(lookup, /GH_TOKEN: \$\{\{ github.token \}\}/)
+  assert.match(lookup, /bash scripts\/ci-baseline.sh/)
+  assert.ok(lookup.includes("toJSON(github.event.forced) == 'false'"))
+  assert.ok(job("verify").includes("FORCED: ${{ toJSON(github.event.forced) }}"))
+  assert.match(job("plan"), /actions: read/)
+  assert.equal(ci.match(/actions: read/g).length, 1)
+  assert.match(job("plan"), /BASE: \$\{\{ steps.baseline.outputs.base \}\}/)
+  assert.match(job("verify"), /BASE: \$\{\{ needs.plan.outputs.base \}\}/)
+  assert.match(
+    job("workspace"),
+    /id: master\n        if: github.event_name != 'pull_request'[\s\S]*run: pnpm check\n/,
+  )
+})
+
+test("plan narrows master consumers only with a baseline and a complete diff", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "ci-plan-"))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const code = job("plan").split("id: select")[1].split("run: |\n")[1]
+  const sha = "a".repeat(40)
+  for (const [event, base, diffStatus, expected, file = "apps/playground/src/start.ts"] of [
+    ["push", sha, 0, `base=${sha}\n${playground}`],
+    ["push", sha, 1, full],
+    ["push", sha, 0, `base=${sha}\n${full}`, "CHANGELOG.md"],
+    ["push", sha, 0, `base=${sha}\n${minimal}`, "docs/guide.md"],
+    ["push", "", 0, full],
+    ["workflow_dispatch", "", 0, full],
+    ["pull_request", "", 0, `base=${sha}\n${playground}`],
+  ]) {
+    const output = join(dir, event + base + diffStatus + file.replaceAll("/", "-"))
+    const result = spawnSync(
+      "bash",
+      [
+        "-eo",
+        "pipefail",
+        "-c",
+        `git() {
+          case "$*" in
+            'merge-base target HEAD') echo ${sha} ;;
+            'diff --no-renames --name-only -z ${sha} HEAD') printf '%s\\0' "$FILE"; return ${diffStatus} ;;
+            *) exit 4 ;;
+          esac
+        }
+        ${code}`,
+      ],
+      {
+        encoding: "utf8",
+        env: {
+          PATH: process.env.PATH,
+          GITHUB_EVENT_NAME: event,
+          GITHUB_OUTPUT: output,
+          FILE: file,
+          BASE_SHA: "target",
+          BASE: base,
+        },
+      },
+    )
+    assert.deepEqual([result.status, result.stdout, result.stderr], [0, "", ""])
+    assert.equal(readFileSync(output, "utf8"), expected)
+  }
+})
+
+test("verify always plans and stages; consumer checks follow their own flags", () => {
   assert.match(ci, /^  verify:$/m)
   assert.match(
     ci,
@@ -190,7 +284,7 @@ function runSection(start, end, env, stub) {
   return spawnSync(
     "bash",
     ["--noprofile", "--norc", "-euo", "pipefail", "-c", `${stub}\n${code}`],
-    { encoding: "utf8", env: { ...env, BASE: "safe-base" } },
+    { encoding: "utf8", env: { BASE: "safe-base", ...env } },
   )
 }
 
@@ -286,6 +380,7 @@ test("summary reports actual results, selected scope and elapsed time on success
   for (const [full, plan, mode, event] of [
     ["false", "success", "Affected"],
     ["true", "success", "Full"],
+    ["false", "success", "Full workspace, selected consumers", "push"],
     ["", "skipped", "Full", "push"],
     ["", "skipped", "Unavailable", "pull_request"],
     ["", "failure", "Unavailable"],
@@ -376,6 +471,22 @@ test("the required check rejects failed or cancelled lanes and unplanned skips",
     BROWSER: "skipped",
   }
   check(narrow, 0)
+  const master = {
+    ...narrow,
+    GITHUB_EVENT_NAME: "push",
+    GITHUB_REF: "refs/heads/master",
+    GITHUB_REF_PROTECTED: "true",
+    FORCED: "false",
+    BASE: "a".repeat(40),
+  }
+  check(master, 0)
+  check({ ...master, BASE: "" }, 1)
+  check({ ...master, FORCED: "true" }, 1)
+  check({ ...master, FORCED: "null" }, 1)
+  check({ ...master, GITHUB_REF_PROTECTED: "false" }, 1)
+  check({ ...master, GITHUB_REF: "refs/heads/other" }, 1)
+  check({ ...master, GITHUB_EVENT_NAME: "workflow_dispatch" }, 1)
+  check({ ...master, E2E: "true" }, 1)
   check({ ...narrow, EXTERNAL: "true", BROWSER: "success" }, 0)
   check({ ...narrow, E2E: "true", BROWSER: "success" }, 0)
   check({ ...narrow, PACKED: "true", PACKAGES: "success" }, 0)
