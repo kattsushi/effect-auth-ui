@@ -38,7 +38,7 @@ with `workspace:*` locally or run `npm pack` in this directory. In a separate ap
 the resulting tarball alongside the public peer:
 
 ```sh
-pnpm add ./effect-auth-ui-core-0.1.0-beta.1.tgz effect@4.2.1
+pnpm add ./effect-auth-ui-core-0.1.0-beta.1.tgz effect@4.2.2
 ```
 
 Publication is disabled. Supply one shared copy of `effect@^4.2.1` from the host.

@@ -60,7 +60,7 @@ mkdir my-auth-app && cd my-auth-app
 mkdir src
 printf '%s\n' '{"name":"my-auth-app","private":true,"type":"module","packageManager":"pnpm@11.20.0"}' > package.json
 printf '%s\n' 'autoInstallPeers: false' 'strictPeerDependencies: true' > pnpm-workspace.yaml
-pnpm add -E effect@4.2.1
+pnpm add -E effect@4.2.2
 pnpm add -DE typescript@7.0.2 vite@8.4.2
 printf '%s\n' '<div id="app"></div><script type="module" src="/src/main.ts"></script>' > index.html
 ```

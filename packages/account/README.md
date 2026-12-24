@@ -119,7 +119,7 @@ Creating missing tables does not convert existing columns or transfer SQLite dat
 
 Use Bash with `initdb`, `pg_ctl` and `createdb` on `PATH`. Set
 `EAU_TEST_PG_DRIVER_DIR` to the absolute directory of a separate installation
-that resolves `@effect/sql-pg@4.2.1` and `effect@4.2.1`. No workspace install is
+that resolves `@effect/sql-pg@4.2.2` and `effect@4.2.2`. No workspace install is
 needed if the workspace is already provisioned. Run `pnpm build:demo` first if
 package outputs are missing. With neither `EAU_TEST_PG_*` variable set, tests use SQLite.
 
@@ -206,7 +206,7 @@ Provide your application layers to `routes` as usual. Send a same-origin
 and a body like `{"label":"My workspace"}`. The route rejects bodies over 64 KiB and
 uses strict excess-property checking for declared fields. For a body that must
 be exactly `{}`, use `Schema.Record(Schema.String, Schema.Never)`. In Effect
-4.2.1, `Schema.Struct({})` accepts any non-nullish value. Return only JSON-safe public data.
+4.2.2, `Schema.Struct({})` accepts any non-nullish value. Return only JSON-safe public data.
 Responses use `Cache-Control: no-store`.
 
 Apply `transportErrors` outside `http.middleware` on feature routes only. It maps
@@ -226,7 +226,7 @@ with `workspace:*` locally or run `npm pack` in this directory. In a separate ap
 the resulting tarball alongside Effect:
 
 ```sh
-pnpm add ./effect-auth-ui-account-0.1.0-beta.1.tgz effect@4.2.1
+pnpm add ./effect-auth-ui-account-0.1.0-beta.1.tgz effect@4.2.2
 ```
 
 Publication is disabled. The package requires `effect@^4.2.1`. The editable registry

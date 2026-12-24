@@ -17,7 +17,7 @@ node -e 'import("./alchemy.run.ts")'
 
 Do not run `alchemy plan`, `dev`, `deploy` or `destroy` as a local smoke test. Even planning can bootstrap remote state. `Cloudflare.state()` shares persistent state across runners. The stack name, account and stage identify that state; changing any of them can strand resources.
 
-There is one [stack](../alchemy.run.ts) and one workspace lockfile. Alchemy beta.87 uses the workspace Effect 4.2.1. Keep `unenv` aligned with the Cloudflare preset. Check the stack import, not just `--help`, after upgrades. The Worker accepts prebuilt assets; a second `Website.Astro` or `StaticSite` build would execute project code with deployment credentials.
+There is one [stack](../alchemy.run.ts) and one workspace lockfile. Alchemy beta.87 uses the workspace Effect 4.2.2. Keep `unenv` aligned with the Cloudflare preset. Check the stack import, not just `--help`, after upgrades. The Worker accepts prebuilt assets; a second `Website.Astro` or `StaticSite` build would execute project code with deployment credentials.
 
 ## Before enabling delivery
 

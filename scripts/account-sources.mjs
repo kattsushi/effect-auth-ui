@@ -9,7 +9,7 @@ const pins = {
   "inline-notice": "87bc182d398255ffc6219ac38c6766b9c23e91abdc0077118c75827f206d066e",
 }
 
-export const dependencies = { effect: "4.2.1", "@stylexjs/stylex": "0.19.2" }
+export const dependencies = { effect: "4.2.2", "@stylexjs/stylex": "0.19.2" }
 
 async function upstream(name, directory) {
   const url = `https://uicontext.com/r/${name}.json`
