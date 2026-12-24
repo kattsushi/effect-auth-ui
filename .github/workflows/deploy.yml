@@ -35,6 +35,7 @@ jobs:
       sha: ${{ steps.preview.outputs.sha }}
       state: ${{ steps.preview.outputs.state }}
       origin: ${{ steps.preview.outputs.origin }}
+      count: ${{ steps.probe.outputs.count }}
     steps:
       # This is the trusted control plane. Never check out, build or import PR code.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -193,8 +194,16 @@ jobs:
         shell: bash
         run: |
           options=(--fail --silent --show-error --retry 5 --retry-all-errors --max-time 15)
-          curl "${options[@]}" --output /dev/null "$ORIGIN/"
-          curl "${options[@]}" "$ORIGIN/r/registry.json" | cmp - "$EXPECTED"
+          fetch() {
+            local status
+            status=$(curl "${options[@]}" --write-out '%{response_code}' --output "$2" "$ORIGIN/$1")
+            [[ $status == 200 ]]
+          }
+          fetch '' /dev/null
+          fetch r/registry.json "$RUNNER_TEMP/served-registry.json"
+          cmp -s "$RUNNER_TEMP/served-registry.json" "$EXPECTED"
+          count=$(jq -er '.items | arrays | length | select(. > 0)' "$EXPECTED")
+          echo "count=$count" >> "$GITHUB_OUTPUT"
       - name: Summarize delivery
         if: always()
         shell: bash
@@ -231,7 +240,7 @@ jobs:
 
   comment:
     needs: deliver
-    if: startsWith(needs.deliver.outputs.stage, 'pr-')
+    if: ${{ !cancelled() && startsWith(needs.deliver.outputs.stage, 'pr-') }}
     runs-on: ubuntu-24.04
     permissions:
       pull-requests: write
@@ -243,6 +252,10 @@ jobs:
           SHA: ${{ needs.deliver.outputs.sha }}
           STATE: ${{ needs.deliver.outputs.state }}
           ORIGIN: ${{ needs.deliver.outputs.origin }}
+          RESULT: ${{ needs.deliver.result }}
+          COUNT: ${{ needs.deliver.outputs.count }}
+          CI_RUN: ${{ github.event.workflow_run.id }}
+          CI_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         shell: bash
         run: |
           number=${STAGE#pr-}
@@ -254,13 +267,37 @@ jobs:
           jq -e --arg state "$STATE" --arg sha "$SHA" --arg repo "$GITHUB_REPOSITORY" '
             .state == $state and .head.sha == $sha and .head.repo.full_name == $repo and
             .base.repo.full_name == $repo and ($state == "closed" or .base.ref == "master")' <<< "$current" >/dev/null || exit 0
-          if [[ $STATE == closed ]]; then
-            [[ -n $id ]] || exit 0
-            message='Preview removed.'
-          else
-            message="[Documentation]($ORIGIN/) · [Registry]($ORIGIN/r/registry.json)"
+          github="https://github.com/$GITHUB_REPOSITORY"
+          identity=$(printf 'Environment: `%s` · Commit: [`%s`](%s/commit/%s)' "$STAGE" "${SHA:0:7}" "$github" "$SHA")
+          deployment="[View deployment]($github/actions/runs/$GITHUB_RUN_ID)"
+          [[ $STATE != closed || -n $id ]] || exit 0
+          case "$STATE:$RESULT" in
+            closed:success) message='Preview removed.' ;;
+            closed:failure) message='Preview cleanup failed.' ;;
+            open:failure) message='Preview deployment or verification failed.' ;;
+            open:success)
+              [[ $COUNT =~ ^[1-9][0-9]*$ && $ORIGIN =~ ^https://$STAGE-effect-auth-ui-main\.[a-z0-9-]{1,63}\.workers\.dev$ ]] || exit 0
+              [[ $CI_RUN =~ ^[1-9][0-9]*$ && $CI_ATTEMPT =~ ^[1-9][0-9]*$ ]] || exit 0
+              unit=items
+              if [[ $COUNT == 1 ]]; then unit=item; fi
+              body=$(printf '%s\n' "$marker" '### Preview ready' '' \
+                'This public preview is isolated from production. It updates after each successful deployment and is removed when this PR closes or merges.' '' \
+                '| Resource | Status | Action |' \
+                '| --- | --- | --- |' \
+                "| Documentation | Ready | [Open docs]($ORIGIN/) |" \
+                "| Registry | Verified ($COUNT $unit) | [View registry]($ORIGIN/r/registry.json) |" \
+                "| CI | Passed | [View checks]($github/actions/runs/$CI_RUN/attempts/$CI_ATTEMPT) |" \
+                "| Deployment | Succeeded | $deployment |" '' \
+                "$identity" '' \
+                '<details>' '<summary>Try the registry with shadcn</summary>' '' \
+                'Run this only in a disposable project initialized with shadcn. Review the PR code before installing components.' '' \
+                '```sh' "pnpm dlx shadcn@latest registry add \"@effect-auth-ui=$ORIGIN/r/{name}.json\"" '```' '' \
+                '</details>') ;;
+            *) exit 0 ;;
+          esac
+          if [[ $STATE == closed || $RESULT == failure ]]; then
+            body=$(printf '%s\n### %s\n\n%s · %s' "$marker" "$message" "$identity" "$deployment")
           fi
-          body=$(printf '%s\n### Effect Auth UI preview\n%s\n\n`%s` · [Deployment](https://github.com/%s/actions/runs/%s)' "$marker" "$message" "${SHA:0:7}" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")
           if [[ -n $id ]]; then
             gh api --method PATCH "$repo/issues/comments/$id" -f "body=$body" --silent
           else

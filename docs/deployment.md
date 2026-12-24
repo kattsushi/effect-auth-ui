@@ -11,7 +11,7 @@ pnpm install --frozen-lockfile --strict-peer-dependencies --ignore-scripts
 pnpm peers check
 pnpm audit
 pnpm exec tsc -p tsconfig.alchemy.json
-node --test scripts/{alchemy,deploy,prepare-site}.test.mjs
+node --test scripts/{alchemy,deploy,preview-comment,prepare-site}.test.mjs
 node -e 'import("./alchemy.run.ts")'
 ```
 
@@ -46,11 +46,17 @@ by **Preview closed**. Never rerun a deployment to request cleanup.
 
 For internal PRs against `master`, CI supplies static files only. Alchemy runs
 from `master`, checks the current PR head, and uses the `preview` environment.
-After deployment it checks the public homepage and compares the served registry
-with the prepared copy. A separate job with PR write permission updates a single
-GitHub Actions comment with both links, the commit and the run. It has no
-checkout or Cloudflare credentials. A failed deployment does not advertise a
-new URL; an older comment still identifies the last successful commit.
+**Preview ready** means the public homepage and registry both returned HTTP 200
+without redirects and the served registry matched the prepared copy byte for byte.
+The GitHub Actions comment lists the verified item count and links to the docs,
+registry, CI attempt and deployment. Check the stage and linked commit before
+using the expandable shadcn command in a disposable project.
+
+A separate job with PR write permission, no checkout and no Cloudflare credentials
+rechecks the PR before updating the same bot comment. If delivery fails after the
+trusted preview recheck, the comment reports failure without preview links or
+install instructions. Earlier failures, cancelled runs and stale heads leave the
+comment unchanged. Only successful cleanup marks a preview as removed.
 
 On close or merge, `preview-closed.yml` runs without permissions or checkout.
 Its run name is a hint, not authorization. Alchemy validates the workflow,
