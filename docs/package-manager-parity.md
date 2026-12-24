@@ -91,19 +91,31 @@ consumer matrix, release verification or a complete CI timing comparison.
 
 ## Optional remote measurement
 
-Leave **remote** off to compare installation and uncached tasks without Cloud.
+Leave **reader** and **remote** off to compare installation and uncached tasks without Cloud.
 Compare pnpm/Node against pnpm/Bun first to isolate the test runtime. Compare dependency
 managers within the same runtime; do not attribute compiler or install differences
 to Vitest.
 
-Remote mode requires a separate private Nx Cloud workspace with anonymous access
+Select at most one mode on a manual dispatch from protected `master`:
+
+**reader** uses the checked-in workspace and `ci-verification` with `NX_CLOUD_ENABLED=true`.
+Before dispatch, confirm `NX_CACHE_READ` is the existing **read-only** CI token for that
+workspace and review the exact revision and dependencies. Tasks inherit the reader
+only during the Cloud measurement, not installation. The script cannot verify token
+permissions. [Nx documents](https://nx.dev/docs/kb/access-tokens) that read-only
+results are isolated to the CI execution. Both phases request the same execution
+and run group per run, attempt and lane. The hash salt is not an access control.
+If scoped restoration is unavailable, the measurement fails without retrying with
+a writer. Even a successful restore proves neither token permissions nor parity.
+
+**remote** requires a separate private Nx Cloud workspace with anonymous access
 disabled. Restrict the GitHub `nx-benchmark` environment to protected `master`,
 require review, and configure `NX_BENCHMARK_ID` with workspace-specific write and
 read-only access for the respective steps. Never use production credentials.
 Review the exact revision and dependencies: tasks can inherit their step's access.
-This mode can consume Nx Cloud credits. No distributed execution is requested.
 
-Each job reserves the untouched cold install for two extra Nx steps. Run, attempt,
+Both modes can consume Nx Cloud credits. No distributed execution is requested.
+Each job reserves the untouched cold install for two extra Nx invocations. Run, attempt,
 profile, versions and lock inputs separate cache entries. The first step requires
 0/15 hits. The second moves the five build outputs aside and uses a fresh local cache
 and workspace-data directory on the same machine. It requires all 15 named tasks to
