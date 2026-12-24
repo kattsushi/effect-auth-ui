@@ -119,6 +119,10 @@ jobs:
         shell: bash
         env:
           SOURCE_SHA: ${{ steps.select.outputs.sha }}
+          CI_RUN: ${{ github.event.workflow_run.id || inputs.run_id }}
+          CHANNEL: ${{ steps.select.outputs.channel }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PUBLISH: ${{ steps.version.outputs.publish }}
           SITE_URL: ${{ steps.site.outputs.artifact-url }}
           SITE_DIGEST: ${{ steps.site.outputs.artifact-digest }}
           PACKAGES_URL: ${{ steps.packages.outputs.artifact-url }}
@@ -126,12 +130,21 @@ jobs:
           OFFICIAL_URL: ${{ steps.official.outputs.artifact-url }}
           OFFICIAL_DIGEST: ${{ steps.official.outputs.artifact-digest }}
         run: |
+          case "$PUBLISH" in
+            true) decision='requested; see the publish job for the outcome' ;;
+            false) decision='skipped: unchanged package contents' ;;
+            *) decision=undetermined ;;
+          esac
           artifact() {
             if [[ -n $2 ]]; then printf -- '- [%s](%s) · SHA-256 %s\n' "$1" "$2" "$3"; fi
           }
           {
             printf '## Release artifacts · run %s · attempt %s\n\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
             printf 'Source: %s · retention: 90 days\n\n' "${SOURCE_SHA:-unavailable}"
+            printf 'Channel: %s · version: %s · npm: %s\n\n' "${CHANNEL:-unavailable}" "${VERSION:-unavailable}" "$decision"
+            if [[ -n $SOURCE_SHA && $CI_RUN =~ ^[1-9][0-9]*$ ]]; then
+              printf '[Upstream CI](https://github.com/%s/actions/runs/%s)\n\n' "$GITHUB_REPOSITORY" "$CI_RUN"
+            fi
             artifact "static-site-$GITHUB_RUN_ID" "$SITE_URL" "$SITE_DIGEST"
             artifact "packages-$GITHUB_RUN_ATTEMPT" "$PACKAGES_URL" "$PACKAGES_DIGEST"
             artifact "official-$GITHUB_RUN_ATTEMPT" "$OFFICIAL_URL" "$OFFICIAL_DIGEST"
@@ -162,11 +175,27 @@ jobs:
           digest-mismatch: error
           name: packages-${{ needs.build.outputs.attempt }}
           path: ${{ runner.temp }}/packages
-      - env:
+      - name: Publish npm packages
+        id: npm
+        env:
           VERSION: ${{ needs.build.outputs.version }}
           CHANNEL: ${{ needs.build.outputs.channel }}
           BASELINE: ${{ needs.build.outputs.baseline }}
         run: node scripts/release-publish.mjs "$RUNNER_TEMP/packages" "$CHANNEL" "$VERSION"
+      - name: Report npm publication
+        if: always()
+        shell: bash
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          CHANNEL: ${{ needs.build.outputs.channel }}
+          OUTCOME: ${{ steps.npm.outcome }}
+        run: |
+          {
+            printf '## npm · %s · %s · %s\n\n' "$CHANNEL" "$VERSION" "$OUTCOME"
+            if [[ $OUTCOME == success ]]; then
+              printf '[Core package](https://www.npmjs.com/package/@effect-auth-ui/core/v/%s)\n' "$VERSION"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
   official:
     if: github.event_name == 'workflow_dispatch'
@@ -179,9 +208,24 @@ jobs:
         with:
           digest-mismatch: error
           name: official-${{ needs.build.outputs.attempt }}
-      - env:
+      - name: Create GitHub prerelease
+        id: prerelease
+        env:
           VERSION: ${{ needs.build.outputs.version }}
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "v$VERSION" site.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "v$VERSION" --notes-file release-notes.md --prerelease --latest=false
+      - name: Report GitHub prerelease
+        if: always()
+        shell: bash
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          OUTCOME: ${{ steps.prerelease.outcome }}
+        run: |
+          {
+            printf '## GitHub prerelease · %s · %s\n\n' "$VERSION" "$OUTCOME"
+            if [[ $OUTCOME == success ]]; then
+              printf '[Release notes and assets](https://github.com/%s/releases/tag/v%s)\n' "$GITHUB_REPOSITORY" "$VERSION"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -54,28 +54,29 @@ jobs:
           set -euo pipefail
           api() { gh api "repos/$GITHUB_REPOSITORY/$1"; }
           event() { jq -r "$1" "$GITHUB_EVENT_PATH"; }
+          skip() { echo "::notice::Skipped: $1"; exit 0; }
           run=$(event .workflow_run)
           if jq -e '.name == "Release"' <<< "$run" >/dev/null; then
-            jq -e '.head_branch == "master" and .path == ".github/workflows/release.yml"' <<< "$run" >/dev/null || exit 0
+            jq -e '.head_branch == "master" and .path == ".github/workflows/release.yml"' <<< "$run" >/dev/null || skip 'unexpected Release branch or path'
             case $(jq -r .event <<< "$run") in
               workflow_run)
-                [[ $(jq -er .head_sha <<< "$run") == "$(api commits/master | jq -er .sha)" ]] || exit 0
+                [[ $(jq -er .head_sha <<< "$run") == "$(api commits/master | jq -er .sha)" ]] || skip 'master has advanced or could not be confirmed'
                 stage=main ;;
               workflow_dispatch) stage=prod ;;
-              *) exit 0 ;;
+              *) skip 'unsupported Release event' ;;
             esac
           else
-            jq -e '.event == "pull_request"' <<< "$run" >/dev/null || exit 0
+            jq -e '.event == "pull_request"' <<< "$run" >/dev/null || skip 'not a pull request'
             if jq -e '.path == ".github/workflows/preview-closed.yml"' <<< "$run" >/dev/null; then
               title=$(jq -er .display_title <<< "$run")
-              [[ $title =~ ^pr-([1-9][0-9]{0,14})@([0-9a-f]{40})$ ]] || exit 0
+              [[ $title =~ ^pr-([1-9][0-9]{0,14})@([0-9a-f]{40})$ ]] || skip 'invalid preview close signal'
               number=${BASH_REMATCH[1]}
               sha=${BASH_REMATCH[2]}
               state=closed
             else
-              pull=$(jq -ec 'select(.name == "CI" and .path == ".github/workflows/ci.yml" and (.pull_requests|length) == 1 and .pull_requests[0].head.sha == .head_sha and .pull_requests[0].base.ref == "master") | .pull_requests[0]' <<< "$run") || exit 0
+              pull=$(jq -ec 'select(.name == "CI" and .path == ".github/workflows/ci.yml" and (.pull_requests|length) == 1 and .pull_requests[0].head.sha == .head_sha and .pull_requests[0].base.ref == "master") | .pull_requests[0]' <<< "$run") || skip 'CI identity or associated PR did not match'
               number=$(jq -r .number <<< "$pull")
-              [[ $number =~ ^[1-9][0-9]{0,14}$ ]] || exit 0
+              [[ $number =~ ^[1-9][0-9]{0,14}$ ]] || skip 'invalid PR number'
               sha=$(jq -er .head.sha <<< "$pull")
               state=open
             fi
@@ -83,10 +84,10 @@ jobs:
             jq -e --argjson number "$number" --arg sha "$sha" --arg state "$state" --arg repo "$GITHUB_REPOSITORY" '
               .number == $number and .state == $state and .head.sha == $sha and
               .head.repo.full_name == $repo and .base.repo.full_name == $repo and
-              ($state == "closed" or .base.ref == "master")' <<< "$current" >/dev/null || exit 0
+              ($state == "closed" or .base.ref == "master")' <<< "$current" >/dev/null || skip 'PR state, source or base changed'
             stage=pr-$number
           fi
-          jq -e --arg repo "$GITHUB_REPOSITORY" '.status == "completed" and .conclusion == "success" and .head_repository.full_name == $repo' <<< "$run" >/dev/null || exit 0
+          jq -e --arg repo "$GITHUB_REPOSITORY" '.status == "completed" and .conclusion == "success" and .head_repository.full_name == $repo' <<< "$run" >/dev/null || skip 'upstream status or repository did not match'
           echo "stage=$stage" >> "$GITHUB_OUTPUT"
           if [[ ${state:-} != closed ]]; then
             jq -r '"run=\(.id)\nattempt=\(.run_attempt)"' <<< "$run" >> "$GITHUB_OUTPUT"
@@ -125,6 +126,7 @@ jobs:
             [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+\.dev\.[1-9][0-9]*$ ]]
           fi
       - name: Prepare assets outside the trusted checkout
+        id: assets
         if: steps.select.outputs.run != ''
         env:
           STAGE: ${{ steps.select.outputs.stage }}
@@ -132,12 +134,14 @@ jobs:
           EAU_SITE: ${{ runner.temp }}/static-site
         run: |
           node --input-type=module <<'JS'
+          import { appendFileSync } from 'node:fs'
           import { prepareSite } from './scripts/prepare-site.mjs'
           const { STAGE, SUBDOMAIN, EAU_SITE } = process.env
           if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(SUBDOMAIN ?? '')) throw new Error('Invalid Workers subdomain')
           const name = STAGE.startsWith("pr-") ? `${STAGE}-effect-auth-ui-main` : `effect-auth-ui-${STAGE}`
           const origin = `https://${name}.${SUBDOMAIN}.workers.dev`
           await prepareSite(EAU_SITE, STAGE, origin)
+          appendFileSync(process.env.GITHUB_OUTPUT, `origin=${origin}\n`)
           console.log(`Prepared ${origin}`)
           JS
       - name: Recheck preview immediately before changing Cloudflare
@@ -165,6 +169,7 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "origin=https://$STAGE-effect-auth-ui-main.$SUBDOMAIN.workers.dev" >> "$GITHUB_OUTPUT"
       - name: Apply the selected Alchemy stage
+        id: apply
         if: steps.select.outputs.stage != ''
         env:
           ACTION: ${{ steps.preview.outputs.state == 'closed' && 'destroy' || 'deploy' }}
@@ -180,6 +185,7 @@ jobs:
             *) exit 1 ;;
           esac
       - name: Verify public preview
+        id: probe
         if: steps.preview.outputs.state == 'open'
         env:
           ORIGIN: ${{ steps.preview.outputs.origin }}
@@ -189,6 +195,39 @@ jobs:
           options=(--fail --silent --show-error --retry 5 --retry-all-errors --max-time 15)
           curl "${options[@]}" --output /dev/null "$ORIGIN/"
           curl "${options[@]}" "$ORIGIN/r/registry.json" | cmp - "$EXPECTED"
+      - name: Summarize delivery
+        if: always()
+        shell: bash
+        env:
+          UPSTREAM: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          SHA: ${{ steps.preview.outputs.sha || github.event.workflow_run.head_sha }}
+          SELECT: ${{ steps.select.outcome }}
+          STAGE: ${{ steps.select.outputs.stage }}
+          STATE: ${{ steps.preview.outputs.state }}
+          APPLY: ${{ steps.apply.outcome }}
+          CHECK: ${{ steps.probe.outcome }}
+          ORIGIN: ${{ steps.assets.outputs.origin }}
+        run: |
+          case "$STAGE" in
+            main) channel=unstable ;;
+            prod) channel=beta ;;
+            pr-*) channel=preview ;;
+            *) channel='not selected; see selection step' ;;
+          esac
+          {
+            printf '## Alchemy · %s\n\n' "$channel"
+            printf '[Upstream attempt](https://github.com/%s/actions/runs/%s/attempts/%s) · %s\n\n' \
+              "$GITHUB_REPOSITORY" "$UPSTREAM" "$ATTEMPT" "$SHA"
+            printf 'Stage: %s · selection: %s · apply: %s · preview check: %s\n\n' \
+              "${STAGE:-none}" "$SELECT" "$APPLY" "$CHECK"
+            if [[ $APPLY == success && $STATE == closed ]]; then
+              echo 'Preview removed.'
+            elif [[ $APPLY == success && $ORIGIN =~ ^https://[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$ &&
+                    ($STAGE == main || $STAGE == prod || ($STATE == open && $CHECK == success)) ]]; then
+              printf '[Documentation](%s/) · [Registry](%s/r/registry.json)\n' "$ORIGIN" "$ORIGIN"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
   comment:
     needs: deliver

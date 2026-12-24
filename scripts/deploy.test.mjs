@@ -42,7 +42,7 @@ const delivery = {
 }
 
 // Exercise the actual workflow commands with fixture-only GitHub responses.
-function select(t, event, live = {}) {
+function select(t, event, live = {}, reason) {
   const dir = mkdtempSync(join(tmpdir(), "eau-stage-"))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   writeFileSync(join(dir, "event"), JSON.stringify(event))
@@ -79,6 +79,7 @@ function select(t, event, live = {}) {
       },
     },
   )
+  if (reason) assert.equal(result.stdout, `::notice::${reason}\n`)
   return {
     status: result.status,
     output: readFileSync(join(dir, "output"), "utf8"),
@@ -197,7 +198,15 @@ test("trusted delivery is opt-in, read-only and serializes cleanup with updates"
 
 test("a later master merge must not cancel an approved beta or redeploy stale main", (t) => {
   const later = { "commits/master": { sha: "later" } }
-  assert.deepEqual(select(t, { workflow_run: delivery }, later), skip)
+  assert.deepEqual(
+    select(
+      t,
+      { workflow_run: delivery },
+      later,
+      "Skipped: master has advanced or could not be confirmed",
+    ),
+    skip,
+  )
   const official = { ...delivery, event: "workflow_dispatch" }
   assert.deepEqual(
     select(t, { workflow_run: official }, later),
