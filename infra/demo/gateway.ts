@@ -1,6 +1,7 @@
 import * as Data from "effect/Data"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
+import { hasPreviewAccess } from "../example-previews/index.mjs"
 import type { DemoPlan } from "./config.ts"
 import { admit } from "./policy.ts"
 
@@ -119,8 +120,8 @@ const deny = (status: number) =>
 export async function gateway(request: Request, options: GatewayOptions): Promise<Response> {
   const { host, policy } = options
   try {
-    // Access verification is not wired. Never trust a browser-supplied assertion.
-    if (policy.requireAccess) return deny(403)
+    const accessVerified = hasPreviewAccess(request, host, policy.worker.preview)
+    if (policy.requireAccess && !accessVerified) return deny(403)
     const url = new URL(request.url)
     const path = url.pathname
     const read = path === "/auth/requireSession"
@@ -172,7 +173,7 @@ export async function gateway(request: Request, options: GatewayOptions): Promis
           bytes: body.byteLength,
           ipKey,
           edgeAllowed,
-          accessVerified: false,
+          accessVerified,
         },
         () => options.verify(token),
         async (_, key) => {
