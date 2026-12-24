@@ -3,7 +3,11 @@ import PageTitle from "@astrojs/starlight/components/PageTitle.astro"
 
 const { id, entry } = Astro.locals.starlightRoute
 const section = id.split("/")[0]
-const provider = section === "components" ? "UiContext" : section === "effectcn" ? "effectcn" : undefined
+const providers = new Map([
+  ["components", "UiContext"],
+  ["effectcn", "effectcn"],
+])
+const provider = providers.get(section)
 ---
 
 <PageTitle />
