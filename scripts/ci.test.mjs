@@ -485,3 +485,110 @@ test("failure diagnostics retain only bounded job outcomes and run identity for 
     upload: "skipped",
   })
 })
+
+function deliveryReport(t, workflow, label, values) {
+  const dir = mkdtempSync(join(tmpdir(), "delivery-report-"))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const path = join(dir, "summary")
+  const block = workflow
+    .split(`- name: ${label}\n`)[1]
+    ?.split("run: |\n")[1]
+    ?.split(/^      - |^  \w+:/m)[0]
+  assert.ok(block, label)
+  const result = spawnSync("bash", ["--noprofile", "--norc", "-euo", "pipefail", "-c", block], {
+    encoding: "utf8",
+    env: {
+      GITHUB_STEP_SUMMARY: path,
+      GITHUB_RUN_ATTEMPT: "2",
+      GITHUB_RUN_ID: "7",
+      GITHUB_REPOSITORY: "org/ui",
+      ...values,
+    },
+  })
+  assert.deepEqual([result.status, result.stdout, result.stderr], [0, "", ""])
+  return readFileSync(path, "utf8")
+}
+
+test("release decisions link the CI run, never equate missing decisions with unchanged packages", (t) => {
+  const report = (channel, publish, id = "123") =>
+    deliveryReport(t, releaseWorkflow, "Summarize release artifacts", {
+      SOURCE_SHA: "a".repeat(40),
+      CHANNEL: channel,
+      VERSION: "0.1.0-beta.1",
+      PUBLISH: publish,
+      CI_RUN: id,
+      SITE_URL: "",
+      SITE_DIGEST: "",
+      PACKAGES_URL: "",
+      PACKAGES_DIGEST: "",
+      OFFICIAL_URL: "",
+      OFFICIAL_DIGEST: "",
+    })
+  assert.match(
+    report("unstable", "false"),
+    /unstable[\s\S]*unchanged[\s\S]*org\/ui\/actions\/runs\/123\)/,
+  )
+  assert.match(report("beta", "true"), /beta[\s\S]*requested/)
+  const unknown = report("", "", "[bad](https://example.org)")
+  assert.match(unknown, /undetermined/)
+  assert.doesNotMatch(unknown, /unchanged|example.org/)
+})
+
+test("publication summaries link only successful npm and GitHub outcomes", (t) => {
+  for (const [label, target] of [
+    ["Report npm publication", "www.npmjs.com"],
+    ["Report GitHub prerelease", "releases/tag/v0.1.0-beta.1"],
+  ]) {
+    const report = (outcome) =>
+      deliveryReport(t, releaseWorkflow, label, {
+        VERSION: "0.1.0-beta.1",
+        CHANNEL: "beta",
+        OUTCOME: outcome,
+      })
+    assert.ok(report("success").includes(target))
+    for (const status of ["failure", "cancelled", "skipped"])
+      assert.equal(report(status).includes(target), false)
+  }
+})
+
+test("delivery reports distinguish skipped, failed, removed and verified destinations", (t) => {
+  const report = (env = {}) =>
+    deliveryReport(t, deployWorkflow, "Summarize delivery", {
+      UPSTREAM: "42",
+      ATTEMPT: "3",
+      STAGE: "pr-42",
+      STATE: "open",
+      SHA: "a".repeat(40),
+      APPLY: "success",
+      CHECK: "success",
+      ORIGIN: "https://pr-42-effect-auth-ui-main.example.workers.dev",
+      SELECT: "success",
+      ...env,
+    })
+  assert.match(
+    report(),
+    /org\/ui\/actions\/runs\/42\/attempts\/3[\s\S]*pr-42[\s\S]*\/r\/registry.json/,
+  )
+  for (const [stage, channel] of [
+    ["main", "unstable"],
+    ["prod", "beta"],
+  ]) {
+    const out = report({
+      STAGE: stage,
+      STATE: "",
+      CHECK: "skipped",
+      ORIGIN: `https://effect-auth-ui-${stage}.example.workers.dev`,
+    })
+    assert.ok(out.includes(channel) && out.includes("/r/registry.json"))
+  }
+  assert.match(report({ STATE: "closed", CHECK: "skipped" }), /removed/)
+  assert.match(report({ STAGE: "", APPLY: "skipped" }), /not selected/)
+  for (const env of [
+    { STATE: "closed" },
+    { CHECK: "failure" },
+    { APPLY: "cancelled" },
+    { APPLY: "failure" },
+    { ORIGIN: "https://bad.example.org" },
+  ])
+    assert.doesNotMatch(report(env), /\/r\/registry.json|bad.example.org/)
+})

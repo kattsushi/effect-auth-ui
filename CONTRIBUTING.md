@@ -92,6 +92,20 @@ On failure, `verify` retains `verification-failure-<attempt>` for seven days. It
 contains only the commit, run, attempt and job or step outcomes. Inspect failed steps
 in Actions for details. Do not attach raw logs, browser traces or screenshots.
 
+### Follow a delivery
+
+Start with the Release build summary. It links the upstream CI run and distinguishes
+an unchanged npm payload from a publication request. Check `publish` for the actual
+npm outcome and `official` for the manual GitHub prerelease. An unchanged payload
+can still ship documentation through Alchemy.
+
+The Alchemy summary links the upstream attempt and shows the stage and apply result.
+For a skipped selection, open the selection step for its notice. Jobs skipped before
+starting have no summary: check the workflow trigger and opt-in conditions. A preview
+link appears only after public verification. Cleanup reports removal instead.
+
+### Workflow lint
+
 CI checks the verification, benchmark and preview-close workflows with SHA-256-pinned
 actionlint 1.7.12. To reproduce locally with actionlint and ShellCheck on `PATH`:
 
