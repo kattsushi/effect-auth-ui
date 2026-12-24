@@ -246,6 +246,10 @@ test("one bot comment follows the live preview and never edits a user comment", 
           STATE: state,
           ORIGIN: origin,
           GITHUB_RUN_ID: "71",
+          RESULT: "success",
+          CI_RUN: "7",
+          CI_ATTEMPT: "2",
+          COUNT: state === "open" ? "2" : "",
         },
       },
     )
@@ -280,19 +284,33 @@ test("announce only a reachable preview with the deployed registry", (t) => {
   )[1]
   const dir = mkdtempSync(join(tmpdir(), "eau-url-"))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
-  writeFileSync(join(dir, "registry.json"), "expected")
+  const registry = JSON.stringify({ items: [{ name: "a" }, { name: "b" }] })
+  writeFileSync(join(dir, "registry.json"), registry)
   const mock = `curl() {
-    case "\${!#}" in
-      https://pr-42.example/) return "$HOME_STATUS" ;;
-      https://pr-42.example/r/registry.json) printf '%s' "$REGISTRY" ;;
+    local output=/dev/stdout report=false
+    while [[ $# -gt 1 ]]; do
+      if [[ $1 == --output ]]; then output=$2; fi
+      if [[ $1 == --write-out ]]; then report=true; fi
+      shift
+    done
+    case "$1" in
+      https://pr-42.example/) code=$HOME_STATUS ;;
+      https://pr-42.example/r/registry.json)
+        printf '%s' "$REGISTRY" > "$output"
+        code=$REGISTRY_STATUS ;;
       *) exit 9 ;;
     esac
+    if [[ $report == true ]]; then printf '%s' "$code"; fi
+    if [[ $code == 404 ]]; then return 22; fi
   }`
-  for (const [home, registry, ok] of [
-    ["0", "expected", true],
-    ["22", "expected", false],
-    ["0", "old", false],
+  for (const [home, status, served, ok] of [
+    ["302", "200", registry, false],
+    ["404", "200", registry, false],
+    ["200", "302", registry, false],
+    ["200", "200", "old", false],
+    ["200", "200", registry, true],
   ]) {
+    writeFileSync(join(dir, "output"), "")
     const result = spawnSync(
       "bash",
       ["--noprofile", "--norc", "-euo", "pipefail", "-c", `${mock}\n${block}`],
@@ -302,12 +320,18 @@ test("announce only a reachable preview with the deployed registry", (t) => {
         env: {
           PATH: process.env.PATH,
           HOME_STATUS: home,
-          REGISTRY: registry,
+          REGISTRY_STATUS: status,
+          REGISTRY: served,
+          RUNNER_TEMP: dir,
+          GITHUB_OUTPUT: join(dir, "output"),
           EXPECTED: join(dir, "registry.json"),
           ORIGIN: "https://pr-42.example",
         },
       },
     )
-    assert.equal(result.status === 0, ok, result.stderr)
+    assert.equal(result.status, home === "404" ? 22 : ok ? 0 : 1)
+    assert.equal(result.stdout, "")
+    assert.equal(result.stderr, "")
+    assert.equal(readFileSync(join(dir, "output"), "utf8"), ok ? "count=2\n" : "")
   }
 })
