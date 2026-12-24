@@ -45,7 +45,7 @@
   "devDependencies": {
     "@effect/vitest": "catalog:",
     "@types/node": "26.6.12",
-    "effect": "4.2.1",
+    "effect": "4.2.2",
     "typescript": "7.0.2",
     "vitest": "catalog:"
   },

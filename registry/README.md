@@ -42,7 +42,7 @@ pnpm registry:build "$out"
 python3 -m http.server 4350 --bind 127.0.0.1 --directory "$out"
 ```
 
-In your consumer, use Effect 4.2.1, TypeScript 7.0.2 with `allowImportingTsExtensions`,
+In your consumer, use Effect 4.2.2, TypeScript 7.0.2 with `allowImportingTsExtensions`,
 `exactOptionalPropertyTypes` and `vite/client` types. Keep `tsx: true` to retain
 `.ts` files; no JSX or React is required. Merge the settings below rather than
 replacing an existing configuration.

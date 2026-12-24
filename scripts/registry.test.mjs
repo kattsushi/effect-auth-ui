@@ -200,7 +200,7 @@ async function checkOrganizationItem(item, slug, deps) {
   ])
   assert.deepEqual(
     item.dependencies,
-    connected ? [pin("account"), "@yielded/auth@0.1.0-beta.50", "effect@4.2.1"] : undefined,
+    connected ? [pin("account"), "@yielded/auth@0.1.0-beta.50", "effect@4.2.2"] : undefined,
   )
   const targets = item.files.map((file) => file.target)
   assert.deepEqual(
@@ -318,10 +318,10 @@ test("builds both variants without fetching or embedding third-party controls", 
     ["account-mail", "mail"],
   ]) {
     const item = await load(slug)
-    assert.deepEqual(item.dependencies, ["@yielded/auth@0.1.0-beta.50", "effect@4.2.1"])
+    assert.deepEqual(item.dependencies, ["@yielded/auth@0.1.0-beta.50", "effect@4.2.2"])
     assert.deepEqual(item.files, [await serverFile(`account/${file}`)])
   }
-  const base = [pin("core"), pin("admin"), "effect@4.2.1"]
+  const base = [pin("core"), pin("admin"), "effect@4.2.2"]
   const parts = {
     directory: base,
     sessions: [...base, "@yielded/auth@0.1.0-beta.50"],
@@ -391,7 +391,7 @@ test("builds both variants without fetching or embedding third-party controls", 
     }
   }
   const serverDependencies = [
-    "effect@4.2.1",
+    "effect@4.2.2",
     pin("core"),
     pin("organizations"),
     "@yielded/auth@0.1.0-beta.50",
@@ -444,7 +444,7 @@ test("builds both variants without fetching or embedding third-party controls", 
           : [`@effect-auth-ui/${prefix}organization-membership-panel`],
       )
       assert.ok(item.files.length > 0)
-      if (index === 0) assert.deepEqual(item.dependencies, ["effect@4.2.1"])
+      if (index === 0) assert.deepEqual(item.dependencies, ["effect@4.2.2"])
       if (prefix === "") assert.deepEqual(item.files, (await load("uicontext/" + slug)).files)
     }
     const item = await load(prefix + "organizations-full")
@@ -518,7 +518,7 @@ test("builds both variants without fetching or embedding third-party controls", 
       }
     }
   }
-  const accountDependencies = [pin("account"), "@yielded/auth@0.1.0-beta.50", "effect@4.2.1"]
+  const accountDependencies = [pin("account"), "@yielded/auth@0.1.0-beta.50", "effect@4.2.2"]
   const accountServer = await load("account-server")
   assert.deepEqual(accountServer.dependencies, accountDependencies)
   assert.deepEqual(accountServer.registryDependencies, ["@effect-auth-ui/account-mail"])
@@ -554,7 +554,7 @@ test("builds both variants without fetching or embedding third-party controls", 
     const editor = await installation(prefix + "organization-role-editor-panel")
     assert.deepEqual(
       editor.packages,
-      new Set(["effect@4.2.1", pin("core"), pin("organizations"), "@yielded/auth@0.1.0-beta.50"]),
+      new Set(["effect@4.2.2", pin("core"), pin("organizations"), "@yielded/auth@0.1.0-beta.50"]),
     )
   }
   const components = [
@@ -574,7 +574,7 @@ test("builds both variants without fetching or embedding third-party controls", 
       assert.deepEqual(item.files, [
         { path, type: "registry:file", target: `~/src/ui/auth/${slug}.ts`, content },
       ])
-      assert.deepEqual(item.dependencies, ["effect@4.2.1"])
+      assert.deepEqual(item.dependencies, ["effect@4.2.2"])
       assert.doesNotMatch(content, /playground|fetch\(|location\.assign/)
       if (["settings", "organization-tabs", "theme-switcher"].includes(slug)) {
         assert.deepEqual(item.registryDependencies, [
@@ -613,7 +613,7 @@ test("builds both variants without fetching or embedding third-party controls", 
     }
   }
   const membership = await load("organization-membership-client")
-  assert.deepEqual(membership.dependencies, ["effect@4.2.1"])
+  assert.deepEqual(membership.dependencies, ["effect@4.2.2"])
   assert.deepEqual(
     membership.files.map((f) => f.target),
     ["~/src/ui/auth/organization-membership-client.ts"],
@@ -924,7 +924,7 @@ test("Stack Effect still ships the complete pinned UiContext package", async (t)
     )
   }
   const manifest = JSON.parse(contributions.get("{{stack:targetPath}}/package.json"))
-  assert.deepEqual(manifest.dependencies, { effect: "4.2.1", "@stylexjs/stylex": "0.19.2" })
+  assert.deepEqual(manifest.dependencies, { effect: "4.2.2", "@stylexjs/stylex": "0.19.2" })
   assert.equal(manifest.exports["."], "./src/ui/auth/index.ts")
   if (!snapshots) await scaffold(dir, output, contributions)
 

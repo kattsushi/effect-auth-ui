@@ -166,7 +166,7 @@ Restart after replacing the build: the server loads the page, hashed JS/CSS and 
 
 Run either command from the repository root after installing the views and server bindings. When the optional Node peer is absent, `dev` prints a notice and starts the same HTTPS application without the inspector or MCP. Other startup errors still fail.
 
-To enable inspection in a standalone consumer, install matching development dependencies in that consumer: `pnpm add -D @effect/ui-devtools@4.2.1 @effect/platform-node@4.2.1 redis@6.4.0`. The Redis client satisfies a Node platform peer with automatic peer installation disabled; you do not need a Redis server. Do not rely on the workspace distribution tool’s transitive 4.2.0 dependency.
+To enable inspection in a standalone consumer, install matching development dependencies in that consumer: `pnpm add -D @effect/ui-devtools@4.2.2 @effect/platform-node@4.2.2 redis@6.4.0`. The Redis client satisfies a Node platform peer with automatic peer installation disabled; you do not need a Redis server. Do not rely on the workspace distribution tool’s transitive 4.2.0 dependency.
 Use separate terminals to inspect both apps at once.
 
 ```sh

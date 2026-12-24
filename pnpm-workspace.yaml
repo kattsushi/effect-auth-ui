@@ -18,10 +18,10 @@ catalog:
   '@astrojs/check': 0.9.12
   '@astrojs/markdown-remark': 7.4.0
   '@astrojs/starlight': 0.43.3
-  '@effect/sql-sqlite-node': 4.2.1
+  '@effect/sql-sqlite-node': 4.2.2
   '@effect/tsgo': 0.76.2
-  '@effect/ui-devtools': 4.2.1
-  '@effect/vitest': 4.2.1
+  '@effect/ui-devtools': 4.2.2
+  '@effect/vitest': 4.2.2
   '@opsydyn/astro-effect-ui': 1.0.0-next.6
   '@playwright/test': 1.66.0
   '@stylexjs/stylex': 0.19.2
@@ -32,7 +32,7 @@ catalog:
   '@yielded/auth': 0.1.0-beta.50
   '@yielded/auth-persistence': 0.1.0-beta.50
   astro: 7.5.1
-  effect: 4.2.1
+  effect: 4.2.2
   husky: 9.1.7
   lint-staged: 17.7.0
   nx: 24.1.1
