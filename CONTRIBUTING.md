@@ -142,7 +142,10 @@ Every run checks peers, audit, conventions, lint, formatting, infrastructure and
 GitHub caches the pnpm store by lockfile, not installed dependencies or `.nx/cache`. Nx reuses local deterministic tasks within a runner. Keep live registry installs, audits, browser journeys and release operations uncached. Use `NX_SKIP_NX_CACHE=true` for a fresh database exercise.
 Start from a fresh checkout with Git, Node.js 26 and pnpm 11.20.0. The Ubuntu
 24.04 runner needs network access for packages, audit advisories, published
-UiContext sources and Chromium. Playwright may require sudo for OS libraries.
+UiContext sources and Chromium. CI installs only the headless shell and checks
+that Chromium launches. If the probe exits with 42, run
+`pnpm --filter ./apps/playground exec playwright install-deps chromium` once
+(may require sudo), then rerun the probe. Stop on any other error or a failed retry.
 
 After the frozen strict-peer install above, run:
 
@@ -154,7 +157,8 @@ pnpm exec tsc -p packages/distribution
 node --test scripts/release*.test.mjs scripts/ci*.test.mjs
 node --test scripts/registry.test.mjs scripts/*notices*.test.mjs
 EAU_ONLINE_CONSUMERS=1 node --test scripts/optional-packages.test.mjs
-pnpm --filter ./apps/playground exec playwright install --with-deps chromium
+pnpm --filter ./apps/playground exec playwright install --only-shell chromium
+node scripts/ci-chromium.mjs
 node --test scripts/external-install.test.mjs
 pnpm test:browser
 node --test scripts/alchemy.test.mjs scripts/deploy.test.mjs scripts/prepare-site.test.mjs
