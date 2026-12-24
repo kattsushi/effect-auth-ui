@@ -297,7 +297,15 @@ jobs:
         id: setup
         uses: ./.github/actions/setup-workspace
       - name: Prepare Chromium
-        run: pnpm --filter ./apps/playground exec playwright install --with-deps chromium
+        shell: bash
+        run: |
+          pnpm --filter ./apps/playground exec playwright install --only-shell chromium
+          node scripts/ci-chromium.mjs || {
+            status=$?
+            if [[ $status != 42 ]]; then exit "$status"; fi
+            pnpm --filter ./apps/playground exec playwright install-deps chromium
+            node scripts/ci-chromium.mjs
+          }
       - name: Build libraries for shadcn consumers
         if: needs.plan.outputs.external != 'false'
         run: pnpm build:demo

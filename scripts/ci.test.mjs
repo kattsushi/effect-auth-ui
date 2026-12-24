@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
@@ -316,6 +316,74 @@ test("local Nx planning skips exactly an empty affected graph and fails closed",
   }
 })
 
+function stepCommand(lane, needle) {
+  const step = lane.split(/^      - /m).find((part) => part.includes(needle))
+  return step.split("run: ")[1].replace(/^\|\n/, "")
+}
+
+const missing =
+  "error while loading shared libraries: libX.so: cannot open shared object file: No such file or directory"
+const denied = "error while loading shared libraries: libX.so: Permission denied"
+const host = "Host system is missing dependencies to run browsers.\nMissing libraries:\n  libX.so"
+const repair = "Chromium needs system libraries.\n"
+for (const [scenario, failure, status, output, stderr] of [
+  ["ready", "", 0, "install\nlaunch\nclose\n", ""],
+  ["missing", missing, 0, "install\nlaunch\ndeps\nlaunch\nclose\n", repair],
+  ["host", host, 0, "install\nlaunch\ndeps\nlaunch\nclose\n", repair],
+  ["download", "", 14, "install\n", ""],
+  ["apt", missing, 15, "install\nlaunch\ndeps\n", repair],
+  ["still missing", missing, 42, "install\nlaunch\ndeps\nlaunch\n", repair + repair],
+  ["broken", missing, 1, "install\nlaunch\ndeps\nlaunch\n", repair + "crash\n"],
+  ["unexpected", "crash", 1, "install\nlaunch\n", "crash\n"],
+  ["permission", denied, 1, "install\nlaunch\n", denied + "\n"],
+  ["close", missing, 1, "install\nlaunch\nclose\n", missing + "\n"],
+]) {
+  test(`Chromium provisioning: ${scenario}`, (t) => {
+    const dir = mkdtempSync(join(tmpdir(), "ci-chromium-"))
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
+    const command = stepCommand(job("browser"), "playwright install")
+    const pkg = join(dir, "apps/playground/node_modules/@playwright/test")
+    mkdirSync(pkg, { recursive: true })
+    mkdirSync(join(dir, "scripts"))
+    copyFileSync("scripts/ci-chromium.mjs", join(dir, "scripts/ci-chromium.mjs"))
+    writeFileSync(
+      join(pkg, "index.js"),
+      `
+      const { SCENARIO, FAILURE, REPAIRED } = process.env
+      exports.chromium = {
+        async launch() {
+          console.log("launch")
+          if (REPAIRED && SCENARIO === "broken") throw Error("crash")
+          if (FAILURE && SCENARIO !== "close" && (!REPAIRED || SCENARIO === "still missing"))
+            throw Error(FAILURE)
+          return { async close() {
+            console.log("close")
+            if (SCENARIO === "close") throw Error(FAILURE)
+          } }
+        }
+      }
+    `,
+    )
+    const stub = `
+      pnpm(){
+        case "$*" in
+          "--filter ./apps/playground exec playwright install --only-shell chromium")
+            echo install; if [[ $SCENARIO == download ]]; then return 14; fi ;;
+          "--filter ./apps/playground exec playwright install-deps chromium")
+            echo deps; if [[ $SCENARIO == apt ]]; then return 15; fi; export REPAIRED=yes ;;
+          *) return 99 ;;
+        esac
+      }`
+    const r = spawnSync("bash", ["-eo", "pipefail", "-c", stub + "\n" + command], {
+      cwd: dir,
+      encoding: "utf8",
+      env: { PATH: process.env.PATH, SCENARIO: scenario, FAILURE: failure },
+      timeout: 5000,
+    })
+    assert.deepEqual([r.status, r.stdout, r.stderr], [status, output, stderr])
+  })
+}
+
 test("packed consumers and Chromium run independently without masking command failures", () => {
   for (const [id, needle, stub, code] of [
     [
@@ -333,10 +401,7 @@ test("packed consumers and Chromium run independently without masking command fa
   ]) {
     const lane = job(id)
     assert.doesNotMatch(lane, /continue-on-error|needs: (packages|browser)/)
-    const command = lane
-      .split("\n")
-      .find((line) => line.includes(needle))
-      .split("run: ")[1]
+    const command = stepCommand(lane, needle)
     const r = spawnSync(
       "bash",
       ["--noprofile", "--norc", "-eo", "pipefail", "-c", `${stub}\n${command}`],
