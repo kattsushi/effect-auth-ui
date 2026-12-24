@@ -124,6 +124,7 @@ export default defineConfig({
       customCss: ["./src/styles/identity.css"],
       logo: { src: "./src/assets/identity.svg", alt: "" },
       components: {
+        PageTitle: "./src/components/PageTitle.astro",
         Sidebar: "./src/components/Sidebar.astro",
         Hero: "./src/components/Landing.astro",
         ThemeSelect: "./src/components/ThemeSelect.astro",

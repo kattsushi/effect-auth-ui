@@ -58,7 +58,7 @@ server.printUrls()
 const stop = () => { void server.close().finally(auth.close) }
 process.once("SIGINT", stop)
 process.once("SIGTERM", stop)`
-// Use local Account and Core sources until the packages are published.
+// Keep the standalone walkthrough independent of the connected panel packages.
 function replaceSource(source: string, from: string, to: string) {
   if (!source.includes(from)) throw new Error("Standalone example no longer matches: " + from)
   return source.replace(from, to)
