@@ -52,9 +52,12 @@ export function evidence(output, phase) {
 export function configure(config, id, scope) {
   assert.match(id, /^[a-f0-9]{24}$/)
   assert.ok(config.nxCloudId && config.nxCloudId !== id)
+  return scopedConfig({ ...config, nxCloudId: id }, scope)
+}
+
+function scopedConfig(config, scope) {
   assert.match(scope, /^\d+-\d+-(pnpm-node|pnpm-bun|bun-node|bun-bun)$/)
   const next = structuredClone(config)
-  next.nxCloudId = id
   next.namedInputs.shared.push("{workspaceRoot}/bun.lock", "{workspaceRoot}/parity-scope.json")
   return next
 }
@@ -82,7 +85,7 @@ function snapshot(dir) {
   return result
 }
 
-function main(phase) {
+function main(phase, mode) {
   const {
     RUNNER_TEMP: temp,
     GITHUB_RUN_ID: run,
@@ -94,13 +97,23 @@ function main(phase) {
   assert.ok(["cold", "warm"].includes(phase))
   assert.equal(process.env.GITHUB_REF, "refs/heads/master")
   assert.equal(process.env.GITHUB_REF_PROTECTED, "true")
+  const reader = mode === "reader"
+  if (reader) {
+    assert.equal(process.env.GITHUB_EVENT_NAME, "workflow_dispatch")
+    assert.equal(process.env.NX_CLOUD_ENABLED, "true")
+    assert.ok(process.env.NX_CLOUD_ACCESS_TOKEN?.trim())
+    assert.equal(id, undefined)
+  } else assert.equal(mode, undefined)
   const roots = globSync("parity-*", { cwd: temp })
   assert.equal(roots.length, 1)
   const base = join(temp, roots[0])
   const dir = join(base, "cold")
   const file = join(dir, "nx.json")
   const scope = `${run}-${attempt}-${pm}-${rt}`
-  const config = configure(JSON.parse(readFileSync("nx.json")), id, scope)
+  const workspace = JSON.parse(readFileSync("nx.json"))
+  if (reader) assert.match(workspace.nxCloudId, /^[a-f0-9]{24}$/)
+  const config = reader ? scopedConfig(workspace, scope) : configure(workspace, id, scope)
+  const execution = `parity-${scope}`
   const identity = JSON.stringify({
     scope,
     node: process.version,
@@ -132,6 +145,7 @@ function main(phase) {
       maxBuffer: 32 * 1024 * 1024,
       env: {
         ...process.env,
+        ...(reader && { NX_CI_EXECUTION_ID: execution, NX_RUN_GROUP: execution }),
         PATH: `${base}:${dirname(process.execPath)}:/usr/bin:/bin`,
         NX_CACHE_DIRECTORY: join(state, "cache"),
         NX_WORKSPACE_DATA_DIRECTORY: join(state, "data"),
@@ -149,12 +163,12 @@ function main(phase) {
   else assert.deepEqual(artifacts, JSON.parse(readFileSync(hashes)))
   appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,
-    `Nx Cloud ${scope} ${phase}: ${seconds}s, ${phase === "cold" ? 0 : 15}/15 remote hits.\n\n`,
+    `Nx Cloud ${reader ? "reader " : ""}${scope} ${phase}: ${seconds}s, ${phase === "cold" ? 0 : 15}/15 remote hits.\n\n`,
   )
 }
 if (import.meta.main) {
   try {
-    main(process.argv[2])
+    main(process.argv[2], process.argv[3])
   } catch {
     console.error(
       "Remote cache evidence incomplete: check workspace, task results and cache availability.",

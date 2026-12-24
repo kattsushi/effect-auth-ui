@@ -2,6 +2,10 @@ name: Package manager parity
 on:
   workflow_dispatch:
     inputs:
+      reader:
+        type: boolean
+        default: false
+        description: Measure the existing Nx Cloud workspace with the CI reader on protected master only
       remote:
         type: boolean
         default: false
@@ -12,15 +16,22 @@ permissions:
 
 jobs:
   reject-unprotected:
-    if: ${{ inputs.remote && (github.ref != 'refs/heads/master' || !github.ref_protected) }}
+    if: >-
+      (inputs.remote && inputs.reader) ||
+      ((inputs.remote || inputs.reader) && (github.ref != 'refs/heads/master' || !github.ref_protected)) ||
+      (inputs.reader && vars.NX_CLOUD_ENABLED != 'true')
     runs-on: ubuntu-24.04
     permissions: {}
     steps:
       - run: |
-          echo 'Remote benchmarks require protected master.' >&2
+          echo 'Choose one Cloud mode on protected master; reader requires NX_CLOUD_ENABLED=true.' >&2
           exit 1
   measure:
-    if: ${{ !inputs.remote || (github.ref == 'refs/heads/master' && github.ref_protected) }}
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      ((!inputs.remote && !inputs.reader) ||
+       (github.ref == 'refs/heads/master' && github.ref_protected && inputs.remote != inputs.reader &&
+        (!inputs.reader || vars.NX_CLOUD_ENABLED == 'true')))
     environment:
       name: ${{ inputs.remote && 'nx-benchmark' || 'ci-verification' }}
       deployment: false
@@ -43,6 +54,9 @@ jobs:
       TEST_RUNTIME: ${{ matrix.runtime }}
       MANAGER: ${{ matrix.manager }}
     steps:
+      - name: Check exact trusted ref before checkout
+        if: inputs.reader
+        run: test "$GITHUB_REF" = refs/heads/master
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
@@ -51,7 +65,7 @@ jobs:
         with:
           node-version: 26
           package-manager-cache: false
-      - run: node --test scripts/pm-parity.test.mjs
+      - run: node --test scripts/pm-*.test.mjs
       - name: Install isolated benchmark tools
         working-directory: ${{ runner.temp }}
         run: |
@@ -60,6 +74,15 @@ jobs:
           if [ "$MANAGER" = bun ] || [ "$TEST_RUNTIME" = bun ]; then tools+=(@oven/bun-linux-x64@1.4.5); fi
           npm install --prefix tools --ignore-scripts --no-fund "${tools[@]}"
       - run: node scripts/pm-parity.mjs
+      - name: Measure isolated execution with the existing CI reader
+        if: inputs.reader && !inputs.remote
+        env:
+          NX_CLOUD_ENABLED: ${{ vars.NX_CLOUD_ENABLED }}
+          NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CACHE_READ }}
+        run: |
+          test -n "$NX_CLOUD_ACCESS_TOKEN"
+          node scripts/pm-cloud.mjs cold reader
+          node scripts/pm-cloud.mjs warm reader
       - name: Measure cold isolated remote cache
         if: inputs.remote
         env:
