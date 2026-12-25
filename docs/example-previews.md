@@ -4,8 +4,14 @@ There are **no live example links**. This proposal prepares selection, a private
 request gate and cleanup inventory for both variants in the existing non-production
 account. It neither provisions resources nor changes documentation delivery.
 
-Run `node --test scripts/example-previews.test.mjs scripts/demo-gateway.test.mjs`
-offline after a frozen install. Both variants use the real demo runtime, gateway
+After a frozen install, run the same offline checks as the CI workspace job:
+
+```sh
+node --test scripts/{demo-gateway,demo-challenge}.test.mjs infra/private-uicontext/*.test.mjs
+node --test scripts/{example-previews,example-lifecycle}.test.mjs
+```
+
+Both variants use the real demo runtime, gateway
 and admission policy with simulated native identity, assets, edge, Siteverify
 and database bindings. This does not test hosted Access or the SQL backend.
 
