@@ -66,3 +66,23 @@ pass browser data as execution context or translate a PR stage to `main`.
 - Require operator review of account limits, Turnstile, rate limits, runtime secrets,
   redistribution rights, artifact provenance and a disposable cleanup rehearsal.
   Keep delivery off if any guarantee is unavailable.
+
+## Offline creation and removal contract
+
+`infra/example-previews/lifecycle.mjs` has no provider driver or workflow trigger.
+It models first creation only. Existing names stop the operation; never adopt a
+same-name Preview on retry. The trusted driver must check the actual parent ID,
+the Access application and effective sign-in policy (no bypass), and the
+[per-Worker preview destination](https://developers.cloudflare.com/workers/configuration/cloudflare-access/)
+before creation. Never accept that proof from a PR. Pass only trusted Worker
+code and worker-first assets; use a local SQLite class, not a shared namespace.
+
+The driver must serialize operations per stage, recheck protection at creation,
+and persist ownership before acknowledging creation. An ambiguous result needs
+reconciliation from trusted provider state, not name-based deletion. A failed
+batch attempts to remove only newly acknowledged Previews. Retry close with
+the original durable receipts, deleting by immutable ID and checking both
+Preview and namespace disappearance. Do not remove parents or shared policies.
+
+No credentials, provider state, update path or links are configured here.
+Keep delivery disabled until the real adapter proves these guarantees.
