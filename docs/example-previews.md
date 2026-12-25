@@ -8,7 +8,7 @@ After a frozen install, run the same offline checks as the CI workspace job:
 
 ```sh
 node --test scripts/{demo-gateway,demo-challenge}.test.mjs infra/private-uicontext/*.test.mjs
-node --test scripts/{example-previews,example-lifecycle}.test.mjs
+node --test scripts/{example-previews,example-lifecycle,example-evidence}.test.mjs
 ```
 
 Both variants use the real demo runtime, gateway
@@ -92,3 +92,18 @@ Preview and namespace disappearance. Do not remove parents or shared policies.
 
 No credentials, provider state, update path or links are configured here.
 Keep delivery disabled until the real adapter proves these guarantees.
+
+## Read-only Cloudflare evidence
+
+`inspectPreview` uses the Cloudflare SDK version already locked for Alchemy.
+It checks trusted parent and Access application IDs, audience and a single
+`preview_worker` destination without public overrides. A present preview must
+match its stage and parent, with exactly one SQLite `Sandbox` namespace.
+The host is computed, not probed. Never use this result as a creation receipt,
+proof of effective policy, permission to delete, or a link to advertise.
+
+A missing name alone returns `not-found`. With a trusted prior receipt,
+`removed` requires Cloudflare error 10025 for both name and immutable ID,
+plus a complete inventory containing neither the namespace nor the preview ID.
+Missing paging evidence fails closed. CI injects simulated read operations;
+no account is queried and no access policy or resource is changed.

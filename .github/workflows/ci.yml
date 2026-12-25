@@ -183,7 +183,7 @@ jobs:
           echo '::endgroup::'
           echo '::group::Demo and private Worker contracts'
           node --test scripts/{demo-gateway,demo-challenge}.test.mjs infra/private-uicontext/*.test.mjs
-          node --test scripts/{example-previews,example-lifecycle}.test.mjs
+          node --test scripts/{example-previews,example-lifecycle,example-evidence}.test.mjs
           echo '::endgroup::'
           pnpm exec tsc -p tsconfig.alchemy.json
       - name: Validate static site layout
