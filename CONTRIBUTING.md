@@ -113,11 +113,11 @@ link appears only after public verification. Cleanup reports removal instead.
 
 ### Workflow lint
 
-CI checks the verification, benchmark and preview-close workflows with SHA-256-pinned
+CI checks the verification and preview-close workflows with SHA-256-pinned
 actionlint 1.7.12. To reproduce locally with actionlint and ShellCheck on `PATH`:
 
 ```bash
-actionlint .github/workflows/{ci.yml,package-manager-parity.yml,preview-closed.yml}
+actionlint .github/workflows/{ci.yml,preview-closed.yml}
 node --test scripts/ci*.test.mjs scripts/release*.test.mjs scripts/deploy.test.mjs
 ```
 
