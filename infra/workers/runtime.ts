@@ -4,6 +4,7 @@ import { SqliteClient } from "@effect/sql-sqlite-do"
 import * as ConfigProvider from "effect/ConfigProvider"
 import * as Effect from "effect/Effect"
 import * as Redacted from "effect/Redacted"
+import { hasPreviewAccess } from "../example-previews/index.mjs"
 import { demoPlan } from "../demo/config.ts"
 import { gateway, siteverify } from "../demo/gateway.ts"
 import { makeQuota } from "../demo/policy.ts"
@@ -128,7 +129,7 @@ export function runtime(app: "effectcn" | "uicontext", api: typeof portableApi) 
           host = env.HOST
         const policy = settings(env)
         if (
-          policy.requireAccess ||
+          (policy.requireAccess && !hasPreviewAccess(request, host, policy.worker.preview)) ||
           !host ||
           (request.headers.has("host") && request.headers.get("host") !== host) ||
           url.origin !== `https://${host}` ||
@@ -162,7 +163,9 @@ export function runtime(app: "effectcn" | "uicontext", api: typeof portableApi) 
         }
         if (!url.pathname.startsWith("/auth/")) return deny(404)
         if (!env.IP_SALT || env.IP_SALT.length < 32) return deny(503)
-        const headers = new Headers(request.headers)
+        // The preview gate already created a mutable, sanitized request. Keep
+        // its identity through gateway verification; never mark a clone.
+        const headers = policy.requireAccess ? request.headers : new Headers(request.headers)
         const cookies = (headers.get("cookie") ?? "").split(/;\s*/)
         const token = cookies
           .find((c) => c.startsWith("__Host-eau-challenge="))
@@ -173,7 +176,8 @@ export function runtime(app: "effectcn" | "uicontext", api: typeof portableApi) 
           "cookie",
           cookies.filter((c) => !c.startsWith("__Host-eau-challenge=")).join("; "),
         )
-        const response = await gateway(new Request(request, { headers }), {
+        const input = policy.requireAccess ? request : new Request(request, { headers })
+        const response = await gateway(input, {
           policy,
           host,
           ipKey: async (ip) =>
