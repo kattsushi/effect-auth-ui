@@ -799,14 +799,33 @@ test("refuses unreviewed UiContext content before writing any files", async (t) 
   await assert.rejects(readFile(output), { code: "ENOENT" })
 })
 
-async function upstreamItem(name) {
-  if (snapshots) return JSON.parse(await readFile(join(snapshots, `${name}.json`), "utf8"))
-  const response = await fetch(`https://uicontext.com/r/${name}.json`, {
-    signal: AbortSignal.timeout(15000),
-    redirect: "error",
+test("default Stack catalog reads only the reviewed UiContext documents", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "catalog-local-"))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const output = join(dir, "catalog.json")
+  const block = "data:text/javascript,globalThis.fetch=()=>{throw Error('unexpected network')}"
+  const result = spawnSync(process.execPath, ["--import", block, catalog, output], {
+    encoding: "utf8",
   })
-  assert.ok(response.ok)
-  return response.json()
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(result.stderr, "")
+  const reference = join(dir, "reference.json")
+  run(catalog, [reference, fileURLToPath(new URL("./uicontext/", import.meta.url))])
+  assert.deepEqual(await readFile(output), await readFile(reference))
+})
+
+test("separate UiContext check reports drift without changing the catalog", () => {
+  const check = fileURLToPath(new URL("./check-uicontext.mjs", import.meta.url))
+  const mock = "data:text/javascript,globalThis.fetch=async()=>Response.json({})"
+  const result = spawnSync(process.execPath, ["--import", mock, check], { encoding: "utf8" })
+  assert.equal(result.status, 1)
+  assert.equal(result.stdout, "")
+  assert.equal(result.stderr, "UiContext drift: button, input, inline-notice\n")
+})
+
+async function upstreamItem(name) {
+  const directory = snapshots || fileURLToPath(new URL("./uicontext/", import.meta.url))
+  return JSON.parse(await readFile(join(directory, name + ".json"), "utf8"))
 }
 
 test("Stack Effect rejects edits to the excluded UiContext lock helper", async (t) => {
