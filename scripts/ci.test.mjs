@@ -241,14 +241,16 @@ test("verify always plans and stages; consumer checks follow their own flags", (
   assert.match(ci, /demo-challenge/)
 })
 
-test("workspace runs both private example suites in the offline deployment step", () => {
+test("workspace runs private example suites in the offline deployment step", () => {
   const contracts = job("workspace")
     .split("      - name: ")
     .find((step) => step.startsWith("Check deployment contracts offline\n"))
   assert.ok(
     contracts
       ?.split("\n")
-      .includes("          node --test scripts/{example-previews,example-lifecycle}.test.mjs"),
+      .includes(
+        "          node --test scripts/{example-previews,example-lifecycle,example-evidence}.test.mjs",
+      ),
   )
 })
 
