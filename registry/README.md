@@ -775,6 +775,16 @@ This checks all routes, Stack Effect's pinned sources and the unmodified
 examples’ TypeScript 7 compiler and only its declared dependencies. TypeScript
 6 may report TS2589 in Effect UI declarations.
 
+The Stack builder reads the complete [reviewed inputs](../scripts/uicontext/)
+from PR #31, captured from `https://uicontext.com/r/{name}.json` (2026-12-24).
+They retain the [UiContext MIT notice](../THIRD_PARTY_NOTICES.md#uicontext).
+This does not change shadcn's external URLs. Missing files fail without a network fallback.
+
+Run `node scripts/check-uicontext.mjs` separately to compare all three live documents
+against the pins. It writes nothing and exits silently on a match. A nonzero exit
+reports changed names (`UiContext drift: ...`) or a fetch error. Review the upstream
+diff before updating the complete documents and pins together.
+
 The Stack builder verifies the entire Button, Input and Inline Notice documents
 before selecting files. It excludes only the reviewed `uicontext-lock.ts`
 update helper: that tool can access the network, Git and application files.
