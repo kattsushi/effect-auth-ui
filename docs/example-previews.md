@@ -93,6 +93,28 @@ Preview and namespace disappearance. Do not remove parents or shared policies.
 No credentials, provider state, update path or links are configured here.
 Keep delivery disabled until the real adapter proves these guarantees.
 
+## UiContext only: retry a verified close offline
+
+`closeUiContext` in `infra/example-previews/uicontext-lifecycle.mjs` starts with
+an **already persisted receipt**. It cannot create or adopt a Preview. Run
+`node --test scripts/example-uicontext-lifecycle.test.mjs` with synthetic adapters.
+
+1. Under the closed PR's lock, load the original protected review and both archived
+   plan reports, not the latest selection. Only a UiContext-only deployment qualifies.
+   Match account, repository, PR, head SHA, reviewed artifact SHA-256, plan hash,
+   target, parent Worker and Access configuration against the stored receipt.
+2. Require `isCurrent` to match the entire frozen receipt, including both resource IDs.
+   Inject inspector reads via `api`. For a present match, `isolated` must prove exclusive
+   storage. `removeById` must condition deletion on that same current ownership and
+   isolation at write time. Never target a name, parent, pilot or separate namespace.
+3. Only `removed` permits `clearIfCurrent` to atomically clear that exact record.
+   On timeout or incomplete evidence, retry with the retained receipt. Already absent
+   resources still require both lookups and inventory, without a second delete.
+
+These adapter guarantees are unproven. Keep delivery disabled pending durable creation
+intent and crash recovery, provider verification, and effective Access enforcement of
+an explicit reviewer email allowlist independent of account membership.
+
 ## Read-only Cloudflare evidence
 
 `inspectPreview` uses the Cloudflare SDK version already locked for Alchemy.
