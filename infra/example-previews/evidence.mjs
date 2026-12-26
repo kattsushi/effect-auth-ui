@@ -73,7 +73,7 @@ const inventory = Effect.fn("Preview.inventory")(function* (
 })
 
 // Trusted configuration and persisted receipts only. This is not a protection proof.
-export const inspectPreview = Effect.fn("Preview.inspect")(function* (
+export const inspectTarget = Effect.fn("Preview.target")(function* (
   config,
   previous,
   api = cloudflare,
@@ -111,6 +111,16 @@ export const inspectPreview = Effect.fn("Preview.inspect")(function* (
   )
     return yield* reject("Access destination")
 
+  return { target, parent }
+})
+
+export const inspectPreview = Effect.fn("Preview.inspect")(function* (
+  config,
+  previous,
+  api = cloudflare,
+) {
+  const { accountId, workerId, stage } = config
+  const { target, parent } = yield* inspectTarget(config, previous, api)
   const lookup = (previewId) =>
     api
       .getPreview({ accountId, workerId, previewId })

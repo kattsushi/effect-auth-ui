@@ -107,3 +107,24 @@ A missing name alone returns `not-found`. With a trusted prior receipt,
 plus a complete inventory containing neither the namespace nor the preview ID.
 Missing paging evidence fails closed. CI injects simulated read operations;
 no account is queried and no access policy or resource is changed.
+
+### Private PR email policy (offline proposal)
+
+[inspectEmailPolicy](../infra/example-previews/email-policy.mjs) checks configuration,
+not authorization. Supply the same trusted target as `inspectPreview` plus a
+protected `policyId` and `emails` (1–100 distinct lowercase ASCII addresses).
+Never derive either from PR content or account membership. Do not log inputs,
+HTTP bodies or SDK diagnostics.
+
+The pinned SDK reads the parent and application, then lists and fetches the
+application policy. Only one attached Allow policy with that exact email set,
+empty Require and Exclude arrays and complete single-page counts can match.
+An ID-only attachment must resolve in both reads. The accepted wire shape is
+deliberately narrow: even unfamiliar metadata can fail closed. CI uses only
+synthetic HTTP responses. Success returns `{ status: "matched" }`; failures
+report `Unverified email policy`.
+
+Before any live use, review the actual response shape and policy configuration
+under separate approval. Verify enforcement with an invited reviewer, an
+unlisted account member and anonymous requests. A match does not establish
+runtime protection, authorize deployment or remove the activation blockers.
