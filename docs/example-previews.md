@@ -93,6 +93,31 @@ Preview and namespace disappearance. Do not remove parents or shared policies.
 No credentials, provider state, update path or links are configured here.
 Keep delivery disabled until the real adapter proves these guarantees.
 
+## UiContext only: prepare or recover offline
+
+`prepareUiContext` in `infra/example-previews/uicontext-lifecycle.mjs` returns
+ownership evidence, **not permission to publish**. Inject trusted adapters only.
+Hold the PR lock throughout. Use the same protected review and archived reports
+as close. Key the durable slot by repository and PR, never by head or run.
+
+- **Confirmed:** validate the original receipt, including both IDs, and require
+  `isCurrent`. A lost confirmation acknowledgement needs only this read path.
+- **Pending, malformed or mismatched:** stop for operator reconciliation. Even
+  if the name is absent, never replay creation, adopt, delete or clear on restart.
+- **Empty (only `undefined`):** require `protection(identity)` to attest exactly
+  `{ verified: true, exactEmails: true }` for this target: effective protection
+  without bypass and only the protected explicit reviewer email list, independent
+  of account membership. A configuration match alone is insufficient. Inject
+  `api` reads to verify the parent, Access destination and missing preview name.
+
+For an empty slot, `insertIfAbsent` must durably reserve the frozen
+`{ operationId, identity }` before `createOnly`. Fence writes on current lock
+ownership and intent. At creation recheck protection and enforce absence
+atomically; never upsert. Accept only a definitive `{ operationId, receipt }`
+from that operation, not a later lookup. Require `confirmIfCurrent` to atomically
+replace that exact intent with the unchanged close receipt. Do not expire pending
+records or infer failure from a timeout. No live adapter is implemented.
+
 ## UiContext only: retry a verified close offline
 
 `closeUiContext` in `infra/example-previews/uicontext-lifecycle.mjs` starts with
