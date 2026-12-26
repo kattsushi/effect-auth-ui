@@ -1,4 +1,4 @@
-import { createHmac, randomBytes } from "node:crypto"
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
 import type { DurableObjectState, RateLimit } from "@cloudflare/workers-types"
 import { SqliteClient } from "@effect/sql-sqlite-do"
 import * as ConfigProvider from "effect/ConfigProvider"
@@ -29,8 +29,50 @@ const page =
 const asset =
   /^\/(?:LICENSE|THIRD_PARTY_NOTICES\.txt|demo-challenge\.js|assets\/[a-zA-Z0-9_-]+\.(?:js|css|woff2|svg|png))$/
 
-export function runtime(app: "effectcn" | "uicontext", api: typeof portableApi) {
-  const settings = (env: Env) =>
+type App = "effectcn" | "uicontext"
+type Site = { app: App; api: typeof portableApi }
+
+export function runtime(app: App, api: typeof portableApi) {
+  return compose(app, [{ app, api }])
+}
+
+export function sharedRuntime(apis: Record<App, typeof portableApi>) {
+  return compose("shared", [
+    { app: "effectcn", api: apis.effectcn },
+    { app: "uicontext", api: apis.uicontext },
+  ])
+}
+
+// Stateful session credentials are otherwise portable across both SQL clients.
+// Authenticate the entire name=value pair before exposing it to either API.
+function bindCookies(api: ReturnType<typeof portableApi>, secret: string) {
+  const sign = (pair: string) => createHmac("sha256", secret).update(pair).digest("base64url")
+  return {
+    dispose: api.dispose,
+    async handler(request: Request) {
+      const cookies = (request.headers.get("cookie") ?? "").split(/;\s*/).flatMap((entry) => {
+        const split = entry.lastIndexOf(".")
+        const pair = entry.slice(0, split)
+        const tag = entry.slice(split + 1)
+        if (split <= 0 || !/^[\w-]{43}$/.test(tag)) return []
+        return timingSafeEqual(Buffer.from(sign(pair)), Buffer.from(tag)) ? [pair] : []
+      })
+      request.headers.set("cookie", cookies.join("; "))
+      const response = await api.handler(request)
+      const result = new Response(response.body, response)
+      result.headers.delete("set-cookie")
+      for (const cookie of response.headers.getSetCookie()) {
+        const pair = cookie.split(";", 1)[0]!
+        result.headers.append("set-cookie", `${pair}.${sign(pair)}${cookie.slice(pair.length)}`)
+      }
+      return result
+    },
+  }
+}
+
+function compose(owner: App | "shared", sites: Site[]) {
+  const shared = owner === "shared"
+  const settings = (env: Env, app: App) =>
     Effect.runSync(
       demoPlan(env.STAGE, app).pipe(
         Effect.provideService(
@@ -41,8 +83,23 @@ export function runtime(app: "effectcn" | "uicontext", api: typeof portableApi) 
         ),
       ),
     )
-  function open(ctx: DurableObjectState, env: Env) {
-    const policy = settings(env)
+  function resolve(request: Request, env: Env) {
+    if (shared && env.STAGE !== "main") return
+    const url = new URL(request.url)
+    for (const site of sites) {
+      const policy = settings(env, site.app)
+      const host = shared ? policy.worker.domain : env.HOST
+      if (!host || url.origin !== `https://${host}`) continue
+      if (request.headers.has("host") && request.headers.get("host") !== host) return
+      if (policy.worker.domain && policy.worker.domain !== host) return
+      if (shared && request.headers.has("origin") && request.headers.get("origin") !== url.origin)
+        return
+      return { ...site, host, policy }
+    }
+    return undefined
+  }
+  type Route = NonNullable<ReturnType<typeof resolve>>
+  function open(ctx: DurableObjectState, { policy, host, api }: Route) {
     const storage = ctx.storage
     const reserve = makeQuota(policy, storage)
     const material = (purpose: string) => {
@@ -64,20 +121,25 @@ export function runtime(app: "effectcn" | "uicontext", api: typeof portableApi) 
       binding: material("binding"),
       proof: material("proof"),
     }))
-    const handler = api(`https://${env.HOST}`, SqliteClient.layer({ storage }), keys)
-    return { reserve, ...handler }
+    const handler = api(`https://${host}`, SqliteClient.layer({ storage }), keys)
+    const scoped = shared
+      ? bindCookies(handler, Redacted.value(material(`cookie:${host}`)))
+      : handler
+    return { reserve, ...scoped }
   }
   // No RPC methods: the namespace is reachable only through this Worker's binding.
   class Sandbox {
     private readonly ctx: DurableObjectState
     private readonly env: Env
-    private current?: ReturnType<typeof open>
+    private readonly current = new Map<string, ReturnType<typeof open>>()
     constructor(ctx: DurableObjectState, env: Env) {
       this.ctx = ctx
       this.env = env
     }
     async fetch(request: Request) {
       return this.ctx.blockConcurrencyWhile(async () => {
+        const route = resolve(request, this.env)
+        if (!route) return deny(403)
         const { storage } = this.ctx
         const now = Date.now()
         let expiry = await storage.get<number>("expires")
@@ -86,11 +148,15 @@ export function runtime(app: "effectcn" | "uicontext", api: typeof portableApi) 
           expiry = undefined
         }
         if (expiry === undefined) {
-          expiry = now + settings(this.env).retentionDays * 86400000
+          expiry = now + route.policy.retentionDays * 86400000
           await storage.setAlarm(expiry)
           await storage.put("expires", expiry)
         }
-        const state = (this.current ??= open(this.ctx, this.env))
+        let state = this.current.get(route.host)
+        if (!state) {
+          state = open(this.ctx, route)
+          this.current.set(route.host, state)
+        }
         const path = new URL(request.url).pathname
         if (path === "/auth/register" || path === "/auth/passwordSignIn") {
           const key = request.headers.get("x-demo-key")
@@ -110,8 +176,8 @@ export function runtime(app: "effectcn" | "uicontext", api: typeof portableApi) 
       })
     }
     private async clear() {
-      await this.current?.dispose()
-      delete this.current
+      for (const state of this.current.values()) await state.dispose()
+      this.current.clear()
       await this.ctx.storage.deleteAll()
     }
     async alarm() {
@@ -125,16 +191,11 @@ export function runtime(app: "effectcn" | "uicontext", api: typeof portableApi) 
   const worker = {
     async fetch(request: Request, env: Env) {
       try {
-        const url = new URL(request.url),
-          host = env.HOST
-        const policy = settings(env)
-        if (
-          (policy.requireAccess && !hasPreviewAccess(request, host, policy.worker.preview)) ||
-          !host ||
-          (request.headers.has("host") && request.headers.get("host") !== host) ||
-          url.origin !== `https://${host}` ||
-          (policy.worker.domain && policy.worker.domain !== host)
-        )
+        const url = new URL(request.url)
+        const route = resolve(request, env)
+        if (!route) return deny(403)
+        const { host, policy } = route
+        if (policy.requireAccess && !hasPreviewAccess(request, host, policy.worker.preview))
           return deny(403)
         if (request.method === "GET" && asset.test(url.pathname))
           return await env.ASSETS.fetch(request)
@@ -181,13 +242,15 @@ export function runtime(app: "effectcn" | "uicontext", api: typeof portableApi) 
           policy,
           host,
           ipKey: async (ip) =>
-            createHmac("sha256", env.IP_SALT).update(`${host}:${ip}`).digest("hex"),
+            createHmac("sha256", env.IP_SALT)
+              .update(`${shared ? owner : host}:${ip}`)
+              .digest("hex"),
           edge: async (key) => (await env.THROTTLE.limit({ key })).success,
           verify: (token) =>
             env.TURNSTILE_SECRET
               ? siteverify(env.TURNSTILE_SECRET, token)
               : Promise.reject(new Error("missing verifier")),
-          forward: (request) => env.DB.getByName(app).fetch(request),
+          forward: (request) => env.DB.getByName(owner).fetch(request),
         })
         const result = new Response(response.body, response)
         result.headers.set("cache-control", "no-store")
