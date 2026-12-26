@@ -1,3 +1,8 @@
+import { fromApiToken } from "@distilled.cloud/cloudflare/Credentials"
+import * as HttpClient from "effect/http/HttpClient"
+import * as HttpClientResponse from "effect/http/HttpClientResponse"
+import * as Redacted from "effect/Redacted"
+import { inspectEmailPolicy } from "../infra/example-previews/email-policy.mjs"
 import assert from "node:assert/strict"
 import test from "node:test"
 import * as Effect from "effect/Effect"
@@ -172,4 +177,179 @@ test("empty successful responses never establish absence by name or ID", async (
       inspect({ previous: receipt, error: absent, rows: [], emptyAt }),
       /identity/,
     )
+})
+
+const emails = ["one@example.invalid", "two@example.invalid"]
+const config = { ...input, policyId: "policy", emails }
+const include = emails.map((email) => ({ email: { email } })).reverse()
+const policy = { id: "policy", decision: "allow", include, require: [], exclude: [] }
+const info = { page: 1, per_page: 100, count: 1, total_pages: 1, total_count: 1 }
+const destination = { type: "preview_worker", worker_id: "worker" }
+const worker = {
+  id: "worker",
+  name: parent,
+  created_on: "2026-01-01T00:00:00Z",
+  updated_on: "2026-01-01T00:00:00Z",
+  logpush: false,
+  observability: {},
+  references: {
+    dispatch_namespace_outbounds: [],
+    domains: [],
+    durable_objects: [],
+    queues: [],
+    workers: [],
+  },
+  subdomain: {},
+  tags: [],
+  tail_consumers: [],
+}
+
+function preflight({
+  expected = config,
+  application = {},
+  listed = [policy],
+  paging = info,
+  detail = policy,
+  parentWorker = worker,
+  requests = [],
+  failure = false,
+  split,
+} = {}) {
+  const replies = [
+    { result: parentWorker },
+    {
+      result: {
+        ...app,
+        domain: "preview.invalid",
+        destinations: [destination],
+        policies: [{ id: "policy" }],
+        ...application,
+      },
+    },
+    { result: listed, result_info: paging },
+    { result: detail },
+  ]
+  const client = HttpClient.make((request, url) => {
+    requests.push(`${request.method} ${url.pathname}${url.search}`)
+    const body = failure
+      ? { success: false, errors: [{ code: 1000, message: emails[0] }] }
+      : { success: true, errors: [], ...replies.shift() }
+    const response = HttpClientResponse.fromWeb(request, Response.json(body))
+    if (requests.length !== split) return Effect.succeed(response)
+    const bypass = { ...policy, decision: "bypass" }
+    const bad = { ...body, result: split === 3 ? [bypass] : bypass }
+    let reads = 0
+    return Effect.succeed(
+      new Proxy(response, {
+        get(target, key) {
+          if (key === "text") return Effect.sync(() => JSON.stringify(reads++ ? bad : body))
+          if (key === "json") return Effect.succeed(bad)
+          return target[key]
+        },
+      }),
+    )
+  })
+  return Effect.runPromise(
+    inspectEmailPolicy(expected).pipe(
+      Effect.provideService(HttpClient.HttpClient, client),
+      Effect.provide(fromApiToken({ apiToken: Redacted.make("fixture") })),
+    ),
+  )
+}
+
+test("the pinned SDK resolves exactly one attached email policy via GET only", async () => {
+  const requests = []
+  assert.deepEqual(await preflight({ requests }), { status: "matched" })
+  const base = "GET /client/v4/accounts/account"
+  assert.deepEqual(requests, [
+    `${base}/workers/workers/worker`,
+    `${base}/access/apps/app`,
+    `${base}/access/apps/app/policies?page=1&per_page=100`,
+    `${base}/access/apps/app/policies/policy`,
+  ])
+})
+
+const denied = (options) =>
+  assert.rejects(preflight(options), { message: "Unverified email policy" })
+
+test("rejects SDK list bypass despite raw Allow", () => denied({ split: 3 }))
+test("rejects SDK detail bypass despite raw Allow", () => denied({ split: 4 }))
+
+test("rejects ambiguous expectations before any request", async () => {
+  for (const patch of [
+    { policyId: "" },
+    { policyId: "../other" },
+    { stage: "main" },
+    ...[
+      null,
+      [],
+      [emails[0], emails[0]],
+      ["*@example.invalid"],
+      ["a..b@x.test"],
+      ["A@x.test"],
+      ["a@-x.test"],
+      [" a@x.test"],
+      new Array(1),
+    ].map((emails) => ({ emails })),
+  ]) {
+    const requests = []
+    await denied({ expected: { ...config, ...patch }, requests })
+    assert.deepEqual(requests, [])
+  }
+})
+
+test("rejects conflicting attachments, incomplete inventory and provider errors privately", async () => {
+  for (const application of [
+    { aud: "other" },
+    { options_preflight_bypass: true },
+    { destinations: [{ ...destination, worker_id: "other" }] },
+    { policies: [] },
+    { policies: [{ id: "other" }] },
+    { policies: [policy, policy] },
+    { policies: [{ ...policy, decision: "bypass" }] },
+  ])
+    await denied({ application })
+  for (const patch of [
+    { total_pages: 2 },
+    { total_count: 2 },
+    { count: 0 },
+    { page: 2 },
+    { per_page: 0 },
+    { cursor: "more" },
+  ])
+    await denied({ paging: { ...info, ...patch } })
+  await denied({ paging: null })
+  await denied({ listed: [policy, policy] })
+  await denied({ listed: [{ id: "policy" }] })
+  await denied({ detail: { id: "policy" } })
+  await denied({ detail: null })
+  await denied({ parentWorker: { ...worker, name: "other" } })
+  await denied({ failure: true })
+})
+
+test("both policy reads reject non-exact or mixed rules even before SDK field stripping", async () => {
+  for (const patch of [
+    { id: "other" },
+    { decision: "bypass" },
+    { decision: "non_identity" },
+    { exclude: include },
+    { require: include },
+    { include: undefined },
+    { include: [include[0]] },
+    { include: [include[0], include[0]] },
+    { include: [...include, { email: { email: "extra@example.invalid" } }] },
+    ...[
+      { everyone: {} },
+      { cloudflare_account_member: {} },
+      { group: { id: "group" } },
+      { email_domain: { domain: "example.invalid" } },
+      { ...include[1], everyone: {} },
+      { ...include[1], unknown: {} },
+      { email: { email: emails[0], wildcard: true } },
+    ].map((rule) => ({ include: [include[0], rule] })),
+  ]) {
+    const bad = { ...policy, ...patch }
+    await denied({ listed: [bad] })
+    await denied({ detail: bad })
+  }
 })
