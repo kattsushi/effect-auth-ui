@@ -36,8 +36,14 @@ const db = {
   preview: { id: "owned", name: "pr-7" },
 }
 
+const workerRead = ["worker", { accountId: "account", workerId: "parent-id" }]
+const targetReads = [workerRead, ["access", { accountId: "account", appId: "app" }]]
+const creationChecks = ["read", "policy", ...targetReads, "pr-7"]
+
 function fixture({
   present = true,
+  workerName = parent,
+  destinationId = review.workerId,
   rows = [db],
   isolated = true,
   after = "removed",
@@ -46,14 +52,19 @@ function fixture({
 } = {}) {
   const events = []
   const api = {
-    getBetaWorker: () => Effect.succeed({ id: "parent-id", name: parent }),
-    getAccessApplicationForAccount: () =>
-      Effect.succeed({
+    getBetaWorker(query) {
+      events.push(["worker", query])
+      return Effect.succeed({ id: "parent-id", name: workerName })
+    },
+    getAccessApplicationForAccount(query) {
+      events.push(["access", query])
+      return Effect.succeed({
         id: "app",
         aud: "aud",
         type: "self_hosted",
-        destinations: [{ type: "preview_worker", workerId: "parent-id" }],
-      }),
+        destinations: [{ type: "preview_worker", workerId: destinationId }],
+      })
+    },
     getPreview({ previewId }) {
       events.push(previewId)
       return present
@@ -96,8 +107,16 @@ function fixture({
 const { previewId, namespaceId, ...identity } = receipt
 const verified = { verified: true, exactEmails: true }
 
-function creation({ present = false, proof = verified, initial, fail, change = {} } = {}) {
-  const { driver, events } = fixture({ present })
+function creation({
+  present = false,
+  proof = verified,
+  initial,
+  fail,
+  change = {},
+  workerName,
+  destinationId,
+} = {}) {
+  const { driver, events } = fixture({ present, workerName, destinationId })
   let stored = initial
   const run = (config = review, plan = reports) =>
     prepareUiContext(config, plan, {
@@ -156,12 +175,13 @@ test("persists before creating; recovers the exact confirmed receipt for close",
     const f = creation({ fail })
     if (fail) await assert.rejects(f.run(), /confirm ack/)
     else assert.deepEqual(await f.run(), receipt)
-    assert.deepEqual(f.events, ["read", "policy", "pr-7", "insert", "create", "confirm"])
+    const expected = [...creationChecks, "insert", "create", "confirm"]
+    assert.deepEqual(f.events, expected)
     assert.deepEqual(f.stored(), receipt)
     const recovered = await f.run()
     assert.deepEqual(recovered, receipt)
     assert.ok(Object.isFrozen(recovered))
-    assert.deepEqual(f.events.slice(6), ["read", "current"])
+    assert.deepEqual(f.events.slice(expected.length), ["read", "current"])
     const close = fixture({ saved: recovered })
     assert.equal(await closeUiContext(review, reports, recovered, close.driver), "removed")
     assert.equal(close.stored(), undefined)
@@ -174,8 +194,8 @@ test("refuses unlocked, unprotected, occupied and competing creation", async () 
     [{ proof: { verified: true } }, ["read", "policy"]],
     [{ proof: { verified: false, exactEmails: true } }, ["read", "policy"]],
     [{ proof: { verified: true, exactEmails: "yes" } }, ["read", "policy"]],
-    [{ present: true }, ["read", "policy", "pr-7", "inventory"]],
-    [{ fail: "insert" }, ["read", "policy", "pr-7", "insert"]],
+    [{ present: true }, [...creationChecks, "inventory"]],
+    [{ fail: "insert" }, [...creationChecks, "insert"]],
   ]) {
     const f = creation(options)
     await assert.rejects(f.run())
@@ -186,6 +206,18 @@ test("refuses unlocked, unprotected, occupied and competing creation", async () 
   await assert.rejects(f.run({ ...review, pr: 0 }))
   await assert.rejects(f.run(review, [{ ...reports[0], deploy: true }, reports[1]]))
   assert.deepEqual(f.events, [])
+})
+
+test("rejects mismatched parent or Access destination before reserving a slot", async () => {
+  for (const [options, error, reads] of [
+    [{ workerName: "other" }, /Unverified worker identity/, [workerRead]],
+    [{ destinationId: "other" }, /Unverified Access destination/, targetReads],
+  ]) {
+    const f = creation(options)
+    await assert.rejects(f.run(), error)
+    assert.deepEqual(f.events, ["read", "policy", ...reads])
+    assert.equal(f.stored(), undefined)
+  }
 })
 
 test("blocks stale or conflicting confirmed state without discovery", async () => {
@@ -225,9 +257,7 @@ test("pending or replaced intent blocks every restart, even with an absent name"
     assert.ok(!ids.has(pending.operationId))
     ids.add(pending.operationId)
     assert.deepEqual(f.events, [
-      "read",
-      "policy",
-      "pr-7",
+      ...creationChecks,
       "insert",
       ...(options.fail === "intent ack" ? [] : ["create"]),
       ...(options.fail === "confirm" ? ["confirm"] : []),
@@ -312,7 +342,8 @@ test("clears only after verified removal; retry after a lost acknowledgement ski
     const f = fixture(present ? {} : { present, rows: [] })
     assert.equal(await closeUiContext(review, reports, receipt, f.driver), "removed")
     assert.deepEqual(f.events, [
-      ...(present ? ["pr-7", "inventory", "remove"] : []),
+      ...(present ? [...targetReads, "pr-7", "inventory", "remove"] : []),
+      ...targetReads,
       "pr-7",
       "owned",
       "inventory",

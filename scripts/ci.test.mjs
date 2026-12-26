@@ -249,7 +249,7 @@ test("workspace runs private example suites in the offline deployment step", () 
     contracts
       ?.split("\n")
       .includes(
-        "          node --test scripts/{example-previews,example-lifecycle,example-evidence}.test.mjs",
+        "          node --test scripts/{example-previews,example-lifecycle,example-evidence,example-uicontext-lifecycle}.test.mjs",
       ),
   )
 })
