@@ -24,3 +24,24 @@ code checks the layout and HTML references, then copies browser files and its ow
 
 The browser code remains untrusted. Before publication, independently confirm selection,
 recheck the PR and bind the protected runtime. No Worker, preview link or cleanup is created here.
+
+## Native deployment adapter (not wired to CI)
+
+`deployPublicUiContext` in [public-deployment.mjs](example-previews/public-deployment.mjs)
+returns an Effect yielding `{ deploymentId }`. Run only from the protected checkout with
+Node services, an HTTP client and Distilled credentials supplied by the caller.
+
+- Before calling, serialize changes, reserve capacity and recheck ownership of `accountId`,
+  immutable `previewId`, `stage`, `label` and `host` under `effect-auth-ui-uicontext-main`.
+  Before any upload the adapter reads the preview under that parent and checks the
+  canonical ID, name, slug and Worker name. A name alias or missing identity stops delivery.
+  Set `previousDeploymentId` to `null` only for a verified empty preview. For updates,
+  supply the last verified deployment ID; the adapter preserves the `alchemy:v1` migration.
+- Supply the absolute staged `directory`, a dedicated numeric `throttleNamespaceId`,
+  `siteKey`, and Effect Redacted strings `turnstileSecret` and `ipSalt` (at least 32 characters
+  for the salt). Only assets come from staging. The Worker entry is fixed in protected code.
+- Verify the resulting deployment and isolated Sandbox namespace before publishing a link.
+  On failure, reconcile first: a rejected response does not prove that nothing changed.
+
+`node --test scripts/example-public-deployment.test.mjs` exercises SDK serialization
+with an inert transport, not Cloudflare acceptance or ownership verification.
