@@ -73,19 +73,15 @@ const inventory = Effect.fn("Preview.inventory")(function* (
 })
 
 // Trusted configuration and persisted receipts only. This is not a protection proof.
-export const inspectTarget = Effect.fn("Preview.target")(function* (
-  config,
-  previous,
-  api = cloudflare,
-) {
-  const { accountId, workerId, appId, audience, stage, label, example } = config
+const inspectWorker = Effect.fn("Preview.worker")(function* (config, previous, api) {
+  const { accountId, workerId, stage, label, example } = config
   const target = yield* Effect.try({
     try: () => previewTargets(stage, label).find((item) => item.example === example),
     catch: () => new Error("Unverified target identity"),
   })
   if (
     !target ||
-    ![accountId, workerId, appId, audience].every(valid) ||
+    ![accountId, workerId].every(valid) ||
     (previous !== undefined &&
       (previous?.host !== target.host ||
         previous.workerId !== workerId ||
@@ -96,6 +92,17 @@ export const inspectTarget = Effect.fn("Preview.target")(function* (
   const parent = `effect-auth-ui-${example}-main`
   const worker = yield* api.getBetaWorker({ accountId, workerId })
   if (worker.id !== workerId || worker.name !== parent) return yield* reject("worker identity")
+  return { target, parent }
+})
+
+export const inspectTarget = Effect.fn("Preview.target")(function* (
+  config,
+  previous,
+  api = cloudflare,
+) {
+  const { accountId, workerId, appId, audience } = config
+  if (![appId, audience].every(valid)) return yield* reject("target identity")
+  const verified = yield* inspectWorker(config, previous, api)
   const app = yield* api.getAccessApplicationForAccount({ accountId, appId })
   const destination = app.destinations?.[0]
   if (
@@ -111,7 +118,7 @@ export const inspectTarget = Effect.fn("Preview.target")(function* (
   )
     return yield* reject("Access destination")
 
-  return { target, parent }
+  return verified
 })
 
 export const inspectPreview = Effect.fn("Preview.inspect")(function* (
@@ -119,8 +126,28 @@ export const inspectPreview = Effect.fn("Preview.inspect")(function* (
   previous,
   api = cloudflare,
 ) {
+  const verified = yield* inspectTarget(config, previous, api)
+  return yield* readPreview(config, previous, api, verified)
+})
+
+// Initial discovery reports identity only; compare previewId with the create response.
+export const inspectPublicUiContext = Effect.fn("Preview.publicUiContext")(function* (
+  config,
+  previous,
+  api = cloudflare,
+) {
+  if (config.example !== "uicontext") return yield* reject("target identity")
+  const verified = yield* inspectWorker(config, previous, api)
+  return yield* readPreview(config, previous, api, verified)
+})
+
+const readPreview = Effect.fn("Preview.read")(function* (
+  config,
+  previous,
+  api,
+  { target, parent },
+) {
   const { accountId, workerId, stage } = config
-  const { target, parent } = yield* inspectTarget(config, previous, api)
   const lookup = (previewId) =>
     api
       .getPreview({ accountId, workerId, previewId })
