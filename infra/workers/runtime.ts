@@ -4,7 +4,7 @@ import { SqliteClient } from "@effect/sql-sqlite-do"
 import * as ConfigProvider from "effect/ConfigProvider"
 import * as Effect from "effect/Effect"
 import * as Redacted from "effect/Redacted"
-import { hasPreviewAccess } from "../example-previews/index.mjs"
+import { hasPreviewAccess, previewTargets } from "../example-previews/index.mjs"
 import { demoPlan } from "../demo/config.ts"
 import { gateway, siteverify } from "../demo/gateway.ts"
 import { makeQuota } from "../demo/policy.ts"
@@ -30,7 +30,12 @@ const asset =
   /^\/(?:LICENSE|THIRD_PARTY_NOTICES\.txt|demo-challenge\.js|assets\/[a-zA-Z0-9_-]+\.(?:js|css|woff2|svg|png))$/
 
 type App = "effectcn" | "uicontext"
-type Site = { app: App; api: typeof portableApi }
+type Site = { app: App; api: typeof portableApi; publicPreview?: true }
+
+// Only the dedicated trusted entrypoint opts in, never a binding or request.
+export function publicUiContextPreview(api: typeof portableApi) {
+  return compose("uicontext", [{ app: "uicontext", api, publicPreview: true }])
+}
 
 export function runtime(app: App, api: typeof portableApi) {
   return compose(app, [{ app, api }])
@@ -87,14 +92,26 @@ function compose(owner: App | "shared", sites: Site[]) {
     if (shared && env.STAGE !== "main") return
     const url = new URL(request.url)
     for (const site of sites) {
-      const policy = settings(env, site.app)
+      let storageKey: string = owner
+      if (site.publicPreview) {
+        try {
+          const label = env.HOST.split(".")[1] ?? ""
+          const target = previewTargets(env.STAGE, label).find((item) => item.example === site.app)
+          if (!target || target.host !== env.HOST) return
+          storageKey = target.storageKey
+        } catch {
+          return
+        }
+      }
+      const plan = settings(env, site.app)
+      const policy = site.publicPreview ? { ...plan, requireAccess: false } : plan
       const host = shared ? policy.worker.domain : env.HOST
       if (!host || url.origin !== `https://${host}`) continue
       if (request.headers.has("host") && request.headers.get("host") !== host) return
       if (policy.worker.domain && policy.worker.domain !== host) return
       if (shared && request.headers.has("origin") && request.headers.get("origin") !== url.origin)
         return
-      return { ...site, host, policy }
+      return { ...site, host, policy, storageKey }
     }
     return undefined
   }
@@ -250,7 +267,7 @@ function compose(owner: App | "shared", sites: Site[]) {
             env.TURNSTILE_SECRET
               ? siteverify(env.TURNSTILE_SECRET, token)
               : Promise.reject(new Error("missing verifier")),
-          forward: (request) => env.DB.getByName(owner).fetch(request),
+          forward: (request) => env.DB.getByName(route.storageKey).fetch(request),
         })
         const result = new Response(response.body, response)
         result.headers.set("cache-control", "no-store")

@@ -1,8 +1,38 @@
-# Private example previews are disabled
+# UiContext PR previews: public pages, protected app
 
-There are **no live example links**. This proposal prepares selection, a private
-request gate and cleanup inventory for both variants in the existing non-production
-account. It neither provisions resources nor changes documentation delivery.
+**No live links or delivery yet.** New UiContext PR previews will open without
+Cloudflare Access. App sessions, permissions, same-origin and CSRF checks,
+Turnstile for registration and login, edge limits and SQLite quotas still apply.
+This supersedes the private-only proposal below for new UiContext PRs only.
+Do not publish effectcn pending license clearance or change existing private or
+production entrypoints.
+
+## Public runtime contract
+
+- From protected code, bundle [public-uicontext.ts](../infra/workers/public-uicontext.ts)
+  (default Worker and named `Sandbox`). Never select the mode from PR code,
+  artifacts, policy or bindings. Use worker-first `ASSETS` with reviewed browser
+  files and the trusted `demo-challenge.js`; no separate public asset route.
+- Bind trusted `STAGE` and `HOST` in Worker and object from the UiContext target
+  of `previewTargets(stage, accountLabel)`. Verify the provider matches exactly:
+  `https://pr-43-effect-auth-ui-uicontext-main.<accountLabel>.workers.dev` for
+  `pr-43`. No deployment URL, custom domain, alternate route or `main` fallback.
+- Provide `SITE_KEY`, `TURNSTILE_SECRET`, `IP_SALT` (at least 32 characters),
+  `THROTTLE` and optionally `EAU_DEMO_POLICY`. Bind `DB` to a separate SQLite
+  `Sandbox` namespace per PR. The object key `example-uicontext-pr-43` is not
+  namespace isolation. Verify ownership and teardown independently of expiry.
+- Delivery must enforce capacity for five simultaneous PRs, verify the current
+  revision and exact host before publishing, and remove owned resources on close.
+  The runtime does not provision or verify provider resources.
+
+After preparing the demo build, run `PATH="$PWD/node_modules/.bin:$PATH" node --test scripts/demo-worker/test.mjs`
+for local workerd and SQLite coverage. Siteverify, assets and edge limits are
+simulated; this is not a live Turnstile or Cloudflare check.
+
+## Historical private proposal (all sections below)
+
+The following Access requirements and rehearsal apply only to private previews.
+They are not the public delivery path.
 
 After a frozen install, run the same offline checks as the CI workspace job:
 
