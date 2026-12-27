@@ -241,6 +241,25 @@ test("verify always plans and stages; consumer checks follow their own flags", (
   assert.match(ci, /demo-challenge/)
 })
 
+test("UiContext builds only on internal preview PRs and cannot block Docs", () => {
+  const [docs, build, upload] = steps
+    .slice(steps.findIndex((s) => s.includes("id: upload\n")))
+    .slice(0, 3)
+  assert.ok(docs.includes("name: preview-input-${{ github.run_attempt }}"))
+  assert.ok(build.includes(docs.match(/if: .+/)[0]))
+  assert.match(build, /BASE: \$\{\{ needs.plan.outputs.base \}\}/)
+  assert.match(build, /node scripts\/uicontext-artifact.mjs/)
+  assert.match(upload, /if: steps.ui.outcome == 'success' && steps.ui.outputs.directory != ''/)
+  assert.ok(upload.includes(docs.match(/uses: actions\/upload-artifact@\w{40}/)[0]))
+  assert.ok(upload.includes("name: uicontext-static-${{ github.run_attempt }}"))
+  assert.ok(upload.includes("path: ${{ steps.ui.outputs.directory }}"))
+  for (const step of [build, upload]) {
+    assert.match(step, /continue-on-error: true/)
+    assert.match(step, /timeout-minutes: \d+/)
+    assert.doesNotMatch(step, /secrets\.|effectcn|NX_CLOUD_ACCESS_TOKEN/)
+  }
+})
+
 test("workspace runs private example suites in the offline deployment step", () => {
   const contracts = job("workspace")
     .split("      - name: ")
@@ -609,7 +628,7 @@ test("all four artifact downloads fail on digest mismatch", () => {
 
 test("preview and release uploads preserve retry windows and publish provenance outside assets", () => {
   for (const [workflow, days, ids] of [
-    [ci, 14, ["upload", "upload"]],
+    [ci, 14, ["upload", "uiupload", "upload"]],
     [releaseWorkflow, 90, ["site", "packages", "official"]],
   ]) {
     const uploads = workflow

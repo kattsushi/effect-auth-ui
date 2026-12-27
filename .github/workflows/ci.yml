@@ -180,6 +180,7 @@ jobs:
         run: |
           echo '::group::Alchemy and site preparation'
           node --test scripts/{alchemy,deploy,prepare-site}.test.mjs
+          node --test scripts/uicontext-artifact.test.mjs
           echo '::endgroup::'
           echo '::group::Demo and private Worker contracts'
           node --test scripts/{demo-gateway,demo-challenge}.test.mjs infra/private-uicontext/*.test.mjs
@@ -213,12 +214,34 @@ jobs:
           path: ${{ steps.site.outputs.directory }}
           if-no-files-found: error
           retention-days: 14
+      - name: Build changed UiContext browser assets
+        id: ui
+        if: vars.ALCHEMY_ENABLED == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          BASE: ${{ needs.plan.outputs.base }}
+          REGISTRY: ${{ steps.site.outputs.directory }}/r
+        run: node scripts/uicontext-artifact.mjs
+      - name: Retain UiContext browser assets
+        id: uiupload
+        if: steps.ui.outcome == 'success' && steps.ui.outputs.directory != ''
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: uicontext-static-${{ github.run_attempt }}
+          path: ${{ steps.ui.outputs.directory }}
+          if-no-files-found: error
+          retention-days: 14
       - name: Summarize workspace
         if: always()
         shell: bash
         env:
           ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
           DIGEST: ${{ steps.upload.outputs.artifact-digest }}
+          UI_URL: ${{ steps.uiupload.outputs.artifact-url }}
+          UI_DIGEST: ${{ steps.uiupload.outputs.artifact-digest }}
           CONTEXT: "CI · ${{ github.event_name == 'pull_request' && format('PR #{0}', github.event.pull_request.number) || github.event_name }} · ${{ github.sha }}"
           START: ${{ needs.plan.outputs.start }}
           PLAN: ${{ needs.plan.result }}
@@ -238,6 +261,8 @@ jobs:
             Check deployment contracts offline ${{ steps.contracts.outcome }}
             Validate static site layout ${{ steps.site.outcome }}
             Stage preview input ${{ steps.upload.outcome }}
+            Build changed UiContext browser assets ${{ steps.ui.outcome }}
+            Retain UiContext browser assets ${{ steps.uiupload.outcome }}
         run: |
           # Begin CI summary
           mode=Unavailable
@@ -260,6 +285,9 @@ jobs:
             if [[ -n ${ARTIFACT_URL:-} ]]; then
               printf '\n\n[%s-%s](%s) · run %s · %s · 14 days · SHA-256 %s\n' \
                 preview-input "$GITHUB_RUN_ATTEMPT" "$ARTIFACT_URL" "$GITHUB_RUN_ID" "$GITHUB_SHA" "$DIGEST"
+            fi
+            if [[ -n ${UI_URL:-} ]]; then
+              printf '\n[UiContext browser assets](%s) · SHA-256 %s\n' "$UI_URL" "$UI_DIGEST"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           # End CI summary
