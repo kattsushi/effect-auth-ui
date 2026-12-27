@@ -175,3 +175,88 @@ Before any live use, review the actual response shape and policy configuration
 under separate approval. Verify enforcement with an invited reviewer, an
 unlisted account member and anonymous requests. A match does not establish
 runtime protection, authorize deployment or remove the activation blockers.
+
+## UiContext: proposed Cloudflare rehearsal (offline only)
+
+**Hold.** Review this plan and the offline checks first. Nothing here authorizes
+live calls, provisioning, deployment or publication. Obtain explicit operator
+approval for each operation (including reads and cleanup) before acting. Record
+scope, stop conditions and who may clean up before starting. Keep delivery off.
+
+### Before either create request
+
+- Use a dedicated, disposable, empty parent Worker in the same existing free
+  account. Verify account and immutable parent ID, no shared resources or
+  inherited bindings, and exclusive operator control. Fence out all other writers
+  through cleanup. Never use the pilot or a PR target.
+- Check current limits, account usage and complete paginated parent inventory.
+  Reserve room for **both** attempts to succeed without automatic eviction.
+  Stop if capacity, isolation or inventory completeness is uncertain.
+- Require a preconfigured Access application with the expected audience and a
+  single `preview_worker` destination for this parent. Verify one exact-email
+  allowlist independent of account membership, no bypass or public overrides.
+  Require independent, provider-confirmed evidence of effective protection on
+  preview and deployment hosts. Neither configuration nor the later canary
+  qualifies. Never expose a route to establish trust.
+- Require evidence that the provider supports deletion by immutable ID conditional
+  at write time on unchanged ownership and isolation. **Hold before creation**
+  if this or any other guarantee is unknown.
+- SDK rc.20 uses `name`; the [official create schema](https://developers.cloudflare.com/api/workers/previews/methods/create/)
+  also requires `logpush`, `observability`, `tags` and `tail_consumers`.
+  `PreviewAlreadyExists` is only the pinned SDK's duplicate-name expectation.
+  Require provider confirmation of the metadata-only request and typed conflict.
+  Never guess fields, try alternate payloads or deploy.
+
+### One metadata-only race, not a deployment
+
+1. Require typed `PreviewNotFound` (10025) for a fresh, unique rehearsal name
+   and absence in complete inventory. Persist two durable records **before launch**:
+   distinct correlation IDs, same account, parent ID, name and request digest.
+   Disable retries at every layer. Recheck protection, exclusion and absence.
+2. Release exactly two concurrent create POSTs together for that name, once.
+   Send no code, assets or bindings. Bind each response to its attempt and
+   durably record timing, provider request ID, typed outcome and returned ID.
+3. Require exactly one definitive creation with an immutable ID and one explicit
+   provider-typed duplicate-name conflict. **HTTP 409 alone is insufficient.**
+   Read the winner independently by ID and name. Both must match the successful
+   response, parent and name. Compare all inventory pages to the baseline:
+   exactly that addition, no replacements, evictions, deployments or namespaces.
+
+A passing pair is one observation, **not proof of atomicity** or permission to
+activate. On timeout, lost response, unexpected status, mismatched reads, missing
+proof or any other ambiguity, stop and quarantine the records and target under
+Access for operator reconciliation. Never replay, adopt a lookup result or
+attempt speculative deletion.
+
+### Cleanup and evidence
+
+Only the authorized operator may delete the confirmed winner, by immutable ID
+only, conditional at write time on unchanged ownership and isolation. Require
+`PreviewNotFound` (10025) by both name and ID and complete inventory restored
+to baseline. Retain records on failure; keep Access in place. Never delete
+the parent or policy. Metadata alone has no
+SQLite receipt: do not fabricate one or invoke `closeUiContext`. A real close
+still needs its original receipt and verified Preview and namespace absence.
+
+**Redacted evidence template** (use aliases; keep original records protected):
+
+- Approval references / operator / scope / time window / cleanup authority:
+- Parent alias / writer lock / capacity / schema and enforcement evidence:
+- Attempt A and B separately: correlation alias / digest / start–end / request
+  alias / status and typed code / returned ID alias:
+- ID and name reads / inventory pages and delta / conditional cleanup / absence:
+- Decision (observed or quarantined) / unresolved issues / responsible operator:
+
+### Separate future inert canary
+
+Only with fresh approval, the same protection gates already satisfied and a
+separate cleanup plan, use an inert fixture with no PR content or real data.
+On **both preview and deployment URLs**, test assets and API in isolated
+sessions. Anonymous users and an unlisted account member must receive no
+fixture content; a listed nonmember must authenticate and receive the expected
+fixture on every path. Record only redacted outcomes by host class, path and
+identity class. Stop on any leak, unexpected denial or inconclusive result;
+contain under the approved plan and verify cleanup. Never publish a test URL.
+
+References: [Workers Previews](https://developers.cloudflare.com/workers/previews/)
+· [Cloudflare Access for Workers](https://developers.cloudflare.com/workers/configuration/cloudflare-access/).
