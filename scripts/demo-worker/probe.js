@@ -20,7 +20,12 @@ export default {
     const vault = bindings.TEST.getByName("fixture")
     const env = {
       ...bindings,
-      STAGE: "main",
+      DB: {
+        getByName(name) {
+          if (bindings.STAGE === "pr-43") check(name === "example-uicontext-pr-43", "PR store")
+          return DB.getByName(name)
+        },
+      },
       IP_SALT: crypto.randomUUID(),
       SITE_KEY: "offline",
       THROTTLE: { limit: async () => ({ success: true }) },
@@ -75,6 +80,40 @@ export default {
       return
     }
     if (PHASE === "register") {
+      if (bindings.STAGE === "pr-43") {
+        await status(call("/"), 200, "anonymous page")
+        await status(call("/assets/index.js"), 200, "anonymous asset")
+        await status(call("/auth/requireSession"), 400, "anonymous session")
+        const alternate = `deploy-${HOST}`
+        for (const path of ["/", "/assets/index.js", "/auth/requireSession"]) {
+          for (const url of [`http://${HOST}`, `https://${alternate}`, `${origin}:8443`])
+            await status(worker.fetch(new Request(url + path), env), 403, url)
+          for (const STAGE of ["main", "pr-0", "pr-043"])
+            await status(call(path, undefined, undefined, { STAGE }), 403, STAGE)
+          for (const host of [
+            alternate,
+            HOST.replace("uicontext", "effectcn"),
+            "demo.example.test",
+          ])
+            await status(
+              worker.fetch(new Request(`https://${host}${path}`), { ...env, HOST: host }),
+              403,
+              host,
+            )
+        }
+        await status(
+          worker.fetch(
+            new Request(`${origin}/auth/getSession`, {
+              method: "POST",
+              headers: { origin, "cf-connecting-ip": "192.0.2.1" },
+            }),
+            env,
+          ),
+          403,
+          "missing CSRF",
+        )
+        await status(call("/auth/register", {}, "register_other", challenge), 403, "wrong host")
+      }
       await status(call("/auth/_test/inbox"), 404, "no inbox")
       await status(
         call("/auth/sign-in", undefined, undefined, { STAGE: "pr-42" }),
