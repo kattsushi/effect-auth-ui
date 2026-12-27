@@ -6,7 +6,7 @@ import { inspectEmailPolicy } from "../infra/example-previews/email-policy.mjs"
 import assert from "node:assert/strict"
 import test from "node:test"
 import * as Effect from "effect/Effect"
-import { inspectPreview } from "../infra/example-previews/evidence.mjs"
+import { inspectPreview, inspectPublicUiContext } from "../infra/example-previews/evidence.mjs"
 
 const parent = "effect-auth-ui-uicontext-main"
 const input = {
@@ -49,14 +49,16 @@ function inspect({
   emptyAt,
   previous,
   config = input,
+  read = inspectPreview,
 } = {}) {
   return Effect.runPromise(
-    inspectPreview(config, previous, {
+    read(config, previous, {
       getBetaWorker(request) {
         assert.deepEqual(request, { accountId: "account", workerId: "worker" })
         return Effect.succeed(worker)
       },
       getAccessApplicationForAccount(request) {
+        assert.equal(read, inspectPreview)
         assert.deepEqual(request, { accountId: "account", appId: "app" })
         return Effect.succeed(application)
       },
@@ -78,6 +80,45 @@ function inspect({
     }),
   )
 }
+
+const publicInput = {
+  accountId: "account",
+  workerId: "worker",
+  example: "uicontext",
+  stage: "pr-7",
+  label: "team",
+}
+const inspectPublic = (options) =>
+  inspect({ read: inspectPublicUiContext, config: publicInput, ...options })
+
+test("public UiContext discovers and rechecks SQLite identity without Access", async () => {
+  assert.deepEqual(await inspectPublic({ error: absent }), { status: "not-found" })
+  assert.deepEqual(await inspectPublic(), { status: "present", ...receipt })
+  assert.deepEqual(await inspectPublic({ previous: receipt }), { status: "present", ...receipt })
+  assert.deepEqual(await inspectPublic({ previous: receipt, error: absent, rows: [other] }), {
+    status: "removed",
+  })
+  await assert.rejects(inspect({ config: publicInput }), /target identity/)
+})
+
+test("public evidence rejects other targets, changed identities and uncertain removal", async () => {
+  await assert.rejects(
+    inspectPublic({ config: { ...publicInput, example: "effectcn" } }),
+    /target identity/,
+  )
+  await assert.rejects(
+    inspectPublic({ worker: { id: "worker", name: "other" } }),
+    /worker identity/,
+  )
+  for (const key of Object.keys(receipt))
+    await assert.rejects(inspectPublic({ previous: { ...receipt, [key]: "wrong" } }), /identity/)
+  await assert.rejects(inspectPublic({ error: { ...absent, code: 404 } }))
+  await assert.rejects(
+    inspectPublic({ previous: receipt, error: absent, renamed: preview }),
+    /preview identity/,
+  )
+  await assert.rejects(inspectPublic({ previous: receipt, error: absent }), /namespace removal/)
+})
 
 test("reads all pages and returns identity, never authorization or ownership", async () => {
   assert.deepEqual(await inspect(), { status: "present", ...receipt })
