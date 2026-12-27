@@ -196,6 +196,28 @@ test("trusted delivery is opt-in, read-only and serializes cleanup with updates"
   assert.doesNotMatch(relay, /uses:|secrets\.|environment:|pull_request_target/)
 })
 
+test("UiContext ingestion is independent, trusted and requires a verified download by ID", () => {
+  const job = workflow.split("\n  uicontext:\n")[1]?.split("\n  comment:\n")[0]
+  assert.ok(job)
+  for (const expected of [
+    "vars.ALCHEMY_ENABLED == 'true'",
+    "github.ref == 'refs/heads/master'",
+    "workflow_run.event == 'pull_request'",
+    "workflow_run.path == '.github/workflows/ci.yml'",
+    "ref: refs/heads/master",
+    "persist-credentials: false",
+    "--ignore-scripts",
+    "node scripts/prepare-uicontext.mjs select",
+    "artifact-ids: ${{ steps.ui.outputs.id }}",
+    "run-id: ${{ github.event.workflow_run.id }}",
+    "digest-mismatch: error",
+    "node scripts/prepare-uicontext.mjs stage",
+  ])
+    assert.ok(job.includes(expected), expected)
+  for (const [, action] of job.matchAll(/uses: (.+)/g)) assert.match(action, /@[a-f0-9]{40}$/)
+  assert.doesNotMatch(job, /needs:|environment:|secrets\.|CLOUDFLARE|: write|alchemy deploy/)
+})
+
 test("a later master merge must not cancel an approved beta or redeploy stale main", (t) => {
   const later = { "commits/master": { sha: "later" } }
   assert.deepEqual(

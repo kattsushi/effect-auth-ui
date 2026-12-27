@@ -15,6 +15,12 @@ Review the eight extra [SHA-256 pins](../scripts/uicontext-artifact.mjs) against
 `https://uicontext.com/r/<name>.json` documents before enabling delivery. Only missing
 component sources are copied. Drift fails the build; never refresh pins automatically.
 
-Trusted delivery must independently verify PR identity, revision, selection and producing
-attempt, validate the downloaded files, and supply its own challenge script and protected
-runtime. Neither a PR-provided hash nor a successful CI run authorizes deployment.
+Alchemy’s independent `uicontext` job **stages files only**. It checks the open PR and
+current CI run, then follows the latest workspace attempt, even on a verify-only rerun.
+A skipped upload leaves nothing to stage. A successful upload requires one unexpired
+artifact with a SHA-256 digest. The pinned downloader verifies it by ID. Trusted `master`
+code checks the layout and HTML references, then copies browser files and its own
+`demo-challenge.js` into a fresh runner directory. Docs and Release do not depend on it.
+
+The browser code remains untrusted. Before publication, independently confirm selection,
+recheck the PR and bind the protected runtime. No Worker, preview link or cleanup is created here.
