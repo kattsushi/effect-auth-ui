@@ -238,6 +238,44 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
+  uicontext:
+    if: >-
+      vars.ALCHEMY_ENABLED == 'true' && github.ref == 'refs/heads/master' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.name == 'CI' && github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: refs/heads/master
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: pnpm --filter effect-auth-ui install --frozen-lockfile --strict-peer-dependencies --ignore-scripts
+      - id: ui
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/prepare-uicontext.mjs select
+      - if: steps.ui.outputs.id != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          digest-mismatch: error
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          artifact-ids: ${{ steps.ui.outputs.id }}
+          merge-multiple: true
+          path: ${{ steps.ui.outputs.input }}
+      - if: steps.ui.outputs.id != ''
+        env:
+          UI_INPUT: ${{ steps.ui.outputs.input }}
+        run: node scripts/prepare-uicontext.mjs stage
+
   comment:
     needs: deliver
     if: ${{ !cancelled() && startsWith(needs.deliver.outputs.stage, 'pr-') }}

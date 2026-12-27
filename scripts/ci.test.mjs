@@ -260,10 +260,17 @@ test("UiContext builds only on internal preview PRs and cannot block Docs", () =
   }
 })
 
-test("workspace runs private example suites in the offline deployment step", () => {
+test("workspace runs preparation and private example suites in the offline deployment step", () => {
   const contracts = job("workspace")
     .split("      - name: ")
     .find((step) => step.startsWith("Check deployment contracts offline\n"))
+  assert.ok(
+    contracts
+      ?.split("\n")
+      .includes(
+        "          node --test scripts/{alchemy,deploy,prepare-site,prepare-uicontext}.test.mjs",
+      ),
+  )
   assert.ok(
     contracts
       ?.split("\n")
@@ -618,11 +625,11 @@ const deployWorkflow = readFileSync(
   "utf8",
 )
 
-test("all four artifact downloads fail on digest mismatch", () => {
+test("all five artifact downloads fail on digest mismatch", () => {
   const downloads = [ci, releaseWorkflow, deployWorkflow].flatMap((yaml) =>
     yaml.split(/^      - /m).filter((step) => step.includes("actions/download-artifact@")),
   )
-  assert.equal(downloads.length, 4)
+  assert.equal(downloads.length, 5)
   for (const step of downloads) assert.match(step, /with:\n          digest-mismatch: error\n/)
 })
 

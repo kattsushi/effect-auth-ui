@@ -179,7 +179,7 @@ jobs:
         id: contracts
         run: |
           echo '::group::Alchemy and site preparation'
-          node --test scripts/{alchemy,deploy,prepare-site}.test.mjs
+          node --test scripts/{alchemy,deploy,prepare-site,prepare-uicontext}.test.mjs
           node --test scripts/uicontext-artifact.test.mjs
           echo '::endgroup::'
           echo '::group::Demo and private Worker contracts'
