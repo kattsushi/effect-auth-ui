@@ -45,3 +45,23 @@ Node services, an HTTP client and Distilled credentials supplied by the caller.
 
 `node --test scripts/example-public-deployment.test.mjs` exercises SDK serialization
 with an inert transport, not Cloudflare acceptance or ownership verification.
+
+## Public ownership lifecycle (offline proposal)
+
+Run `reconcilePublicUiContext(input, { store, isCurrent })` from
+[public-lifecycle.mjs](example-previews/public-lifecycle.mjs) under **one exclusive workflow
+across all PRs**, including cleanup. Hold it until the Effect finishes. The configured
+Alchemy store must reserve `EffectAuthUiUiContextOwnership/previews` for this ledger;
+`getOutput` and `setOutput` do not provide compare-and-swap.
+
+- Supply trusted `accountId`, immutable parent `workerId`, `label`, `repository`, numeric
+  `pr`, full `head` SHA and `action`. `isCurrent({ repository, pr, head, action })` must
+  return an Effect that freshly verifies the same-repository PR, head and open/closed state.
+- For `deploy`, select UiContext independently and supply the staged directory and runtime
+  bindings above. Only a `ready` receipt confirms delivery. Five distinct PRs fit, counting
+  pending operations; updates keep the existing Preview and SQLite namespace.
+- For `close`, no artifact is needed. Only verified removal frees capacity. `unowned`
+  does nothing. Reconcile uncertain `creating` or `deploying` records manually; a repeated
+  `close` on `removing` can verify disappearance but never repeats the delete.
+
+`node --test scripts/example-public-lifecycle.test.mjs` uses inert HTTP and in-memory state.

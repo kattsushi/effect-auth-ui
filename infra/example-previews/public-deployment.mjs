@@ -48,24 +48,34 @@ async function bundle() {
 // Never propagate request bodies, upload tokens or provider diagnostics to the caller.
 const guarded = (operation) => Effect.catchCause(operation, () => Effect.fail(unverified()))
 
-// Trusted caller supplies a freshly checked, owned Preview and an isolated staging directory.
-export const deployPublicUiContext = Effect.fn("UiContext.deploy")(function* ({
-  accountId,
-  previewId,
-  stage,
-  label,
-  host,
-  previousDeploymentId,
+export function validPublicDeploymentInputs({
   directory,
   throttleNamespaceId,
   siteKey,
   turnstileSecret,
   ipSalt,
 }) {
-  const targets = yield* Effect.try({ try: () => previewTargets(stage, label), catch: invalid })
-  const target = targets.find((item) => item.example === "uicontext")
   const token = secret(turnstileSecret)
   const salt = secret(ipSalt)
+  return (
+    typeof directory === "string" &&
+    isAbsolute(directory) &&
+    Number.isSafeInteger(throttleNamespaceId) &&
+    throttleNamespaceId >= 1 &&
+    typeof siteKey === "string" &&
+    /^[a-zA-Z0-9_-]{1,100}$/.test(siteKey) &&
+    typeof token === "string" &&
+    token.trim().length > 0 &&
+    typeof salt === "string" &&
+    salt.trim().length >= 32
+  )
+}
+
+// Trusted caller supplies a freshly checked, owned Preview and an isolated staging directory.
+export const deployPublicUiContext = Effect.fn("UiContext.deploy")(function* (input) {
+  const { accountId, previewId, stage, label, host, previousDeploymentId, ...runtime } = input
+  const targets = yield* Effect.try({ try: () => previewTargets(stage, label), catch: invalid })
+  const target = targets.find((item) => item.example === "uicontext")
   if (
     !target ||
     target.host !== host ||
@@ -73,19 +83,13 @@ export const deployPublicUiContext = Effect.fn("UiContext.deploy")(function* ({
     !id(previewId) ||
     previewId === stage ||
     (previousDeploymentId !== null && !id(previousDeploymentId)) ||
-    typeof directory !== "string" ||
-    !isAbsolute(directory) ||
-    !Number.isSafeInteger(throttleNamespaceId) ||
-    throttleNamespaceId < 1 ||
-    typeof siteKey !== "string" ||
-    !/^[a-zA-Z0-9_-]{1,100}$/.test(siteKey) ||
-    typeof token !== "string" ||
-    !token.trim() ||
-    typeof salt !== "string" ||
-    salt.trim().length < 32
+    !validPublicDeploymentInputs(runtime)
   )
     return yield* Effect.fail(invalid())
 
+  const { directory, throttleNamespaceId, siteKey, turnstileSecret, ipSalt } = runtime
+  const token = secret(turnstileSecret)
+  const salt = secret(ipSalt)
   const request = { accountId, workerId: parent, previewId }
   // The lookup accepts names too. Only the provider can confirm a canonical ID.
   const preview = yield* guarded(getPreview(request))
