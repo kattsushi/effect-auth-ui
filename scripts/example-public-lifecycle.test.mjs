@@ -89,8 +89,8 @@ async function fixture(t) {
     if (p === path) {
       f.body = JSON.parse(await new Response(body).text())
       if (f.timeout) return new Response(null, { status: 503 })
-      f.preview = preview
-      return ok(preview)
+      f.preview = f.created ?? preview
+      return ok(f.preview)
     }
     if (p.endsWith("assets-upload-session")) return ok({ jwt: "inert", buckets: [] })
     if (p.endsWith("/deployments")) {
@@ -142,6 +142,31 @@ async function fixture(t) {
     )
   return f
 }
+
+test("the exact public URL identifies the parent when Cloudflare omits worker_name", async (t) => {
+  const f = await fixture(t)
+  f.created = {
+    id: preview.id,
+    name: "pr-1",
+    slug: "pr-1",
+    urls: [`https://pr-1-${parent}.team.workers.dev`],
+  }
+  const receipt = await f.run()
+  assert.equal(receipt.previewId, preview.id)
+  assert.equal(receipt.namespaceId, "db")
+  assert.equal(receipt.phase, "ready")
+  assert.deepEqual(f.state, [receipt])
+  assert.equal((await f.run({ action: "close" })).status, "removed")
+  assert.deepEqual(f.state, [])
+})
+
+test("a conflicting creation URL stops before deployment and retains the reservation", async (t) => {
+  const f = await fixture(t)
+  f.created = { ...preview, urls: [`https://pr-2-${parent}.team.workers.dev`] }
+  await assert.rejects(f.run(), /Unverified public UiContext lifecycle/)
+  assert.equal(f.state[0].phase, "creating")
+  assert.deepEqual(f.events, ["deploy:1", "creating", `POST ${path}?ignore_base_config=true`])
+})
 
 test("a caller cannot change Alchemy ownership through the returned receipt", async (t) => {
   const f = await fixture(t)
