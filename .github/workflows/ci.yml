@@ -186,6 +186,14 @@ jobs:
           node --test scripts/{demo-gateway,demo-challenge}.test.mjs infra/private-uicontext/*.test.mjs
           node --test scripts/{example-previews,example-lifecycle,example-evidence,example-uicontext-lifecycle}.test.mjs
           echo '::endgroup::'
+          echo '::group::Public UiContext delivery'
+          src=apps/example-uicontext/src
+          mkdir "$src/auth" "$src/ui" "$src/ui/auth" "$src/ui/auth/account"
+          cp -R registry/server/. "$src/auth/"
+          cp registry/ui/effect-auth-ui/account/profile.ts "$src/ui/auth/account/"
+          cp registry/ui/effect-auth-ui/localization.ts "$src/ui/auth/"
+          node --test scripts/{deliver-uicontext,uicontext-changes,example-public-deployment,example-public-lifecycle}.test.mjs
+          echo '::endgroup::'
           pnpm exec tsc -p tsconfig.alchemy.json
       - name: Validate static site layout
         id: site

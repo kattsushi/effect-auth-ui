@@ -243,9 +243,11 @@ jobs:
       vars.ALCHEMY_ENABLED == 'true' && github.ref == 'refs/heads/master' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      github.event.workflow_run.name == 'CI' && github.event.workflow_run.event == 'pull_request' &&
-      github.event.workflow_run.path == '.github/workflows/ci.yml'
+      github.event.workflow_run.event == 'pull_request' &&
+      ((github.event.workflow_run.name == 'CI' && github.event.workflow_run.path == '.github/workflows/ci.yml') ||
+       (vars.UICONTEXT_ENABLED == 'true' && github.event.workflow_run.path == '.github/workflows/preview-closed.yml'))
     runs-on: ubuntu-24.04
+    environment: preview
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -259,6 +261,7 @@ jobs:
           package-manager-cache: false
       - run: pnpm --filter effect-auth-ui install --frozen-lockfile --strict-peer-dependencies --ignore-scripts
       - id: ui
+        if: github.event.workflow_run.name == 'CI'
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/prepare-uicontext.mjs select
@@ -271,10 +274,50 @@ jobs:
           artifact-ids: ${{ steps.ui.outputs.id }}
           merge-multiple: true
           path: ${{ steps.ui.outputs.input }}
-      - if: steps.ui.outputs.id != ''
+      - id: stage
+        if: steps.ui.outputs.id != ''
         env:
           UI_INPUT: ${{ steps.ui.outputs.input }}
         run: node scripts/prepare-uicontext.mjs stage
+      - name: Fetch comparison objects without checking out PR code
+        if: vars.UICONTEXT_ENABLED == 'true' && steps.ui.outputs.id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.workflow_run.pull_requests[0].base.sha }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          [[ $BASE =~ ^[a-f0-9]{40}$ && $HEAD_SHA =~ ^[a-f0-9]{40}$ ]]
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' fetch --no-tags --no-write-fetch-head --refmap= --unshallow origin "$BASE" "$HEAD_SHA"
+      - name: Build protected UiContext backend
+        if: vars.UICONTEXT_ENABLED == 'true' && steps.ui.outputs.id != ''
+        run: |
+          pnpm --filter effect-auth-ui --filter @effect-auth-ui/example-uicontext... install --frozen-lockfile --strict-peer-dependencies --ignore-scripts
+          mkdir apps/example-uicontext/src/auth
+          cp -R registry/server/. apps/example-uicontext/src/auth/
+          mkdir -p apps/example-uicontext/src/ui/auth/account
+          cp registry/ui/effect-auth-ui/account/profile.ts apps/example-uicontext/src/ui/auth/account/
+          cp registry/ui/effect-auth-ui/localization.ts apps/example-uicontext/src/ui/auth/
+          NX_NO_CLOUD=true pnpm build:demo
+      - name: Reconcile public UiContext
+        if: vars.UICONTEXT_ENABLED == 'true' && (steps.stage.outputs.directory != '' || github.event.workflow_run.path == '.github/workflows/preview-closed.yml')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UICONTEXT_ENABLED: ${{ vars.UICONTEXT_ENABLED }}
+          UI_DIRECTORY: ${{ steps.stage.outputs.directory }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WORKERS_SUBDOMAIN: ${{ vars.WORKERS_SUBDOMAIN }}
+          UICONTEXT_WORKER_ID: ${{ vars.UICONTEXT_WORKER_ID }}
+          UICONTEXT_THROTTLE_ID: ${{ vars.UICONTEXT_THROTTLE_ID }}
+          UICONTEXT_SITE_KEY: ${{ vars.UICONTEXT_SITE_KEY }}
+          UICONTEXT_TURNSTILE_SECRET: ${{ secrets.UICONTEXT_TURNSTILE_SECRET }}
+          UICONTEXT_IP_SALT: ${{ secrets.UICONTEXT_IP_SALT }}
+        run: |
+          node scripts/deliver-uicontext.mjs >/dev/null 2>&1 || {
+            echo '::error::UiContext reconciliation failed. Check ownership before retrying.'
+            exit 1
+          }
 
   comment:
     needs: deliver
