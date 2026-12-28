@@ -53,8 +53,9 @@ Node services, an HTTP client and Distilled credentials supplied by the caller.
 
 - Before calling, serialize changes, reserve capacity and recheck ownership of `accountId`,
   immutable `previewId`, `stage`, `label` and `host` under `effect-auth-ui-uicontext-main`.
-  Before any upload the adapter reads the preview under that parent and checks the
-  canonical ID, name, slug and Worker name. A name alias or missing identity stops delivery.
+  Before upload, the adapter verifies the canonical ID, name, slug and parent. If Cloudflare
+  omits `worker_name`, the public preview must return exactly one URL: `https://<host>`.
+  A conflicting Worker name or URL stops delivery. A matching URL never proves ownership.
   Set `previousDeploymentId` to `null` only for a verified empty preview. For updates,
   supply the last verified deployment ID; the adapter preserves the `alchemy:v1` migration.
 - Supply the absolute staged `directory`, a dedicated numeric `throttleNamespaceId`,

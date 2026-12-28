@@ -9,6 +9,7 @@ import {
 import * as Effect from "effect/Effect"
 import * as Redacted from "effect/Redacted"
 import { rolldown } from "rolldown"
+import { matchesPublicParent } from "./evidence.mjs"
 import { previewTargets } from "./index.mjs"
 
 const parent = "effect-auth-ui-uicontext-main"
@@ -97,7 +98,7 @@ export const deployPublicUiContext = Effect.fn("UiContext.deploy")(function* (in
     preview?.id !== previewId ||
     preview.name !== stage ||
     preview.slug !== stage ||
-    preview.workerName !== parent
+    !matchesPublicParent(preview, parent, target.host)
   )
     return yield* Effect.fail(unverified())
 

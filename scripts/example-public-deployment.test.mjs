@@ -152,6 +152,11 @@ test("reject aliases and missing or conflicting preview identity before any POST
     ["immutable", { ...preview, name: "pr-44" }],
     ["immutable", { ...preview, slug: "pr-44" }],
     ["immutable", { ...preview, worker_name: "other" }],
+    ["immutable", { ...preview, worker_name: "other", urls: [`https://${host}`] }],
+    ["immutable", { ...preview, worker_name: undefined }],
+    ["immutable", { ...preview, urls: [`https://${host}.invalid`] }],
+    ["immutable", { ...preview, worker_name: undefined, urls: [`http://${host}`] }],
+    ["immutable", { ...preview, worker_name: undefined, urls: [`https://${host}`, "other"] }],
   ]) {
     const { run, calls } = await fixture(t, null, identity)
     await assert.rejects(run({ previewId }), /Unverified UiContext deployment/)

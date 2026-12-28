@@ -5,7 +5,7 @@ import {
   getPreviewDeployment,
 } from "@distilled.cloud/cloudflare/workers"
 import * as Effect from "effect/Effect"
-import { inspectPublicUiContext } from "./evidence.mjs"
+import { inspectPublicUiContext, matchesPublicParent } from "./evidence.mjs"
 import { previewTargets } from "./index.mjs"
 import { deployPublicUiContext, validPublicDeploymentInputs } from "./public-deployment.mjs"
 
@@ -127,7 +127,11 @@ export const reconcilePublicUiContext = Effect.fn("UiContext.reconcile")(
       yield* check()
       yield* save({ ...identity, phase: "creating" })
       const created = yield* createPreview({ ...request, name: stage, ignoreBaseConfig: true })
-      if (created.workerName !== parent || created.name !== stage || created.slug !== stage)
+      if (
+        !matchesPublicParent(created, parent, host) ||
+        created.name !== stage ||
+        created.slug !== stage
+      )
         return yield* stop()
       previewId = created.id
       yield* save({ ...identity, previewId, phase: "deploying" })

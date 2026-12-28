@@ -131,6 +131,13 @@ export const inspectPreview = Effect.fn("Preview.inspect")(function* (
 })
 
 // Initial discovery reports identity only; compare previewId with the create response.
+// Cloudflare can omit worker_name. Only the exact trusted public origin can replace it.
+export function matchesPublicParent({ workerName, urls }, parent, host) {
+  if (workerName !== undefined && workerName !== parent) return false
+  if (urls === undefined) return workerName === parent
+  return Array.isArray(urls) && urls.length === 1 && urls[0] === `https://${host}`
+}
+
 export const inspectPublicUiContext = Effect.fn("Preview.publicUiContext")(function* (
   config,
   previous,
@@ -138,7 +145,7 @@ export const inspectPublicUiContext = Effect.fn("Preview.publicUiContext")(funct
 ) {
   if (config.example !== "uicontext") return yield* reject("target identity")
   const verified = yield* inspectWorker(config, previous, api)
-  return yield* readPreview(config, previous, api, verified)
+  return yield* readPreview(config, previous, api, verified, matchesPublicParent)
 })
 
 const readPreview = Effect.fn("Preview.read")(function* (
@@ -146,6 +153,7 @@ const readPreview = Effect.fn("Preview.read")(function* (
   previous,
   api,
   { target, parent },
+  matchesParent = (preview, name) => preview.workerName === name,
 ) {
   const { accountId, workerId, stage } = config
   const lookup = (previewId) =>
@@ -167,7 +175,7 @@ const readPreview = Effect.fn("Preview.read")(function* (
     !valid(preview?.id) ||
     preview.name !== stage ||
     preview.slug !== stage ||
-    preview.workerName !== parent ||
+    !matchesParent(preview, parent, target.host) ||
     (previous && previous.previewId !== preview.id)
   )
     return yield* reject("preview identity")
