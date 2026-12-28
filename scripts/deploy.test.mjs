@@ -215,7 +215,50 @@ test("UiContext ingestion is independent, trusted and requires a verified downlo
   ])
     assert.ok(job.includes(expected), expected)
   for (const [, action] of job.matchAll(/uses: (.+)/g)) assert.match(action, /@[a-f0-9]{40}$/)
-  assert.doesNotMatch(job, /needs:|environment:|secrets\.|CLOUDFLARE|: write|alchemy deploy/)
+  assert.doesNotMatch(job, /needs:|: write|alchemy deploy|alchemy destroy/)
+  assert.match(job, /environment: preview/)
+  const [ingest, mutation] = job.split("      - name: Reconcile public UiContext")
+  assert.doesNotMatch(ingest, /secrets\.|CLOUDFLARE|git (checkout|switch|merge|worktree)/)
+  assert.ok(ingest.includes("[[ $BASE =~ ^[a-f0-9]{40}$ && $HEAD_SHA =~ ^[a-f0-9]{40}$ ]]"))
+  assert.ok(
+    ingest.includes(
+      'fetch --no-tags --no-write-fetch-head --refmap= --unshallow origin "$BASE" "$HEAD_SHA"',
+    ),
+  )
+  assert.match(
+    ingest,
+    /vars.UICONTEXT_ENABLED == 'true' && github.event.workflow_run.path == '.github\/workflows\/preview-closed.yml'/,
+  )
+  assert.match(
+    ingest,
+    /if: github.event.workflow_run.name == 'CI'[\s\S]*prepare-uicontext.mjs select/,
+  )
+  const backend = ingest.split("- name: Build protected UiContext backend")[1]
+  assert.match(
+    backend,
+    /if: vars.UICONTEXT_ENABLED == 'true' && steps.ui.outputs.id != ''[\s\S]*--filter @effect-auth-ui\/example-uicontext\.\.\./,
+  )
+  assert.deepEqual(
+    backend
+      .trim()
+      .split("\n")
+      .slice(-6)
+      .map((line) => line.trim()),
+    [
+      "mkdir apps/example-uicontext/src/auth",
+      "cp -R registry/server/. apps/example-uicontext/src/auth/",
+      "mkdir -p apps/example-uicontext/src/ui/auth/account",
+      "cp registry/ui/effect-auth-ui/account/profile.ts apps/example-uicontext/src/ui/auth/account/",
+      "cp registry/ui/effect-auth-ui/localization.ts apps/example-uicontext/src/ui/auth/",
+      "NX_NO_CLOUD=true pnpm build:demo",
+    ],
+  )
+  assert.match(
+    mutation,
+    /vars.UICONTEXT_ENABLED == 'true' && \(steps.stage.outputs.directory != '' \|\| github.event.workflow_run.path == '.github\/workflows\/preview-closed.yml'\)/,
+  )
+  assert.match(mutation, /UI_DIRECTORY: \$\{\{ steps.stage.outputs.directory \}\}/)
+  assert.match(mutation, /secrets.CLOUDFLARE_API_TOKEN[\s\S]*node scripts\/deliver-uicontext.mjs/)
 })
 
 test("a later master merge must not cancel an approved beta or redeploy stale main", (t) => {

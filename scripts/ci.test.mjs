@@ -260,8 +260,13 @@ test("UiContext builds only on internal preview PRs and cannot block Docs", () =
   }
 })
 
-test("workspace runs preparation and private example suites in the offline deployment step", () => {
-  const contracts = job("workspace")
+test("workspace runs offline deployment suites after setup and both Nx build paths", () => {
+  const workspace = job("workspace")
+  assert.match(
+    workspace,
+    /uses: \.\/\.github\/actions\/setup-workspace[\s\S]*--projects=docs,playground[\s\S]*run: pnpm check\n[\s\S]*Check deployment contracts offline/,
+  )
+  const contracts = workspace
     .split("      - name: ")
     .find((step) => step.startsWith("Check deployment contracts offline\n"))
   assert.ok(
@@ -277,6 +282,18 @@ test("workspace runs preparation and private example suites in the offline deplo
       .includes(
         "          node --test scripts/{example-previews,example-lifecycle,example-evidence,example-uicontext-lifecycle}.test.mjs",
       ),
+  )
+  assert.ok(
+    contracts.includes(
+      [
+        "src=apps/example-uicontext/src",
+        'mkdir "$src/auth" "$src/ui" "$src/ui/auth" "$src/ui/auth/account"',
+        'cp -R registry/server/. "$src/auth/"',
+        'cp registry/ui/effect-auth-ui/account/profile.ts "$src/ui/auth/account/"',
+        'cp registry/ui/effect-auth-ui/localization.ts "$src/ui/auth/"',
+        "node --test scripts/{deliver-uicontext,uicontext-changes,example-public-deployment,example-public-lifecycle}.test.mjs",
+      ].join("\n          "),
+    ),
   )
 })
 

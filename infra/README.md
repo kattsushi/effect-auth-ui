@@ -15,17 +15,37 @@ Review the eight extra [SHA-256 pins](../scripts/uicontext-artifact.mjs) against
 `https://uicontext.com/r/<name>.json` documents before enabling delivery. Only missing
 component sources are copied. Drift fails the build; never refresh pins automatically.
 
-Alchemy’s independent `uicontext` job **stages files only**. It checks the open PR and
+Alchemy’s independent `uicontext` job **stages files only by default**. It checks the open PR and
 current CI run, then follows the latest workspace attempt, even on a verify-only rerun.
 A skipped upload leaves nothing to stage. A successful upload requires one unexpired
 artifact with a SHA-256 digest. The pinned downloader verifies it by ID. Trusted `master`
 code checks the layout and HTML references, then copies browser files and its own
 `demo-challenge.js` into a fresh runner directory. Docs and Release do not depend on it.
 
-The browser code remains untrusted. Before publication, independently confirm selection,
-recheck the PR and bind the protected runtime. No Worker, preview link or cleanup is created here.
+## Public previews (disabled by default)
 
-## Native deployment adapter (not wired to CI)
+Leave repository variable `UICONTEXT_ENABLED` unset pending operator review. Enabling it
+alongside `ALCHEMY_ENABLED` allows **both deployment and cleanup**. Keep both enabled
+until all owned previews have been removed. Before opting in:
+
+- Protect the `preview` environment and restrict it to trusted `master`. Verify the existing
+  Cloudflare state store is current and the parent Worker is ready. No bootstrap or upgrade
+  is authorized. Confirm `CLOUDFLARE_ACCOUNT_ID`, `WORKERS_SUBDOMAIN`, the immutable
+  `UICONTEXT_WORKER_ID`, dedicated numeric `UICONTEXT_THROTTLE_ID` and a Turnstile
+  `UICONTEXT_SITE_KEY` valid for the preview hosts.
+- Provide environment secrets `CLOUDFLARE_API_TOKEN`, `UICONTEXT_TURNSTILE_SECRET`
+  and `UICONTEXT_IP_SALT`. Only the reconciliation step receives them in this job.
+- Treat all browser code as untrusted. Anyone can open the example without Access.
+  Use test data only. App authentication, permissions, Turnstile, quotas and isolated
+  SQLite remain in force. This does not enable effectcn.
+
+[Delivery](../scripts/deliver-uicontext.mjs) compares Git objects without checking out PR
+code. Only protected sources build the backend. The workflow summary links a verified
+ready receipt after a fresh PR check, not a browser smoke test. The close relay needs
+neither a build nor an artifact. A stale head, reopened PR or mismatched repository
+cannot authorize cleanup. Docs and their PR comment remain independent.
+
+## Native deployment adapter
 
 `deployPublicUiContext` in [public-deployment.mjs](example-previews/public-deployment.mjs)
 returns an Effect yielding `{ deploymentId }`. Run only from the protected checkout with
@@ -46,7 +66,7 @@ Node services, an HTTP client and Distilled credentials supplied by the caller.
 `node --test scripts/example-public-deployment.test.mjs` exercises SDK serialization
 with an inert transport, not Cloudflare acceptance or ownership verification.
 
-## Public ownership lifecycle (offline proposal)
+## Public ownership lifecycle
 
 Run `reconcilePublicUiContext(input, { store, isCurrent })` from
 [public-lifecycle.mjs](example-previews/public-lifecycle.mjs) under **one exclusive workflow
