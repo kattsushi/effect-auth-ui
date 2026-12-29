@@ -45,6 +45,21 @@ ready receipt after a fresh PR check, not a browser smoke test. The close relay 
 neither a build nor an artifact. A stale head, reopened PR or mismatched repository
 cannot authorize cleanup. Docs and their PR comment remain independent.
 
+## Release the empty reservation for #53 only
+
+After an operator has verified and manually removed the empty preview, dispatch
+[Release empty UiContext reservation](../.github/workflows/release-empty-preview.yml)
+once on protected `master`. Enter `53`, the full current PR head SHA and the immutable
+preview ID recorded **before** removal. The reviewed SHA-256 of `head:previewId`
+pins that exact pair. A later commit or another ID cannot authorize release.
+
+The protected `preview` job shares Alchemy’s queue. It checks the open PR and ledger,
+verifies the parent, absence by name and ID and the full namespace inventory twice,
+then removes only the matching empty pending row and verifies the remaining ledger.
+It permits one ledger PUT and cannot create, deploy or delete a preview.
+On failure **do not retry**: inspect
+ownership first, since a write may have succeeded even if readback failed.
+
 ## Native deployment adapter
 
 `deployPublicUiContext` in [public-deployment.mjs](example-previews/public-deployment.mjs)

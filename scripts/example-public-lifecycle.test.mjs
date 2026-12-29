@@ -1,11 +1,12 @@
 import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
 import { fromApiToken } from "@distilled.cloud/cloudflare/Credentials"
 import * as NodeServices from "@effect/platform-node/NodeServices"
-import { InMemoryService } from "alchemy/State"
+import { InMemoryService, makeHttpStateStore } from "alchemy/State"
 import * as Effect from "effect/Effect"
 import * as Redacted from "effect/Redacted"
 import * as FetchHttpClient from "effect/http/FetchHttpClient"
@@ -38,11 +39,12 @@ async function fixture(t) {
   const directory = await mkdtemp(join(tmpdir(), "ui-lifecycle-"))
   t.after(() => rm(directory, { recursive: true, force: true }))
   await writeFile(join(directory, "index.html"), "fixture")
-  const f = { events: [], current: true }
+  const f = { events: [], reads: [], current: true, opens: 0 }
   const store = {
+    id: "cloudflare-http",
     getOutput(request) {
       assert.deepEqual(request, key)
-      return Effect.succeed(structuredClone(f.state))
+      return Effect.sync(() => structuredClone(f.read?.() ?? f.state))
     },
     setOutput({ value, ...request }) {
       assert.deepEqual(request, key)
@@ -55,9 +57,21 @@ async function fixture(t) {
   const ok = (result, result_info) => Response.json({ success: true, result, result_info })
   const missing = (code) =>
     Response.json({ success: false, errors: [{ code, message: "missing" }] }, { status: 404 })
-  const transport = async (url, { method, body }) => {
+  const transport = async (url, { method, body, headers, redirect }) => {
     const p = url.pathname
     if (method !== "GET") f.events.push(`${method} ${p}${url.search}`)
+    else f.reads.push(p.split("/").at(-1))
+    if (method === "GET" && p.endsWith("/output")) return Response.json(f.state)
+    if (method === "PUT" && f.lostAck) {
+      f.auth = headers.authorization
+      f.redirect = redirect
+      f.state = await new Response(body).json()
+      throw Error("lost ack")
+    }
+    if (f.response) {
+      const response = f.response(p, ok, missing)
+      if (response) return response
+    }
     if (p.endsWith("/workers/worker")) return ok(worker)
     if (p.endsWith("/namespaces")) {
       const rows = f.db
@@ -125,10 +139,23 @@ async function fixture(t) {
         },
         {
           store: outputStore,
+          openStore: Effect.suspend(() => {
+            f.opens++
+            return f.lostAck
+              ? makeHttpStateStore({
+                  id: "cloudflare-http",
+                  url: "https://offline.invalid",
+                  authToken: "inert",
+                })
+              : Effect.succeed(outputStore)
+          }),
+          approvedDigest: createHash("sha256")
+            .update(`${pending.head}:${release.previewId}`)
+            .digest("hex"),
           isCurrent: ({ action, pr }) =>
             Effect.sync(() => {
               f.events.push(`${action}:${pr}`)
-              return f.current
+              return f.current instanceof Array ? f.current.shift() : f.current
             }),
         },
       ).pipe(
@@ -142,6 +169,187 @@ async function fixture(t) {
     )
   return f
 }
+
+const release = { pr: 53, action: "release-empty", previewId: "immutable" }
+const pending = {
+  accountId: "account",
+  workerId: "worker",
+  repository: "org/repo",
+  label: "team",
+  pr: 53,
+  head: "a".repeat(40),
+  host: `pr-53-${parent}.team.workers.dev`,
+  phase: "creating",
+}
+const other = { ...pending, pr: 2, host: `pr-2-${parent}.team.workers.dev` }
+const deploying = { ...pending, phase: "deploying", previewId: release.previewId }
+
+test("an unapproved ID or later head cannot bootstrap state even for a matching creating row", async (t) => {
+  for (const change of [{ previewId: "wrong" }, { head: "b".repeat(40) }]) {
+    const f = await fixture(t)
+    const row = { ...pending, head: change.head ?? pending.head }
+    f.state = [row]
+    await assert.rejects(f.run({ ...release, ...change }))
+    assert.equal(f.opens, 0)
+    assert.deepEqual(f.events, [])
+    assert.deepEqual(f.state, [row])
+  }
+})
+
+test("a stale PR cannot open the configured store", async (t) => {
+  const f = await fixture(t)
+  f.current = false
+  f.state = [pending]
+  await assert.rejects(f.run(release))
+  assert.equal(f.opens, 0)
+  assert.deepEqual(f.events, ["release-empty:53"])
+  assert.deepEqual(f.state, [pending])
+})
+
+for (const [status, codes, success] of [
+  [503, [10025], false],
+  [404, [10025, 10000], false],
+  [404, [10025], true],
+]) {
+  test(`reject raw ${status} / ${codes} / success=${success} before SDK decoding`, async (t) => {
+    const f = await fixture(t)
+    f.state = [pending]
+    f.response = (p) =>
+      p.endsWith("/immutable") &&
+      Response.json(
+        { success, errors: codes.map((code) => ({ code, message: "missing" })) },
+        { status },
+      )
+    await assert.rejects(f.run(release))
+    assert.deepEqual(f.state, [pending])
+    assert.deepEqual(f.events, ["release-empty:53"])
+  })
+}
+
+test("parent namespace without preview association is ambiguous", async (t) => {
+  const f = await fixture(t)
+  f.state = [pending]
+  f.response = (p, ok) =>
+    p.endsWith("/namespaces") &&
+    ok([{ id: "db", script: parent }], { page: 1, per_page: 100, count: 1, total_count: 1 })
+  await assert.rejects(f.run(release))
+  assert.deepEqual(f.state, [pending])
+  assert.deepEqual(f.events, ["release-empty:53"])
+})
+
+test("a non-HTTP store cannot bypass the one-write transport", async (t) => {
+  const f = await fixture(t)
+  let reads = 0
+  await assert.rejects(
+    f.run(release, {
+      id: "local",
+      getOutput: () => {
+        reads++
+        return Effect.succeed([])
+      },
+    }),
+  )
+  assert.equal(reads, 0)
+})
+
+test("HttpStateStore cannot send a second authenticated PUT after a lost acknowledgement", async (t) => {
+  const f = await fixture(t)
+  f.state = [pending]
+  f.lostAck = true
+  await assert.rejects(f.run(release))
+  assert.deepEqual(f.events, [
+    "release-empty:53",
+    "release-empty:53",
+    `PUT /state/stacks/${key.stack}/stages/${key.stage}/output`,
+  ])
+  assert.equal(f.auth, "Bearer inert")
+  assert.equal(f.redirect, "error")
+  assert.deepEqual(f.state, [])
+})
+
+test("only the empty #53 reservation is released after two exact absence checks", async (t) => {
+  for (const row of [pending, deploying]) {
+    const f = await fixture(t)
+    f.state = [row, other]
+    await f.run(release)
+    assert.equal(f.opens, 1)
+    assert.deepEqual(f.state, [other])
+    assert.deepEqual(f.events, ["release-empty:53", "release-empty:53", "creating"])
+    const pass = ["worker", "pr-53", "immutable", "namespaces"]
+    assert.deepEqual(f.reads, [...pass, ...pass])
+    await assert.rejects(f.run(release))
+    assert.deepEqual(f.state, [other])
+  }
+})
+
+test("release rejects stale, malformed, occupied or conflicting ownership before any write", async (t) => {
+  const f = await fixture(t)
+  const receipt = { ...deploying, namespaceId: "db", deploymentId: "deployment" }
+  for (const [rows, override] of [
+    [[], {}],
+    [[other], { pr: 2 }],
+    [[pending], { previewId: "pr-53" }],
+    [[pending], { head: "b".repeat(40) }],
+    [[deploying], { previewId: "wrong" }],
+    [[pending, pending]],
+    [[pending, { ...other, workerId: "wrong" }]],
+    [[pending, { ...other, phase: "deploying", previewId: release.previewId }]],
+    [[{ ...pending, previewId: release.previewId }]],
+    [[receipt]],
+    [[{ ...receipt, phase: "ready" }]],
+  ]) {
+    f.state = structuredClone(rows)
+    await assert.rejects(
+      f.run({ ...release, ...override }),
+      /Unverified public UiContext lifecycle/,
+    )
+    assert.deepEqual(f.state, rows)
+  }
+  assert.ok(f.events.every((event) => event === "release-empty:53"))
+  assert.deepEqual(f.reads, [])
+})
+
+test("ambiguous provider evidence or a changed PR or ledger cannot release capacity", async (t) => {
+  for (const fail of [
+    (p, ok) => p.endsWith("/worker") && ok({ ...worker, name: "wrong" }),
+    (p, ok) => p.endsWith("/worker") && ok({ ...worker, id: "wrong" }),
+    (p, ok, missing) => p.endsWith("/pr-53") && missing(10000),
+    (p, ok) => p.endsWith("/immutable") && ok(preview),
+    (p, ok) => p.endsWith("/namespaces") && ok([], { total_count: 1 }),
+    ...[{ id: "immutable" }, { id: "other", slug: "pr-53" }, { id: "other" }].map(
+      (preview) => (p, ok) =>
+        p.endsWith("/namespaces") &&
+        ok([{ id: "db", script: parent, preview }], {
+          page: 1,
+          per_page: 100,
+          count: 1,
+          total_count: 1,
+        }),
+    ),
+    "stale",
+    "drift",
+    "reappeared",
+  ]) {
+    const f = await fixture(t)
+    f.state = [pending]
+    if (fail === "stale") f.current = [true, false]
+    else if (fail === "drift") f.read = () => (f.reads.length ? [pending, other] : [pending])
+    else if (fail === "reappeared")
+      f.response = (p, ok) => f.reads.length > 4 && p.endsWith("/pr-53") && ok(preview)
+    else f.response = fail
+    await assert.rejects(f.run(release), /Unverified public UiContext lifecycle/)
+    assert.deepEqual(f.state, [pending])
+    assert.ok(f.events.every((event) => event === "release-empty:53"))
+  }
+})
+
+test("failed release readback is not retried", async (t) => {
+  const f = await fixture(t)
+  f.state = [pending]
+  f.read = () => [pending]
+  await assert.rejects(f.run(release), /Unverified public UiContext lifecycle/)
+  assert.deepEqual(f.events, ["release-empty:53", "release-empty:53", "released"])
+})
 
 test("the exact public URL identifies the parent when Cloudflare omits worker_name", async (t) => {
   const f = await fixture(t)
