@@ -2,6 +2,7 @@ import { listNamespaces } from "@distilled.cloud/cloudflare/durable-objects"
 import { getBetaWorker, getPreview } from "@distilled.cloud/cloudflare/workers"
 import { getAccessApplicationForAccount } from "@distilled.cloud/cloudflare/zero-trust"
 import * as Effect from "effect/Effect"
+import * as FetchHttpClient from "effect/http/FetchHttpClient"
 import { previewTargets } from "./index.mjs"
 
 const cloudflare = { getBetaWorker, getPreview, getAccessApplicationForAccount, listNamespaces }
@@ -15,6 +16,7 @@ const inventory = Effect.fn("Preview.inventory")(function* (
   { accountId, stage, example },
   previewId,
   previous,
+  excludedId,
 ) {
   const parent = `effect-auth-ui-${example}-main`
   const seen = new Set()
@@ -51,6 +53,19 @@ const inventory = Effect.fn("Preview.inventory")(function* (
       if (!valid(row?.id) || seen.has(row.id) || (row.preview != null && !valid(row.preview.id)))
         return yield* reject("namespace inventory")
       seen.add(row.id)
+      if (excludedId) {
+        if (!valid(row.script) || row.id === excludedId || (row.script === parent && !row.preview))
+          return yield* reject("namespace identity")
+        if (row.preview) {
+          const names = [row.preview.name, row.preview.slug].filter((name) => name != null)
+          if (
+            row.preview.id === excludedId ||
+            !names.length ||
+            names.some((name) => !valid(name) || name === stage || name !== names[0])
+          )
+            return yield* reject("namespace identity")
+        }
+      }
       if (row.preview && row.script === parent) {
         const names = [row.preview.name, row.preview.slug].filter((value) => value != null)
         const sameId = row.preview.id === previewId
@@ -148,6 +163,45 @@ export const inspectPublicUiContext = Effect.fn("Preview.publicUiContext")(funct
   return yield* readPreview(config, previous, api, verified, matchesPublicParent)
 })
 
+function previewLookup(api, accountId, workerId) {
+  return (previewId) =>
+    api
+      .getPreview({ accountId, workerId, previewId })
+      .pipe(
+        Effect.catchTag("PreviewNotFound", (error) =>
+          error.code === 10025 ? Effect.succeed(missing) : Effect.fail(error),
+        ),
+      )
+}
+
+// Distilled can classify a mixed error envelope or even a 503 as PreviewNotFound.
+const strictMissing = (send) => async (url, init) => {
+  const response = await send(url, { ...init, redirect: "error" })
+  const { success, errors, result } = await response.clone().json()
+  if (
+    response.status !== 404 ||
+    success !== false ||
+    result != null ||
+    !Array.isArray(errors) ||
+    errors.length !== 1 ||
+    errors[0]?.code !== 10025
+  )
+    throw Error("Unverified absence")
+  return response
+}
+
+export const verifyEmptyRemoval = Effect.fn("Preview.emptyRemoval")(function* (config, previewId) {
+  yield* inspectWorker(config, undefined, cloudflare)
+  const lookup = previewLookup(cloudflare, config.accountId, config.workerId)
+  for (const key of [config.stage, previewId]) {
+    const result = yield* lookup(key).pipe(
+      Effect.updateService(FetchHttpClient.Fetch, strictMissing),
+    )
+    if (result !== missing) return yield* reject("preview removal")
+  }
+  yield* inventory(cloudflare, config, undefined, undefined, previewId)
+})
+
 const readPreview = Effect.fn("Preview.read")(function* (
   config,
   previous,
@@ -156,14 +210,7 @@ const readPreview = Effect.fn("Preview.read")(function* (
   matchesParent = (preview, name) => preview.workerName === name,
 ) {
   const { accountId, workerId, stage } = config
-  const lookup = (previewId) =>
-    api
-      .getPreview({ accountId, workerId, previewId })
-      .pipe(
-        Effect.catchTag("PreviewNotFound", (error) =>
-          error.code === 10025 ? Effect.succeed(missing) : Effect.fail(error),
-        ),
-      )
+  const lookup = previewLookup(api, accountId, workerId)
   const preview = yield* lookup(stage)
   if (preview === missing) {
     if (!previous) return { status: "not-found" }

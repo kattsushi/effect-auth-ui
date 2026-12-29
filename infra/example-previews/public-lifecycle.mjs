@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto"
+import { isDeepStrictEqual } from "node:util"
 import { none } from "@distilled.cloud/cloudflare/Retry"
 import {
   createPreview,
@@ -5,7 +7,8 @@ import {
   getPreviewDeployment,
 } from "@distilled.cloud/cloudflare/workers"
 import * as Effect from "effect/Effect"
-import { inspectPublicUiContext, matchesPublicParent } from "./evidence.mjs"
+import * as FetchHttpClient from "effect/http/FetchHttpClient"
+import { inspectPublicUiContext, matchesPublicParent, verifyEmptyRemoval } from "./evidence.mjs"
 import { previewTargets } from "./index.mjs"
 import { deployPublicUiContext, validPublicDeploymentInputs } from "./public-deployment.mjs"
 
@@ -54,16 +57,32 @@ function validate(rows, scope) {
   return true
 }
 
+// HttpStateStore retries transient failures internally. Consume the single PUT
+// before sending it, even when the server's acknowledgement never arrives.
+function oneWrite(send) {
+  let sent = false
+  return async (url, init) => {
+    if (
+      sent ||
+      init.method !== "PUT" ||
+      url.pathname !== `/state/stacks/${key.stack}/stages/${key.stage}/output`
+    )
+      return new Response(null, { status: 409 })
+    sent = true
+    return send(url, { ...init, redirect: "error" })
+  }
+}
+
 // The trusted workflow must serialize ALL PRs from read through final write. No CAS.
 export const reconcilePublicUiContext = Effect.fn("UiContext.reconcile")(
-  function* (input, { store, isCurrent }) {
+  function* (input, { store, isCurrent, openStore, approvedDigest }) {
     const { accountId, workerId, repository, label, pr, head, action } = input
     if (
       ![accountId, workerId].every(id) ||
       workerId === parent ||
       typeof repository !== "string" ||
       !/^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$/.test(repository) ||
-      !["deploy", "close"].includes(action) ||
+      !["deploy", "close", "release-empty"].includes(action) ||
       !headSha(head)
     )
       return yield* stop()
@@ -71,6 +90,25 @@ export const reconcilePublicUiContext = Effect.fn("UiContext.reconcile")(
     const { host, stage, example } = target(pr, label)
     const identity = { ...scope, pr, head, host }
     const config = { ...identity, stage, example }
+    const check = () =>
+      isCurrent({ repository, pr, head, action }).pipe(
+        Effect.flatMap((ok) => (ok === true ? Effect.void : stop())),
+      )
+    const observedId = action === "release-empty" ? input.previewId : undefined
+    if (action === "release-empty") {
+      const previewId = observedId
+      if (
+        pr !== 53 ||
+        !id(previewId) ||
+        /^pr-/i.test(previewId) ||
+        previewId === workerId ||
+        createHash("sha256").update(`${head}:${previewId}`).digest("hex") !== approvedDigest
+      )
+        return yield* stop()
+      yield* check()
+      store = yield* openStore
+      if (store.id !== "cloudflare-http") return yield* stop()
+    }
     const rows = yield* store
       .getOutput(key)
       .pipe(Effect.map((value) => (value === undefined ? [] : value)))
@@ -82,10 +120,6 @@ export const reconcilePublicUiContext = Effect.fn("UiContext.reconcile")(
       if (!validate(value, scope)) return stop()
       return store.setOutput({ ...key, value })
     }
-    const check = () =>
-      isCurrent({ repository, pr, head, action }).pipe(
-        Effect.flatMap((ok) => (ok === true ? Effect.void : stop())),
-      )
     const inspect = () => inspectPublicUiContext(config, saved)
     const request = { accountId, workerId }
     function* latest(previewId, deploymentId) {
@@ -97,6 +131,27 @@ export const reconcilePublicUiContext = Effect.fn("UiContext.reconcile")(
         live.migrationTag !== "alchemy:v1"
       )
         return yield* stop()
+    }
+
+    if (action === "release-empty") {
+      const previewId = observedId
+      if (
+        others.some((row) =>
+          [row.previewId, row.namespaceId, row.deploymentId].includes(previewId),
+        ) ||
+        !(
+          isDeepStrictEqual(saved, { ...identity, phase: "creating" }) ||
+          isDeepStrictEqual(saved, { ...identity, phase: "deploying", previewId })
+        )
+      )
+        return yield* stop()
+      yield* verifyEmptyRemoval(config, previewId)
+      yield* verifyEmptyRemoval(config, previewId)
+      yield* check()
+      if (!isDeepStrictEqual(yield* store.getOutput(key), rows)) return yield* stop()
+      yield* save().pipe(Effect.updateService(FetchHttpClient.Fetch, oneWrite))
+      if (!isDeepStrictEqual(yield* store.getOutput(key), others)) return yield* stop()
+      return { status: "released" }
     }
 
     if (action === "close") {
