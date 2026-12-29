@@ -60,6 +60,19 @@ It permits one ledger PUT and cannot create, deploy or delete a preview.
 On failure **do not retry**: inspect
 ownership first, since a write may have succeeded even if readback failed.
 
+## Confirm the interrupted deployment for #53 only
+
+For the existing **deployed** preview, do not release or redeploy. After review, dispatch
+[Confirm UiContext preview for PR 53](../.github/workflows/confirm-uicontext-preview.yml)
+once on protected `master` with no inputs. It shares the `preview` environment and Alchemy
+queue. Only the pinned open draft in `kattsushi/effect-auth-ui` targeting `master` qualifies.
+The job checks the exact `deploying` reservation against the live public preview, Worker,
+deployment and SQLite Sandbox. The reviewed SHA-256 covers the JSON array of repository,
+PR number, head, host, Worker ID, preview ID, deployment ID and namespace ID, in order.
+It rechecks the PR and unchanged ledger, writes only that row to `ready` in place with
+one ledger PUT and verifies the entire readback. No preview mutations. On failure **do
+not retry**; inspect ownership first.
+
 ## Native deployment adapter
 
 `deployPublicUiContext` in [public-deployment.mjs](example-previews/public-deployment.mjs)
@@ -73,6 +86,9 @@ Node services, an HTTP client and Distilled credentials supplied by the caller.
   A conflicting Worker name or URL stops delivery. A matching URL never proves ownership.
   Set `previousDeploymentId` to `null` only for a verified empty preview. For updates,
   supply the last verified deployment ID; the adapter preserves the `alchemy:v1` migration.
+  Deployment responses may omit preview ID or name only when `latest` and by-ID reads
+  under the immutable preview both confirm the deployment ID and `alchemy:v1`. Conflicting
+  echoes stop delivery or cleanup. A POST alone never confirms delivery.
 - Supply the absolute staged `directory`, a dedicated numeric `throttleNamespaceId`,
   `siteKey`, and Effect Redacted strings `turnstileSecret` and `ipSalt` (at least 32 characters
   for the salt). Only assets come from staging. The Worker entry is fixed in protected code.

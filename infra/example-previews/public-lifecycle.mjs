@@ -1,17 +1,18 @@
 import { createHash } from "node:crypto"
 import { isDeepStrictEqual } from "node:util"
 import { none } from "@distilled.cloud/cloudflare/Retry"
-import {
-  createPreview,
-  deletePreview,
-  getPreviewDeployment,
-} from "@distilled.cloud/cloudflare/workers"
+import { createPreview, deletePreview } from "@distilled.cloud/cloudflare/workers"
 import * as Effect from "effect/Effect"
 import * as FetchHttpClient from "effect/http/FetchHttpClient"
 import { inspectPublicUiContext, matchesPublicParent, verifyEmptyRemoval } from "./evidence.mjs"
 import { previewTargets } from "./index.mjs"
-import { deployPublicUiContext, validPublicDeploymentInputs } from "./public-deployment.mjs"
+import {
+  deployPublicUiContext,
+  validPublicDeploymentInputs,
+  verifyPublicDeployment,
+} from "./public-deployment.mjs"
 
+export const confirmationHead = "81ad1500ecbe7403bd6c10ff02878de3f4c07303"
 const key = { stack: "EffectAuthUiUiContextOwnership", stage: "previews" }
 const parent = "effect-auth-ui-uicontext-main"
 const id = (value) => typeof value === "string" && /^[a-zA-Z0-9_-]+$/.test(value)
@@ -82,7 +83,7 @@ export const reconcilePublicUiContext = Effect.fn("UiContext.reconcile")(
       workerId === parent ||
       typeof repository !== "string" ||
       !/^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$/.test(repository) ||
-      !["deploy", "close", "release-empty"].includes(action) ||
+      !["deploy", "close", "release-empty", "confirm"].includes(action) ||
       !headSha(head)
     )
       return yield* stop()
@@ -105,6 +106,13 @@ export const reconcilePublicUiContext = Effect.fn("UiContext.reconcile")(
         createHash("sha256").update(`${head}:${previewId}`).digest("hex") !== approvedDigest
       )
         return yield* stop()
+    }
+    if (
+      action === "confirm" &&
+      (pr !== 53 || repository !== "kattsushi/effect-auth-ui" || head !== confirmationHead)
+    )
+      return yield* stop()
+    if (action === "release-empty" || action === "confirm") {
       yield* check()
       store = yield* openStore
       if (store.id !== "cloudflare-http") return yield* stop()
@@ -115,22 +123,47 @@ export const reconcilePublicUiContext = Effect.fn("UiContext.reconcile")(
     if (!validate(rows, scope)) return yield* stop()
     const saved = rows.find((row) => row.pr === pr)
     const others = rows.filter((row) => row.pr !== pr)
-    const save = (row) => {
-      const value = row ? [...others, row] : others
+    const write = (value) => {
       if (!validate(value, scope)) return stop()
       return store.setOutput({ ...key, value })
     }
+    const save = (row) => write(row ? [...others, row] : others)
     const inspect = () => inspectPublicUiContext(config, saved)
     const request = { accountId, workerId }
-    function* latest(previewId, deploymentId) {
-      const live = yield* getPreviewDeployment({ ...request, previewId, deploymentId: "latest" })
-      if (
-        live.id !== deploymentId ||
-        live.previewId !== previewId ||
-        live.previewName !== stage ||
-        live.migrationTag !== "alchemy:v1"
-      )
+    function* commitOnce(value) {
+      yield* check()
+      if (!isDeepStrictEqual(yield* store.getOutput(key), rows)) return yield* stop()
+      yield* write(value).pipe(Effect.updateService(FetchHttpClient.Fetch, oneWrite))
+      if (!isDeepStrictEqual(yield* store.getOutput(key), value)) return yield* stop()
+    }
+
+    if (action === "confirm") {
+      const previewId = saved?.previewId
+      if (!isDeepStrictEqual(saved, { ...identity, phase: "deploying", previewId }))
         return yield* stop()
+      // A pending row has no namespace receipt. Discover it, never adopt it by name.
+      const live = yield* inspectPublicUiContext(config)
+      if (live.status !== "present" || live.previewId !== previewId) return yield* stop()
+      const { namespaceId } = live
+      const deploymentId = yield* verifyPublicDeployment({ ...request, previewId }, stage)
+      const digest = createHash("sha256")
+        .update(
+          JSON.stringify([
+            repository,
+            pr,
+            head,
+            host,
+            workerId,
+            previewId,
+            deploymentId,
+            namespaceId,
+          ]),
+        )
+        .digest("hex")
+      if (digest !== approvedDigest) return yield* stop()
+      const receipt = { ...saved, deploymentId, namespaceId, phase: "ready" }
+      yield* commitOnce(rows.map((row) => (row === saved ? receipt : row)))
+      return { status: "confirmed" }
     }
 
     if (action === "release-empty") {
@@ -147,10 +180,7 @@ export const reconcilePublicUiContext = Effect.fn("UiContext.reconcile")(
         return yield* stop()
       yield* verifyEmptyRemoval(config, previewId)
       yield* verifyEmptyRemoval(config, previewId)
-      yield* check()
-      if (!isDeepStrictEqual(yield* store.getOutput(key), rows)) return yield* stop()
-      yield* save().pipe(Effect.updateService(FetchHttpClient.Fetch, oneWrite))
-      if (!isDeepStrictEqual(yield* store.getOutput(key), others)) return yield* stop()
+      yield* commitOnce(others)
       return { status: "released" }
     }
 
@@ -160,7 +190,11 @@ export const reconcilePublicUiContext = Effect.fn("UiContext.reconcile")(
       let evidence = yield* inspect()
       if (evidence.status === "present") {
         if (saved.phase !== "ready") return yield* stop()
-        yield* latest(saved.previewId, saved.deploymentId)
+        yield* verifyPublicDeployment(
+          { ...request, previewId: saved.previewId },
+          stage,
+          saved.deploymentId,
+        )
         yield* check()
         yield* save({ ...saved, phase: "removing" })
         yield* deletePreview({ ...request, previewId: saved.previewId })
@@ -201,7 +235,6 @@ export const reconcilePublicUiContext = Effect.fn("UiContext.reconcile")(
       previewId,
       previousDeploymentId: saved?.deploymentId ?? null,
     })
-    yield* latest(previewId, deploymentId)
     const after = yield* inspect()
     if (after.status !== "present" || after.previewId !== previewId) return yield* stop()
     const receipt = {

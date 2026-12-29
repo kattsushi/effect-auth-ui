@@ -49,6 +49,38 @@ async function bundle() {
 // Never propagate request bodies, upload tokens or provider diagnostics to the caller.
 const guarded = (operation) => Effect.catchCause(operation, () => Effect.fail(unverified()))
 
+const immutable = (value) => id(value) && !/^(latest$|pr-)/i.test(value)
+
+function matches(row, previewId, stage) {
+  return (
+    immutable(row?.id) &&
+    row.migrationTag === tag &&
+    (row.previewId === undefined || row.previewId === previewId) &&
+    (row.previewName === undefined || row.previewName === stage)
+  )
+}
+
+// Only scoped reads can corroborate omitted echoes. null expects an empty preview;
+// discovery without an expected ID is for the digest-pinned confirmation only.
+export const verifyPublicDeployment = Effect.fn("UiContext.verifyDeployment")(
+  function* (request, stage, expected) {
+    const { previewId } = request
+    if (!immutable(previewId)) return yield* Effect.fail(invalid())
+    const latest = yield* guarded(
+      getPreviewDeployment({ ...request, deploymentId: "latest" }).pipe(
+        Effect.catchTag("PreviewDeploymentNotFound", () => Effect.succeed(null)),
+      ),
+    )
+    if (latest === null && expected === null) return null
+    if (!matches(latest, previewId, stage) || (expected !== undefined && latest.id !== expected))
+      return yield* Effect.fail(unverified())
+    const exact = yield* guarded(getPreviewDeployment({ ...request, deploymentId: latest.id }))
+    if (!matches(exact, previewId, stage) || exact.id !== latest.id)
+      return yield* Effect.fail(unverified())
+    return latest.id
+  },
+)
+
 export function validPublicDeploymentInputs({
   directory,
   throttleNamespaceId,
@@ -81,9 +113,8 @@ export const deployPublicUiContext = Effect.fn("UiContext.deploy")(function* (in
     !target ||
     target.host !== host ||
     !id(accountId) ||
-    !id(previewId) ||
-    previewId === stage ||
-    (previousDeploymentId !== null && !id(previousDeploymentId)) ||
+    !immutable(previewId) ||
+    (previousDeploymentId !== null && !immutable(previousDeploymentId)) ||
     !validPublicDeploymentInputs(runtime)
   )
     return yield* Effect.fail(invalid())
@@ -102,19 +133,8 @@ export const deployPublicUiContext = Effect.fn("UiContext.deploy")(function* (in
   )
     return yield* Effect.fail(unverified())
 
-  const matches = (row) =>
-    row.previewId === previewId && row.previewName === stage && row.migrationTag === tag
-  const latest = yield* guarded(
-    getPreviewDeployment({ ...request, deploymentId: "latest" }).pipe(
-      Effect.catchTag("PreviewDeploymentNotFound", () => Effect.succeed(null)),
-    ),
-  )
-  if (
-    latest === null
-      ? previousDeploymentId !== null
-      : !matches(latest) || latest.id !== previousDeploymentId
-  )
-    return yield* Effect.fail(unverified())
+  const scoped = { ...request, workerId: input.workerId ?? parent }
+  const latest = yield* verifyPublicDeployment(scoped, stage, previousDeploymentId)
 
   const file = yield* Effect.tryPromise({ try: bundle, catch: invalid })
   const config = { runWorkerFirst: true, htmlHandling: "none", notFoundHandling: "none" }
@@ -149,7 +169,8 @@ export const deployPublicUiContext = Effect.fn("UiContext.deploy")(function* (in
       },
     }),
   )
-  if (!matches(result) || !id(result.id) || result.id === previousDeploymentId)
+  if (!matches(result, previewId, stage) || result.id === previousDeploymentId)
     return yield* Effect.fail(unverified())
+  yield* verifyPublicDeployment(scoped, stage, result.id)
   return { deploymentId: result.id }
 })

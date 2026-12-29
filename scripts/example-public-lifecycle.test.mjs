@@ -98,7 +98,8 @@ async function fixture(t) {
       if (!f.linger) f.db = undefined
       return ok({})
     }
-    if (method === "GET" && p.endsWith("/latest")) return f.latest ? ok(f.latest) : missing(10222)
+    if (method === "GET" && p.includes("/deployments/"))
+      return f.latest ? ok(f.latest) : missing(10222)
     if (method === "GET") return f.preview ? ok(f.preview) : missing(10025)
     if (p === path) {
       f.body = JSON.parse(await new Response(body).text())
@@ -111,8 +112,6 @@ async function fixture(t) {
       f.db = f.nextDb ?? "db"
       f.latest = {
         id: f.latest ? "second" : "first",
-        preview_id: preview.id,
-        preview_name: preview.name,
         migration_tag: "alchemy:v1",
       }
       return ok(f.latest)
@@ -149,9 +148,9 @@ async function fixture(t) {
                 })
               : Effect.succeed(outputStore)
           }),
-          approvedDigest: createHash("sha256")
-            .update(`${pending.head}:${release.previewId}`)
-            .digest("hex"),
+          approvedDigest:
+            f.digest ??
+            createHash("sha256").update(`${pending.head}:${release.previewId}`).digest("hex"),
           isCurrent: ({ action, pr }) =>
             Effect.sync(() => {
               f.events.push(`${action}:${pr}`)
@@ -183,6 +182,139 @@ const pending = {
 }
 const other = { ...pending, pr: 2, host: `pr-2-${parent}.team.workers.dev` }
 const deploying = { ...pending, phase: "deploying", previewId: release.previewId }
+
+const confirm = {
+  action: "confirm",
+  repository: "kattsushi/effect-auth-ui",
+  pr: 53,
+  head: "81ad1500ecbe7403bd6c10ff02878de3f4c07303",
+}
+const reservation = { ...deploying, repository: confirm.repository, head: confirm.head }
+const sibling = { ...other, repository: confirm.repository }
+const ready = { ...reservation, phase: "ready", namespaceId: "db", deploymentId: "first" }
+async function interrupted(t) {
+  const f = await fixture(t)
+  f.state = [reservation, sibling]
+  f.db = "db"
+  f.preview = { ...preview, name: "pr-53", slug: "pr-53" }
+  f.latest = { id: "first", migration_tag: "alchemy:v1" }
+  f.digest = createHash("sha256")
+    .update(
+      JSON.stringify([
+        confirm.repository,
+        53,
+        confirm.head,
+        ready.host,
+        "worker",
+        "immutable",
+        "first",
+        "db",
+      ]),
+    )
+    .digest("hex")
+  return f
+}
+
+test("confirm only the pinned pending deployment in place once, without provider mutations", async (t) => {
+  const f = await interrupted(t)
+  const requests = []
+  f.response = (p) => {
+    requests.push(p)
+  }
+  assert.deepEqual(await f.run(confirm), { status: "confirmed" })
+  assert.deepEqual(requests.slice(-2), [
+    `${path}/immutable/deployments/latest`,
+    `${path}/immutable/deployments/first`,
+  ])
+  assert.deepEqual(f.state, [ready, sibling])
+  assert.equal(f.opens, 1)
+  assert.deepEqual(f.events, ["confirm:53", "confirm:53", "creating"])
+  await assert.rejects(f.run(confirm))
+  assert.deepEqual(f.state, [ready, sibling])
+})
+
+test("confirmation checks exact PR and freshness before opening state", async (t) => {
+  for (const change of [
+    { pr: 54 },
+    { head: pending.head },
+    { repository: pending.repository },
+    {},
+  ]) {
+    const f = await interrupted(t)
+    f.current = Object.keys(change).length > 0
+    await assert.rejects(f.run({ ...confirm, ...change }))
+    assert.equal(f.opens, 0)
+    assert.deepEqual(f.events, f.current ? [] : ["confirm:53"])
+    assert.deepEqual(f.state, [reservation, sibling])
+  }
+})
+
+test("no adoption on row, provider, digest, freshness or ledger drift", async (t) => {
+  for (const change of [
+    ...[
+      [],
+      [ready],
+      [reservation, reservation],
+      ...[
+        { phase: "creating", previewId: undefined },
+        { previewId: "other" },
+        { head: pending.head },
+        { namespaceId: "db" },
+        { deploymentId: "first" },
+        { extra: true },
+      ].map((fields) => [{ ...reservation, ...fields }]),
+    ].map((state) => ({ state })),
+    { db: undefined },
+    { db: "changed" },
+    { digest: "wrong" },
+    { preview },
+    { latest: { id: "changed", migration_tag: "alchemy:v1" } },
+    { current: [true, false] },
+    { read: () => [reservation] },
+    ...[
+      { id: "other" },
+      { preview_name: "pr-1" },
+      { preview_id: null },
+      { preview_id: "other" },
+      { migration_tag: undefined },
+      { migration_tag: "other" },
+    ].map((fields) => ({
+      response: (p, ok) =>
+        p.endsWith("/first") && ok({ id: "first", migration_tag: "alchemy:v1", ...fields }),
+    })),
+  ]) {
+    const f = Object.assign(await interrupted(t), change)
+    if (change.read) f.read = () => (f.reads.length ? [reservation] : f.state)
+    const before = structuredClone(f.state)
+    await assert.rejects(f.run(confirm), /Unverified public UiContext lifecycle/)
+    assert.deepEqual(f.state, before)
+    assert.ok(f.events.every((event) => event === "confirm:53"))
+  }
+})
+
+test("confirm checks full readback and cannot repeat a lost PUT", async (t) => {
+  for (const lostAck of [false, true]) {
+    const f = await interrupted(t)
+    f.lostAck = lostAck
+    f.read = () => (f.state[0].phase === "ready" ? [ready] : f.state)
+    await assert.rejects(f.run(confirm))
+    assert.deepEqual(f.state, [ready, sibling])
+    assert.deepEqual(f.events, [
+      "confirm:53",
+      "confirm:53",
+      lostAck ? `PUT /state/stacks/${key.stack}/stages/${key.stage}/output` : "creating",
+    ])
+  }
+})
+
+test("a contradictory immutable deployment blocks close before deletion", async (t) => {
+  const f = await interrupted(t)
+  f.state = [ready]
+  f.response = (p, ok) => p.endsWith("/first") && ok({ ...f.latest, preview_name: "pr-2" })
+  await assert.rejects(f.run({ ...confirm, action: "close" }))
+  assert.deepEqual(f.events, [])
+  assert.deepEqual(f.state, [ready])
+})
 
 test("an unapproved ID or later head cannot bootstrap state even for a matching creating row", async (t) => {
   for (const change of [{ previewId: "wrong" }, { head: "b".repeat(40) }]) {

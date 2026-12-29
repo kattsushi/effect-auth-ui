@@ -1,0 +1,45 @@
+name: Confirm UiContext preview for PR 53
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: alchemy-previews
+  queue: max
+
+jobs:
+  confirm:
+    if: >-
+      github.ref == 'refs/heads/master' && github.ref_protected &&
+      github.run_attempt == 1 && github.repository == 'kattsushi/effect-auth-ui' &&
+      vars.ALCHEMY_ENABLED == 'true' && vars.UICONTEXT_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    environment: preview
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: pnpm --filter effect-auth-ui install --frozen-lockfile --strict-peer-dependencies --ignore-scripts
+      - name: Verify and confirm the pinned deployment only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WORKERS_SUBDOMAIN: ${{ vars.WORKERS_SUBDOMAIN }}
+          UICONTEXT_WORKER_ID: ${{ vars.UICONTEXT_WORKER_ID }}
+        run: |
+          node scripts/confirm-uicontext-preview.mjs >/dev/null 2>&1 || {
+            echo '::error::Confirmation unverified. Inspect ownership; do not retry.'
+            exit 1
+          }
