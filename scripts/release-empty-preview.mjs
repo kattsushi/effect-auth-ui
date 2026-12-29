@@ -4,8 +4,9 @@ import * as Alchemist from "alchemy/Alchemist"
 import * as Effect from "effect/Effect"
 import { reconcilePublicUiContext } from "../infra/example-previews/public-lifecycle.mjs"
 
-export function current({ repository, pr, head }, live) {
+export function current({ repository, pr, head, action }, live) {
   return (
+    (action !== "confirm" || live.draft === true) &&
     live.number === pr &&
     live.state === "open" &&
     live.head.sha === head &&
@@ -15,7 +16,7 @@ export function current({ repository, pr, head }, live) {
   )
 }
 
-if (import.meta.main) {
+export async function protectedReservation(operation, approvedDigest) {
   const env = process.env
   try {
     if (
@@ -23,16 +24,14 @@ if (import.meta.main) {
       env.GITHUB_REF !== "refs/heads/master" ||
       env.GITHUB_REF_PROTECTED !== "true" ||
       env.GITHUB_RUN_ATTEMPT !== "1" ||
-      env.PR_NUMBER !== "53" ||
+      (operation.action === "release-empty" && env.PR_NUMBER !== "53") ||
       !env.CLOUDFLARE_API_TOKEN
     )
       throw Error("Invalid release")
     const input = {
-      action: "release-empty",
+      ...operation,
       repository: env.GITHUB_REPOSITORY,
       pr: 53,
-      head: env.PR_HEAD,
-      previewId: env.PREVIEW_ID,
       accountId: env.CLOUDFLARE_ACCOUNT_ID,
       workerId: env.UICONTEXT_WORKER_ID,
       label: env.WORKERS_SUBDOMAIN,
@@ -47,7 +46,7 @@ if (import.meta.main) {
       })
     await Effect.runPromise(
       reconcilePublicUiContext(input, {
-        approvedDigest: "6b40e48d881df81f9321a11b93b8a9e306cd3791b17b148a7648b9b5431adf69",
+        approvedDigest,
         isCurrent,
         openStore: Alchemist.State.store({ type: "configured", stage: "preview-ownership" }),
       }).pipe(Effect.provide(CredentialsFromEnv), Effect.provide(Alchemist.layer()), Effect.scoped),
@@ -55,4 +54,11 @@ if (import.meta.main) {
   } catch {
     process.exitCode = 1
   }
+}
+
+if (import.meta.main) {
+  await protectedReservation(
+    { action: "release-empty", head: process.env.PR_HEAD, previewId: process.env.PREVIEW_ID },
+    "6b40e48d881df81f9321a11b93b8a9e306cd3791b17b148a7648b9b5431adf69",
+  )
 }

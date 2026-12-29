@@ -34,7 +34,7 @@ const deployment = {
   migration_tag: "alchemy:v1",
 }
 
-async function fixture(t, latest, identity = preview) {
+async function fixture(t, latest, identity = preview, created = { ...deployment, id: "next" }) {
   const directory = await mkdtemp(join(tmpdir(), "eau-assets-"))
   t.after(() => rm(directory, { recursive: true, force: true }))
   await writeFile(join(directory, "index.html"), "fixture")
@@ -42,7 +42,7 @@ async function fixture(t, latest, identity = preview) {
   const ok = (result) => Response.json({ success: true, result })
   const transport = async (url, { method, body }) => {
     calls.push({ path: `${method} ${url.pathname}`, body })
-    if (method === "GET" && !url.pathname.endsWith("/deployments/latest"))
+    if (method === "GET" && !url.pathname.includes("/deployments/"))
       return identity
         ? ok(identity)
         : Response.json(
@@ -61,7 +61,8 @@ async function fixture(t, latest, identity = preview) {
       return ok({ jwt: "session", buckets: [[manifest["/index.html"].hash]] })
     }
     if (url.pathname.endsWith("assets/upload")) return ok({ jwt: "completed" })
-    return ok({ ...deployment, id: "next" })
+    latest = created
+    return ok(created)
   }
   function run(overrides = {}) {
     return Effect.runPromise(
@@ -89,18 +90,22 @@ for (const latest of [null, deployment])
       [
         `GET ${previews}/immutable`,
         `GET ${base}/latest`,
+        ...(latest ? [`GET ${base}/previous`] : []),
         `POST /accounts/account/workers/scripts/${parent}/assets-upload-session`,
         `POST /accounts/account/workers/assets/upload`,
         `POST ${base}`,
+        `GET ${base}/latest`,
+        `GET ${base}/next`,
       ],
     )
-    const { manifest } = JSON.parse(await new Response(calls[2].body).text())
+    const posts = calls.filter(({ path }) => path.startsWith("POST"))
+    const { manifest } = JSON.parse(await new Response(posts[0].body).text())
     assert.deepEqual(Object.keys(manifest), ["/index.html"])
     assert.equal(
-      await calls[3].body.get(manifest["/index.html"].hash).text(),
+      await posts[1].body.get(manifest["/index.html"].hash).text(),
       Buffer.from("fixture").toString("base64"),
     )
-    const form = calls[4].body
+    const form = posts[2].body
     assert.deepEqual([...form.keys()].sort(), ["metadata", "worker.js"])
     const file = form.get("worker.js")
     assert.equal(file.type, "application/javascript+module")
@@ -127,10 +132,36 @@ for (const latest of [null, deployment])
     })
   })
 
+test("optional echoes require both scoped reads even after a sparse POST", async (t) => {
+  const sparse = { id: "next", migration_tag: "alchemy:v1" }
+  const { run, calls } = await fixture(t, null, preview, sparse)
+  assert.deepEqual(await run(), { deploymentId: "next" })
+  assert.deepEqual(
+    calls.slice(-2).map((c) => c.path),
+    [`GET ${base}/latest`, `GET ${base}/next`],
+  )
+  for (const change of [
+    { preview_id: "other" },
+    { preview_name: "other" },
+    { migration_tag: undefined },
+    { id: "latest" },
+    { id: "previous" },
+  ]) {
+    const bad = await fixture(t, deployment, preview, { ...sparse, ...change })
+    await assert.rejects(
+      bad.run({ previousDeploymentId: "previous" }),
+      /Unverified UiContext deployment/,
+    )
+    assert.equal(bad.calls.at(-1).path, `POST ${base}`)
+  }
+})
+
 test("reject name lookups, wrong host or stage and missing protections before HTTP", async (t) => {
   const { run, calls } = await fixture(t, null)
   for (const override of [
     { previewId: "pr-43" },
+    { previewId: "PR-44" },
+    { previousDeploymentId: "latest" },
     { previewId: "../other" },
     { host: "other" },
     { stage: "main" },
