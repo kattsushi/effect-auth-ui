@@ -1767,7 +1767,7 @@
         }
       ],
       "dependencies": [
-        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@effect-auth-ui/account@0.1.0-beta.2",
         "@yielded/auth@0.1.0-beta.50",
         "effect@4.2.2"
       ]
@@ -1829,7 +1829,7 @@
         }
       ],
       "dependencies": [
-        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@effect-auth-ui/account@0.1.0-beta.2",
         "@yielded/auth@0.1.0-beta.50",
         "effect@4.2.2"
       ]
@@ -1887,7 +1887,7 @@
         }
       ],
       "dependencies": [
-        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@effect-auth-ui/account@0.1.0-beta.2",
         "@yielded/auth@0.1.0-beta.50",
         "effect@4.2.2"
       ]
@@ -2313,7 +2313,7 @@
         }
       ],
       "dependencies": [
-        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@effect-auth-ui/account@0.1.0-beta.2",
         "@yielded/auth@0.1.0-beta.50",
         "effect@4.2.2"
       ]
@@ -2471,7 +2471,7 @@
         }
       ],
       "dependencies": [
-        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@effect-auth-ui/account@0.1.0-beta.2",
         "@yielded/auth@0.1.0-beta.50",
         "effect@4.2.2"
       ]
@@ -2631,7 +2631,7 @@
         }
       ],
       "dependencies": [
-        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@effect-auth-ui/account@0.1.0-beta.2",
         "@yielded/auth@0.1.0-beta.50",
         "effect@4.2.2"
       ]
@@ -2694,8 +2694,8 @@
       "title": "Admin directory server",
       "type": "registry:item",
       "dependencies": [
-        "@effect-auth-ui/core@0.1.0-beta.1",
-        "@effect-auth-ui/admin@0.1.0-beta.1",
+        "@effect-auth-ui/core@0.1.0-beta.2",
+        "@effect-auth-ui/admin@0.1.0-beta.2",
         "effect@4.2.2"
       ],
       "files": [
@@ -2711,8 +2711,8 @@
       "title": "Admin sessions server",
       "type": "registry:item",
       "dependencies": [
-        "@effect-auth-ui/core@0.1.0-beta.1",
-        "@effect-auth-ui/admin@0.1.0-beta.1",
+        "@effect-auth-ui/core@0.1.0-beta.2",
+        "@effect-auth-ui/admin@0.1.0-beta.2",
         "effect@4.2.2",
         "@yielded/auth@0.1.0-beta.50"
       ],
@@ -2729,8 +2729,8 @@
       "title": "Admin privileges server",
       "type": "registry:item",
       "dependencies": [
-        "@effect-auth-ui/core@0.1.0-beta.1",
-        "@effect-auth-ui/admin@0.1.0-beta.1",
+        "@effect-auth-ui/core@0.1.0-beta.2",
+        "@effect-auth-ui/admin@0.1.0-beta.2",
         "effect@4.2.2",
         "@qadi/core@0.12.0"
       ],
@@ -2798,8 +2798,8 @@
       "type": "registry:item",
       "dependencies": [
         "effect@4.2.2",
-        "@effect-auth-ui/core@0.1.0-beta.1",
-        "@effect-auth-ui/organizations@0.1.0-beta.1",
+        "@effect-auth-ui/core@0.1.0-beta.2",
+        "@effect-auth-ui/organizations@0.1.0-beta.2",
         "@yielded/auth@0.1.0-beta.50",
         "@qadi/core@0.12.0"
       ],
@@ -3006,7 +3006,7 @@
       "title": "Organization invitations panel",
       "type": "registry:item",
       "dependencies": [
-        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@effect-auth-ui/account@0.1.0-beta.2",
         "@yielded/auth@0.1.0-beta.50",
         "effect@4.2.2"
       ],
@@ -3059,8 +3059,8 @@
       "title": "Organization role editor panel",
       "type": "registry:item",
       "dependencies": [
-        "@effect-auth-ui/core@0.1.0-beta.1",
-        "@effect-auth-ui/organizations@0.1.0-beta.1",
+        "@effect-auth-ui/core@0.1.0-beta.2",
+        "@effect-auth-ui/organizations@0.1.0-beta.2",
         "@yielded/auth@0.1.0-beta.50"
       ],
       "registryDependencies": ["@effect-auth-ui/organization-membership-panel"],
@@ -3214,7 +3214,7 @@
       "title": "Organization invitations panel",
       "type": "registry:item",
       "dependencies": [
-        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@effect-auth-ui/account@0.1.0-beta.2",
         "@yielded/auth@0.1.0-beta.50",
         "effect@4.2.2"
       ],
@@ -3267,8 +3267,8 @@
       "title": "Organization role editor panel",
       "type": "registry:item",
       "dependencies": [
-        "@effect-auth-ui/core@0.1.0-beta.1",
-        "@effect-auth-ui/organizations@0.1.0-beta.1",
+        "@effect-auth-ui/core@0.1.0-beta.2",
+        "@effect-auth-ui/organizations@0.1.0-beta.2",
         "@yielded/auth@0.1.0-beta.50"
       ],
       "registryDependencies": ["@effect-auth-ui/uicontext/organization-membership-panel"],
@@ -3424,7 +3424,7 @@
       "title": "Organization invitations panel",
       "type": "registry:item",
       "dependencies": [
-        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@effect-auth-ui/account@0.1.0-beta.2",
         "@yielded/auth@0.1.0-beta.50",
         "effect@4.2.2"
       ],
@@ -3477,8 +3477,8 @@
       "title": "Organization role editor panel",
       "type": "registry:item",
       "dependencies": [
-        "@effect-auth-ui/core@0.1.0-beta.1",
-        "@effect-auth-ui/organizations@0.1.0-beta.1",
+        "@effect-auth-ui/core@0.1.0-beta.2",
+        "@effect-auth-ui/organizations@0.1.0-beta.2",
         "@yielded/auth@0.1.0-beta.50"
       ],
       "registryDependencies": ["@effect-auth-ui/effectcn/organization-membership-panel"],
@@ -3564,7 +3564,7 @@
       "title": "Account server",
       "type": "registry:item",
       "dependencies": [
-        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@effect-auth-ui/account@0.1.0-beta.2",
         "@yielded/auth@0.1.0-beta.50",
         "effect@4.2.2"
       ],
@@ -3582,7 +3582,7 @@
       "title": "Connected account panel",
       "type": "registry:block",
       "dependencies": [
-        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@effect-auth-ui/account@0.1.0-beta.2",
         "@yielded/auth@0.1.0-beta.50",
         "effect@4.2.2"
       ],
@@ -3601,7 +3601,7 @@
       "title": "Connected account panel",
       "type": "registry:block",
       "dependencies": [
-        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@effect-auth-ui/account@0.1.0-beta.2",
         "@yielded/auth@0.1.0-beta.50",
         "effect@4.2.2"
       ],
@@ -3623,7 +3623,7 @@
       "title": "Connected account panel",
       "type": "registry:block",
       "dependencies": [
-        "@effect-auth-ui/account@0.1.0-beta.1",
+        "@effect-auth-ui/account@0.1.0-beta.2",
         "@yielded/auth@0.1.0-beta.50",
         "effect@4.2.2"
       ],

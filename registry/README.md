@@ -238,7 +238,7 @@ Organizations, a database driver or Qadi. For controlled views alone, keep using
 `sign-in`, `sign-up` and `session` without the Account package.
 
 For any item with local package dependencies, use the [tarball-backed registry](./greenfield.md#1-serve-a-disposable-registry).
-Preinstalling a package alone does not stop shadcn resolving `0.1.0-beta.1`.
+Preinstalling a package alone does not stop shadcn resolving `0.1.0-beta.2`.
 
 ```sh
 # Choose one command. Omit the style prefix for the default UiContext client.
@@ -403,7 +403,7 @@ A locale is not a catalog: the application still selects which messages to load.
 
 ## Admin backend and full installation
 
-These are local preview entries. The `0.1.0-beta.1` packages are not published. Resolve them
+These are local preview entries. The `0.1.0-beta.2` packages are not published. Resolve them
 from local tarballs for testing; the commands below assume a configured registry.
 Choose one starting point, not every command:
 
@@ -542,7 +542,7 @@ Style `.admin-layout` as a single column on narrow screens, with
 
 Start with membership, then add only the operations you need. A panel and a server
 are separate choices. Neither installs Admin. These are preview entries: the local
-`0.1.0-beta.1` dependencies are not on npm. The commands assume a configured registry and
+`0.1.0-beta.2` dependencies are not on npm. The commands assume a configured registry and
 resolvable packages. Use a local registry copy with tarball paths for unpublished
 packages when testing. Do not change the canonical metadata for a local test.
 

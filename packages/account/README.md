@@ -226,7 +226,7 @@ with `workspace:*` locally or run `npm pack` in this directory. In a separate ap
 the resulting tarball alongside Effect:
 
 ```sh
-pnpm add ./effect-auth-ui-account-0.1.0-beta.1.tgz effect@4.2.2
+pnpm add ./effect-auth-ui-account-0.1.0-beta.2.tgz effect@4.2.2
 ```
 
 Publication is disabled. The package requires `effect@^4.2.1`. The editable registry
