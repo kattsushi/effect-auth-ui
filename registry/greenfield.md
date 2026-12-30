@@ -11,7 +11,7 @@ controls, so you need network access even with a local registry.
 ## 1. Serve a disposable registry
 
 In the repository root, build Core, Account, Admin, Organizations and the registry. The small Node step
-replaces only unpublished `0.1.0-beta.1` dependencies in the temporary **item** files.
+replaces only unpublished `0.1.0-beta.2` dependencies in the temporary **item** files.
 It leaves upstream controls and the repository manifest alone.
 
 ```sh

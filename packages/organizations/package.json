@@ -1,6 +1,6 @@
 {
   "name": "@effect-auth-ui/organizations",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "description": "Organization membership, invitations and role management for Effect applications.",
   "license": "MIT",
   "repository": {
@@ -79,7 +79,7 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "@effect-auth-ui/core": "0.1.0-beta.1",
+    "@effect-auth-ui/core": "0.1.0-beta.2",
     "effect": "^4.2.1"
   },
   "nx": {
